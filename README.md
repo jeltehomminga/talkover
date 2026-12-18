@@ -100,8 +100,7 @@ console.log(stops.map((stop) => stop.utterance));
 
 VoiceOver's own voice at all 13 stops of the walk of Settings, with sound. GitHub's player starts muted: turn the sound on in the player, or [listen on the docs site](https://jeltehomminga.github.io/talkover/#what-voiceover-said-in-settings).
 
-<!-- The clip goes here. Replace the next line with the link that GitHub makes when talkover-settings-walk.mp4 is dragged into GitHub's web editor, on a line of its own. -->
-<a href="https://jeltehomminga.github.io/talkover/#what-voiceover-said-in-settings"><img src=".github/assets/hear-it.png" width="360" alt="Hear VoiceOver: 13 stops, 32 seconds, with sound. Opens the recording on the docs site."></a>
+https://github.com/user-attachments/assets/d6078716-c0cc-439b-8330-ada0ed686fbb
 
 <details>
 <summary><b>What VoiceOver said at the 13 stops</b></summary>
