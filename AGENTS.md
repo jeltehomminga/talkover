@@ -18,7 +18,7 @@ bin/talkover               the command; hands diff to lib/diff.zsh, the rest to 
 lib/diff.zsh               talkover diff: compares two walks, with zsh and jq only, nothing of iOS
 action.yml                 the GitHub Action, which walks and compares; its steps are lib/action.sh
 lib/action.sh              the steps of the action: doctor, the walk, talkover diff, the job summary (bash)
-ios/run.sh                 walk, audit, tree, turn, doctor and --help (zsh)
+ios/run.sh                 walk, audit, tree, turn, doctor, --help and --version (zsh)
 ios/test-run.sh            the checks, with fakes of xcodebuild, xcrun and the others (bash)
 ios/tests/main.swift       the checks of the ring, the end of a walk and the lines
 tests/diff/                the lines test-run.sh expects of diff, also checked by check:schema
