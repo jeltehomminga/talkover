@@ -74,8 +74,10 @@ recent() {
 }
 
 check_xcode() {
+  local -a lines
   found=$(xcodebuild -version 2>&1)
-  xcode=${${found%%$'\n'*}#Xcode }
+  lines=(${(M)${(f)found}:#Xcode *}) # a warning can come first
+  xcode=${lines[1]#Xcode }
   problem="The runner needs Xcode $oldest or later. xcodebuild -version says: $found"
   recent $xcode
 }
@@ -85,6 +87,7 @@ check_simulator() {
     problem="Simulator $udid is not booted or does not exist. simctl says: $found"
     return 1
   }
+  found=${found##*$'\n'}
   problem="The runner needs a simulator with iOS $oldest or later. $udid has iOS $found."
   recent $found
 }
@@ -151,7 +154,7 @@ doctor() {
       "run.sh needs ${name:t}, which comes with macOS (jq since macOS 15). Put it back, or on PATH."
   done
   check_xcode
-  report xcode $? "${found%%$'\n'*}" "$problem" \
+  report xcode $? "Xcode $xcode" "$problem" \
     "Install Xcode $oldest or later and select it: sudo xcode-select --switch <your Xcode>.app. $why"
   for line in "${(@f)$(xcrun simctl list runtimes 2>&1)}"; do
     [[ $line =~ '^iOS ([0-9.]+) ' ]] && recent $match[1] && runtimes+=($match[1])
@@ -401,5 +404,6 @@ elif [[ $(jq -r .reason <<< "$end") == error ]]; then
 elif [[ $(jq -r .reason <<< "$end") == incomplete ]]; then
   say "The $command is incomplete. Each error line names a kind that failed and says why."
 fi
+[[ -e $run/stop ]] && code=1 # also when the runner was done before it saw the stop, or a line was not written
 rm -rf "$run/out.jsonl" "$run/stop" "$run/Products" "$run/$method.xcresult" "$run/testTurnOff.xcresult"
 exit $code

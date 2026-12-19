@@ -20,7 +20,7 @@ with the counts: https://jeltehomminga.github.io/talkover/json-output/
 Exit codes:
   0  the same
   1  different
-  2  a file that cannot be read or holds no walk, or a wrong option"
+  2  a file that cannot be read or holds no walk, lines that cannot be written, or a wrong option"
 
 fail() {
   print -r -- "$1" >&2
@@ -100,5 +100,5 @@ input as $a | input as $b | ($a | length) as $n | ($b | length) as $m
     | {type: (if add == 0 then "same" else "different" end), schemaVersion: 1} + . + {unchanged: $unchanged})'
 
 out=$(print -r -- ${(F)walks} | jq -c -n --argjson ring $ring "$compare") || fail "jq could not compare the two walks."
-print -r -- "$out"
+print -r -- "$out" || fail "The lines could not be written."
 [[ ${out##*$'\n'} == '{"type":"same",'* ]] || exit 1

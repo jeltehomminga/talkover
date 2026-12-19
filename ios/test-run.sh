@@ -59,6 +59,7 @@ END
 
 cat > "$work/bin/xcrun" << 'END'
 #!/bin/bash
+[[ $FAKE_MODE != warns ]] || echo "warning: something odd" >&2
 case "$2 $3" in
   "getenv C"*) echo 27.0 ;;
   "getenv D"*) echo "Unable to lookup in current state: Shutdown" >&2; exit 149 ;;
@@ -80,6 +81,7 @@ END
 cat > "$work/bin/xcodebuild" << 'END'
 #!/bin/bash
 if [[ $1 == -version ]]; then
+  [[ $FAKE_MODE != warns ]] || echo "warning: something odd" >&2
   printf 'Xcode %s\nBuild version 27B52\n' "$(cat "$FAKE/xcode")"
   exit
 fi
@@ -128,6 +130,7 @@ say() {
 : > "$FAKE/said-$udid"
 say "{\"type\":\"start\",\"schemaVersion\":1,\"runner\":\"0.3.1\",\"xcode\":\"$TALKOVER_XCODE\",\"ios\":\"27.2\"}"
 if [[ $method == testTurn ]]; then
+  while [[ $FAKE_MODE == late-stop && ! -e $TALKOVER_STOP ]]; do sleep 0.05; done
   say "{\"type\":\"end\",\"schemaVersion\":1,\"reason\":\"done\",\"orientation\":\"$TALKOVER_ORIENTATION\"}"
   exit
 fi
@@ -329,6 +332,8 @@ done
 echo 27.2 > "$FAKE/xcode"
 echo 27.2 > "$FAKE/ios"
 
+FAKE_MODE=warns walk $A && printed && head -1 "$work/out" | grep -q -F '"xcode":"27.2"'
+check "a warning before the versions of Xcode and iOS: a walk"
 touch "$runner/TalkOver.xcodeproj/xcuserdata/state"
 walk $A && builds 1
 check "no build after a change in xcuserdata"
@@ -474,6 +479,14 @@ echo "# A turn"
 "$runner/run.sh" turn --orientation landscape --udid $A > "$work/out" 2> "$work/err" && printed &&
   [[ $(cat "$FAKE/methods") == testTurn ]] && parameters | grep -qx TALKOVER_ORIENTATION=landscape
 check "a turn, without an app: stdout byte for byte, exit 0, only testTurn, with the orientation"
+: > "$work/out"
+FAKE_MODE=late-stop "$runner/run.sh" turn --orientation portrait --udid $A > "$work/out" 2> "$work/err" &
+pid=$!
+wait_for grep -q start "$work/out"
+kill -INT $pid
+wait $pid
+[[ $? == 1 ]] && free && printed && grep -q '"reason":"done"' "$work/out"
+check "a stop that the runner did not see: exit 1, also after an end line with done"
 
 echo "# Doctor"
 "$runner/run.sh" doctor > "$work/out" 2> "$work/err" && ! grep -q '"ok":false' "$work/out" &&
