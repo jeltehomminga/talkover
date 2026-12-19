@@ -9,6 +9,7 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - The option `onEnd` of `walk()` and `walkAll()`, which gets the `end` line of the walk and so says why it ended, and its type `End`.
+- `talkover --version` in every install, also from Homebrew, `install.sh` and a clone. Only npm's command had it.
 
 ### Changed
 

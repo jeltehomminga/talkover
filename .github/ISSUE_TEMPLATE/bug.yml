@@ -41,7 +41,7 @@ body:
     id: talkover-version
     attributes:
       label: TalkOver version
-      description: The `runner` field of the `start` line, for instance 0.6.0.
+      description: What `talkover --version` prints, for instance 0.8.0. If yours does not know `--version` yet, the `runner` field of the `start` line.
     validations:
       required: true
   - type: input

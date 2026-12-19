@@ -117,10 +117,11 @@ ios/run.sh audit [--udid <udid>] --bundle-id <id> [--kinds contrast,hitRegion] [
 ios/run.sh tree  [--udid <udid>] --bundle-id <id> [--out file]
 ios/run.sh turn  [--udid <udid>] --orientation portrait|landscape
 ios/run.sh doctor [--udid <udid>]
+ios/run.sh --version
 bin/talkover diff [--ring] <before.jsonl> <after.jsonl>
 ```
 
-`bin/talkover`, which is `talkover` in an install, takes the same commands: `bin/talkover walk …`, `bin/talkover doctor`. `bin/talkover --help` prints the commands of `run.sh` with three examples and the exit codes. `bin/talkover diff --help` prints the options of `diff`, an example and its exit codes. npm's `talkover` takes the same commands too, and adds `cache clear`, `--version`, and `--verbose`, which also shows xcodebuild's output; its `--help` lists them.
+`bin/talkover`, which is `talkover` in an install, takes the same commands: `bin/talkover walk …`, `bin/talkover doctor`. `bin/talkover --help` prints the commands of `run.sh` with three examples and the exit codes. `bin/talkover diff --help` prints the options of `diff`, an example and its exit codes. npm's `talkover` takes the same commands too, and adds `cache clear` and `--verbose`, which also shows xcodebuild's output; its `--help` lists them.
 
 `--max-moves` is another name for `--max-steps`. `--out file` writes the lines into that file instead of stdout.
 
@@ -130,5 +131,6 @@ bin/talkover diff [--ring] <before.jsonl> <after.jsonl>
 - **`turn`** turns the simulator.
 - **`doctor`** checks whether this Mac can run them, and changes nothing.
 - **`diff`** compares the stops of two walks, and needs no simulator.
+- **`--version`** prints the version of TalkOver. New after 0.8.0; npm's `talkover` 0.8.0 has it already.
 
 The lines of each command are on [JSON output](/talkover/json-output/), with the [exit codes](/talkover/json-output/#exit-codes).

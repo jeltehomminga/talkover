@@ -274,6 +274,8 @@ for asked in "$runner/run.sh help" "$runner/run.sh -h" "talkover --help"; do
   check "${asked##*/}: the usage, three examples, where diff is and the exit codes on stdout, exit 0"
 done
 refused "run.sh --help gives examples and the exit codes"
+[[ $("$repo/bin/talkover" --version) == "$(jq -r .version "$repo/package.json")" ]]
+check "--version: the version of the release"
 [[ ! -s $FAKE/pids ]]
 check "a refusal builds and starts nothing"
 

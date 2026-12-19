@@ -23,6 +23,7 @@ usage="Usage: $0 walk [--udid <udid>] --bundle-id <id> [--max-repeats n] [--max-
        $0 tree [--udid <udid>] --bundle-id <id> [--out file]
        $0 turn [--udid <udid>] --orientation portrait|landscape
        $0 doctor [--udid <udid>]
+       $0 --version
 Without --udid, a command uses the one booted simulator with iOS $oldest or later.
 The kinds, all by default: ${(j:, :)kinds}.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
@@ -241,6 +242,10 @@ case $command in
     ;;
   help | --help | -h)
     print -r -- "$help"
+    exit 0
+    ;;
+  --version)
+    sed -n 's/.*static let version = "\(.*\)"/\1/p' "$here/TalkOverRunner/Run.swift"
     exit 0
     ;;
   *) fail "$usage" ;;
