@@ -30,14 +30,14 @@ It is for iOS developers and testers who want to know what VoiceOver says in the
 
 - **Simulator only.** No walks on a device.
 - **macOS only, with Xcode 27.2 or later and iOS 27.2 or later.**
-- **Node 20 or later** for `npx talkover` and the JavaScript API. Homebrew, `install.sh` and a clone need no Node.
+- **Node 24 or later** for `npx talkover` and the JavaScript API. Homebrew, `install.sh` and a clone need no Node.
 - **It plays aloud.** VoiceOver speaks through the Mac's sound during every walk. Muted, the walk gives the same text.
 
 More, such as text that VoiceOver cuts at 64 characters: [Limits](https://jeltehomminga.github.io/talkover/limits/).
 
 ## Quick start
 
-With Node 20 or later, walk Apple's Settings app on a booted iPhone simulator, without installing anything first:
+With Node 24 or later, walk Apple's Settings app on a booted iPhone simulator, without installing anything first:
 
 ```sh
 xcrun simctl launch booted com.apple.Preferences

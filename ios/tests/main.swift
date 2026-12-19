@@ -233,13 +233,13 @@ try Data().write(to: file)
 let noRing: Ring? = nil
 try JSONLines(path: file.path).write([
   ("type", "step"), ("ring", Ring(x: 16, y: 170.666, width: 96, height: 0.5)), ("none", noRing),
-  ("rings", [ring(button)]),
+  ("rings", [ring(button)]), ("text", "a\u{2028}b\u{2029}c"),
 ])
 check(
-  "schemaVersion 1 after type; an object keeps its order and has two decimals, also in a list",
+  "schemaVersion 1 after type; an object keeps its order and has two decimals, also in a list; no line separators",
   try String(contentsOf: file, encoding: .utf8)
     == #"{"type":"step","schemaVersion":1,"ring":{"x":16,"y":170.67,"width":96,"height":0.5},"none":null,"#
-    + #""rings":[{"x":40,"y":50,"width":100,"height":44}]}"# + "\n")
+    + #""rings":[{"x":40,"y":50,"width":100,"height":44}],"text":"a\u2028b\u2029c"}"# + "\n")
 try FileManager.default.removeItem(at: file)
 
 exit(failed ? 1 : 0)

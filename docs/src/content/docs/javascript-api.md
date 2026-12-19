@@ -3,7 +3,7 @@ title: JavaScript API
 description: Walk a screen with VoiceOver from a Node.js script or test, with walk() and walkAll() of the npm package talkover.
 ---
 
-The npm package `talkover` has a JavaScript API next to its command. It starts the same `run.sh` as the command, and gives you the `step` lines of a walk as objects. It needs Node 20 or later, and a Mac that can run a walk: Xcode 27.2 or later and a booted iPhone simulator with iOS 27.2 or later, with your app open on the screen to walk.
+The npm package `talkover` has a JavaScript API next to its command. It starts the same `run.sh` as the command, and gives you the `step` lines of a walk as objects. It needs Node 24 or later, and a Mac that can run a walk: Xcode 27.2 or later and a booted iPhone simulator with iOS 27.2 or later, with your app open on the screen to walk.
 
 ```sh
 npm install --save-dev talkover

@@ -27,7 +27,7 @@ ios/test-run.sh
 
 It takes under a minute. It checks how the ring and the end of a walk are found, on drawn pictures, the form of the JSON lines, and `run.sh` with fakes of Xcode's commands. Run it before every pull request, and paste its last lines into the pull request.
 
-The npm package, in `src/`, needs the Node version of `.node-version` (22.18.0). Its tests start a fake `run.sh`, and need no simulator either:
+The npm package, in `src/`, needs the Node version of `.node-version` (24.24.0). Its tests start a fake `run.sh`, and need no simulator either:
 
 ```sh
 npm ci

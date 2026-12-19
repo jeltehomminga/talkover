@@ -22,7 +22,7 @@ Take the first that works, and call it `talkover` below:
 1. `talkover` on the PATH: `command -v talkover`. The TalkOver plugin for Claude Code puts it there.
 2. `bin/talkover` in a clone of TalkOver that the user names.
 3. In Claude Code, when this skill came with the TalkOver plugin, the plugin folder is a copy of TalkOver: `"${CLAUDE_PLUGIN_ROOT}/bin/talkover"`.
-4. `npx talkover`, when Node 20 or later is there: npm runs the package `talkover` without a clone. It downloads TalkOver the first time, so ask the user first.
+4. `npx talkover`, when Node 24 or later is there: npm runs the package `talkover` without a clone. It downloads TalkOver the first time, so ask the user first.
 
 If none works, ask the user where their clone is, or whether to clone https://github.com/jeltehomminga/talkover. Install nothing else.
 

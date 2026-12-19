@@ -14,7 +14,9 @@ struct JSONLines {
   func write(_ fields: [(String, any Encodable)]) throws {
     var fields = fields
     fields.insert(("schemaVersion", Self.schemaVersion), at: min(1, fields.count))
-    let line = try object(fields) + "\n"
+    // Node's readline also ends a line at these two.
+    let line = try object(fields).replacingOccurrences(of: "\u{2028}", with: "\\u2028")
+      .replacingOccurrences(of: "\u{2029}", with: "\\u2029") + "\n"
     let file = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
     defer { try? file.close() }
     try file.seekToEnd()

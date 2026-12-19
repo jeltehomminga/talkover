@@ -27,7 +27,7 @@
     "darwin"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "bin": {
     "talkover": "dist/cli.js"
@@ -65,7 +65,7 @@
     "prepack": "npm run build"
   },
   "devDependencies": {
-    "@types/node": "^22.20.8",
+    "@types/node": "^24.19.5",
     "typescript": "^7.0.2"
   }
 }

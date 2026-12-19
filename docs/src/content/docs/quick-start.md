@@ -3,7 +3,7 @@ title: Quick start
 description: Walk Apple's Settings app with VoiceOver in three lines, and read what it said.
 ---
 
-You need a Mac with Xcode 27.2 or later and a booted iPhone simulator with iOS 27.2 or later. Tried on Xcode 27.2 and 27.3, with iOS 27.2; iOS 27.3 not yet. Nothing else: TalkOver uses only what comes with macOS and Xcode. The tools it needs, `zsh`, `jq`, `lockf` and `perl`, come with macOS. Only npm's `talkover` needs Node, 20 or later.
+You need a Mac with Xcode 27.2 or later and a booted iPhone simulator with iOS 27.2 or later. Tried on Xcode 27.2 and 27.3, with iOS 27.2; iOS 27.3 not yet. Nothing else: TalkOver uses only what comes with macOS and Xcode. The tools it needs, `zsh`, `jq`, `lockf` and `perl`, come with macOS. Only npm's `talkover` needs Node, 24 or later.
 
 ## Install
 
