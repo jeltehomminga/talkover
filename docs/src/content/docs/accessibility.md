@@ -18,7 +18,7 @@ An automated check finds only part of the problems. A page without violations ca
 
 - **The keyboard alone,** in Chrome, on the quick start, 1280 and 375 pixels wide: every link and control comes in the order of the page, each with a visible focus ring. The link "Skip to content", the search (Enter or ⌘ K opens it, Escape closes it and puts the focus back on the button), the theme switch, and on a phone the menu and "On this page" all work.
 - **Zoom to 200 percent,** every page: nothing is cut off, and no page scrolls sideways.
-- **Reduced motion:** the site has no animation. A few small changes, such as the copy button showing that it copied, take 0.2 seconds or less.
+- **Reduced motion:** a few small changes, such as the copy button showing that it copied, take 0.2 seconds or less.
 - **VoiceOver on the iPhone,** in Safari on the iOS 27.2 simulator, with TalkOver itself: the home page and the quick start, from start to end.
 
 ## What was not tested yet
@@ -35,6 +35,7 @@ An automated check finds only part of the problems. A page without violations ca
 ## Choices we made
 
 - Audio never plays by itself. A recording, when a page has one, has its controls and the same words as text next to it.
+- The home page has one animation, a walk of Settings that plays once, for 4.5 seconds. With reduced motion, a still picture takes its place.
 - Every picture has a text alternative.
 - Code wraps to the next line instead of scrolling sideways.
 - A table wider than the window scrolls on its own, and has a tab stop while it does, so that a keyboard can scroll it.

@@ -37,7 +37,7 @@ export const some = [all[0], all[4], all.at(-1)].join('\n');
     TalkOver drives VoiceOver itself in the iOS Simulator, through Apple's `XCUIVoiceOverService`, and writes down VoiceOver's own words at every stop. [How it works](/talkover/how-it-works/)
   </Card>
   <Card title="JSON lines" icon="document">
-    One line per stop: what VoiceOver said, where its ring was, and whether the text may be cut off. A published JSON Schema describes every line. [JSON output](/talkover/json-output/)
+    One line per stop: what VoiceOver said, where its ring was, and whether the text may be cut off. A published JSON Schema describes the lines of a walk and of a diff. [JSON output](/talkover/json-output/)
   </Card>
   <Card title="A check in CI" icon="approve-check-circle">
     `talkover diff` compares two walks. With TalkOver's GitHub Action, a CI job fails when VoiceOver says something other than in a walk you checked. [The CI recipe](/talkover/recipes/ci/)

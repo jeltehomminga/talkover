@@ -267,4 +267,4 @@ Exit 0 when the walks are the same, 1 when they differ, and 2 when a file cannot
 
 ## stderr
 
-`run.sh` writes its messages to stderr: the path of xcodebuild's log, `Building the runner first.` when it builds, why a run stopped or failed, and a note when an audit is incomplete.
+`run.sh` writes its messages to stderr: the path of xcodebuild's log, `Building the runner first, in <folder>.` when it builds, why a run stopped or failed, and a note when an audit is incomplete.

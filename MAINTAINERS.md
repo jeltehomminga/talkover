@@ -38,7 +38,7 @@ Save these once under GitHub's **Settings**, **Saved replies**; then they are on
 
 **Missing doctor output**
 
-> Thank you for the report. To find out where this comes from, I need the output of `bin/talkover doctor --udid <udid>`, run with the simulator you used. Please paste all its lines here, with private data removed. Until then this issue has the label `needs-info`; without an answer it closes itself after three weeks. You can open a new issue with the output at any time.
+> Thank you for the report. To find out where this comes from, I need the output of `talkover doctor --udid <udid>` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone), run with the simulator you used. Please paste all its lines here, with private data removed. Until then this issue has the label `needs-info`; without an answer it closes itself after three weeks. You can open a new issue with the output at any time.
 
 **A question for Discussions**
 

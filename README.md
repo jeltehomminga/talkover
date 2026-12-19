@@ -42,7 +42,7 @@ With Node 24 or later, walk Apple's Settings app on a booted iPhone simulator, w
 ```sh
 xcrun simctl launch booted com.apple.Preferences
 npx talkover walk --bundle-id com.apple.Preferences \
-  --max-steps 12 --pictures /tmp/settings-walk
+  --max-steps 12 --pictures "$TMPDIR/settings-walk"
 ```
 
 Without `--udid`, TalkOver walks the one booted simulator with iOS 27.2 or later. The first walk builds TalkOver's runner, in 5 to 10 seconds.

@@ -2,7 +2,7 @@
 name: talkover
 description: Walks an iOS app in the iOS Simulator with real VoiceOver, using TalkOver, and reads what VoiceOver said at each stop from the JSON lines it prints. Use when someone wants to know what VoiceOver says in their app and in which order, which elements it reads without words, or wants that as evidence for an accessibility review. Needs a Mac with Xcode 27.2 or later and a booted simulator with iOS 27.2 or later.
 license: Apache-2.0
-compatibility: macOS with Xcode 27.2 or later, a booted simulator with iOS 27.2 or later (tried on Xcode 27.2 and 27.3, with iOS 27.2), and a clone of TalkOver (https://github.com/jeltehomminga/talkover). zsh, jq, lockf and perl come with macOS.
+compatibility: macOS with Xcode 27.2 or later, a booted simulator with iOS 27.2 or later (tried on Xcode 27.2 and 27.3, with iOS 27.2), and TalkOver (npm, Homebrew or a clone of https://github.com/jeltehomminga/talkover). zsh, jq, lockf and perl come with macOS.
 ---
 
 # TalkOver: what VoiceOver says
@@ -41,14 +41,14 @@ Run it in one shell call, in the foreground, with a long timeout, such as 10 min
 
 ```sh
 set -o pipefail
-talkover walk --udid <udid> --bundle-id <bundle-id> --max-moves 30 --pictures /tmp/talkover-walk | tee /tmp/talkover-walk.jsonl
+talkover walk --udid <udid> --bundle-id <bundle-id> --max-moves 30 --pictures "$TMPDIR/talkover-walk" | tee "$TMPDIR/talkover-walk.jsonl"
 echo "exit $?"
 ```
 
 - `--max-moves n` stops after n moves forward; 200 by default. A small number gives a quick first look.
 - `--pictures <folder>` keeps a screenshot after each move, named in the line's `picture` field, and `before.png`.
 - `--pause <seconds>` waits after each stop, so that a person hears VoiceOver to the end. The text is the same without it.
-- A walk of 12 moves takes about a minute. A stop where VoiceOver says nothing takes about 9 seconds. The first run also builds the runner, for some seconds; stderr then says `Building the runner first.` When the shell call times out, the walk stops and ends with `error`.
+- A walk of 12 moves takes about a minute. A stop where VoiceOver says nothing takes about 9 seconds. The first run also builds the runner, for some seconds; stderr then says `Building the runner first, in <folder>.` When the shell call times out, the walk stops and ends with `error`.
 - Exit 0: the walk ran to its end, also at a limit. Exit 1: it could not run, broke off or was stopped; stderr says why. Exit 2: the Mac or the simulator is not ready, such as Xcode or iOS older than 27.2, a simulator that is not booted, or no `--udid` with none or several booted; stderr says what to fix. Exit 128 plus a number: a signal ended it before the runner started.
 
 ## Read the lines
@@ -56,7 +56,7 @@ echo "exit $?"
 Read the `end` line first:
 
 ```sh
-jq -c 'select(.type == "end")' /tmp/talkover-walk.jsonl
+jq -c 'select(.type == "end")' "$TMPDIR/talkover-walk.jsonl"
 ```
 
 | `reason` | Meaning |
@@ -72,7 +72,7 @@ No `end` line and exit 1: the runner ended early. stderr names the log of xcodeb
 A short view of all lines, without frames, timings and picture names:
 
 ```sh
-jq -c 'del(.ring, .seconds, .picture)' /tmp/talkover-walk.jsonl
+jq -c 'del(.ring, .seconds, .picture)' "$TMPDIR/talkover-walk.jsonl"
 ```
 
 - `step`: a stop, numbered by `index`. `utterance` is what VoiceOver said, unchanged.

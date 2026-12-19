@@ -41,10 +41,10 @@ xcrun simctl listapps "$UDID" | grep CFBundleIdentifier
 
 ## Walk the screen
 
-From a clone of TalkOver, as in the [quick start](/talkover/quick-start/):
+With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
-ios/run.sh walk --udid "$UDID" --bundle-id com.example.basket | tee walk.jsonl
+talkover walk --udid "$UDID" --bundle-id com.example.basket | tee walk.jsonl
 ```
 
 VoiceOver comes on, moves forward from element to element, and is off again at the end. Every place where it stops is one JSON line, kept in `walk.jsonl`. The [JSON output page](/talkover/json-output/) explains every field.

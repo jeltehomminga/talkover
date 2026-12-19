@@ -7,10 +7,10 @@ description: Keep the lines of a known-good walk in the app's repo, walk again i
 
 ## Keep a known-good walk
 
-Walk the screen once, on a booted simulator with iOS 27.2 or later, with the app open on the screen, as in the [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) or [UIKit](/talkover/recipes/uikit/) recipe. From a clone of TalkOver:
+Walk the screen once, on a booted simulator with iOS 27.2 or later, with the app open on the screen, as in the [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) or [UIKit](/talkover/recipes/uikit/) recipe. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
-bin/talkover walk --udid "$UDID" --bundle-id com.example.basket --max-moves 30 > walk.jsonl
+talkover walk --udid "$UDID" --bundle-id com.example.basket --max-moves 30 > walk.jsonl
 ```
 
 Read the lines, for instance with `jq -r 'select(.type == "step") | "\(.index)  \(.utterance)"' walk.jsonl`. When they are what VoiceOver should say, keep them in the app's repo, as `walks/basket.jsonl`. They hold the app's own texts and nothing else; leave out `--pictures`, whose screenshots do not belong in the repo.

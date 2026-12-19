@@ -46,7 +46,7 @@ Every commit needs a `Signed-off-by:` line (the Developer Certificate of Origin,
 - Every picture has alt text that says what it shows.
 - Real headings, one level at a time, never bold text in their place.
 - Links say where they go, not "click here".
-- No moving pictures, no sound that plays by itself.
+- No moving picture that loops. One that plays once has a still picture for reduced motion. No sound that plays by itself.
 
 ## Private data and later platforms
 

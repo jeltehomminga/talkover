@@ -23,7 +23,7 @@ jobs:
           issue_message: |
             Thank you for your first issue in TalkOver! One person looks after TalkOver, in their free time, so an answer can take a week.
 
-            - When a walk or a build fails, `bin/talkover doctor --udid <udid>` shows most setup problems at once, each with a fix.
+            - When a walk or a build fails, `talkover doctor --udid <udid>` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) shows most setup problems at once, each with a fix.
             - [CONTRIBUTING.md](${{ github.server_url }}/${{ github.repository }}/blob/main/CONTRIBUTING.md) says how to build, test and send a fix.
             - Every commit in a pull request needs a sign-off: `git commit -s`.
           # The action requires it; this workflow runs only for issues, so it is never posted.

@@ -85,7 +85,7 @@ One object for each `step` line, with the fields of [the step line](/talkover/js
 | `ring` | object or null | The frame of VoiceOver's ring around the element, in points: `x`, `y`, `width`, `height` |
 | `seconds` | number | How long Apple's call took |
 | `picture` | string | Only with `pictures`: the file of the screenshot |
-| `timestamp` | string | When the line arrived, as an ISO time |
+| `timestamp` | string | When your loop got the stop, as an ISO time |
 
 Apple's service gives no element ids, so a stop has none. TypeScript types come with the package: `Utterance`, `End`, `WalkOptions` and `TalkOverError`.
 

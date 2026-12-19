@@ -65,7 +65,7 @@ In the app's folder, with npm, which fetches TalkOver the first time:
 npx talkover walk --udid "$UDID" --bundle-id com.example.basket --out walk.jsonl
 ```
 
-With only one booted simulator, `--udid` can go. Without npm, from an install or a clone, as in the [quick start](/talkover/quick-start/), `talkover walk` and `ios/run.sh walk` take the same options.
+With only one booted simulator, `--udid` can go. Without npm, as in the [quick start](/talkover/quick-start/), `talkover walk` from an install and `bin/talkover walk` from a clone take the same options.
 
 VoiceOver comes on, moves forward from element to element, and is off again at the end. Every place where it stops is one JSON line, written into `walk.jsonl`. The [JSON output page](/talkover/json-output/) explains every field.
 

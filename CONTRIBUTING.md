@@ -9,7 +9,7 @@ One person looks after TalkOver, in their free time. Much of what follows is the
 - **A new feature: open an issue first**, with the form "Feature", and wait for a yes before you write code. Then nobody spends a weekend on a pull request that cannot go in. Have a look at [ROADMAP.md](ROADMAP.md) too.
 - **A fix of a bug or of the docs** can go straight to a pull request.
 - **A question** goes to [GitHub Discussions](https://github.com/jeltehomminga/talkover/discussions), not to an issue.
-- **Something does not work?** Run `bin/talkover doctor --udid <udid>` first. It checks macOS, Xcode, the simulator and VoiceOver, says how to fix what fails, and changes nothing. The bug forms ask for its output.
+- **Something does not work?** Run `talkover doctor --udid <udid>` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) first. It checks macOS, Xcode, the simulator and VoiceOver, says how to fix what fails, and changes nothing. The bug forms ask for its output.
 
 ## Good first issues
 
@@ -23,9 +23,10 @@ You need macOS with Xcode 27.2 or later. The checks need no simulator:
 
 ```sh
 ios/test-run.sh
+tests/action-test.sh
 ```
 
-It takes under a minute. It checks how the ring and the end of a walk are found, on drawn pictures, the form of the JSON lines, and `run.sh` with fakes of Xcode's commands. Run it before every pull request, and paste its last lines into the pull request.
+`ios/test-run.sh` takes under a minute. It checks how the ring and the end of a walk are found, on drawn pictures, the form of the JSON lines, and `run.sh` with fakes of Xcode's commands. `tests/action-test.sh` checks the script of the GitHub Action, with a fake `talkover`, in a second. Run both before every pull request, and paste the last lines of `ios/test-run.sh` into the pull request.
 
 The npm package, in `src/`, needs the Node version of `.node-version` (24.24.0). Its tests start a fake `run.sh`, and need no simulator either:
 
@@ -70,8 +71,17 @@ The docs are for everyone, also for people who use a screen reader:
 - Every picture has alt text that says what the picture shows.
 - Headings are real headings (`#`, `##`, `###`), one level at a time, never bold text in their place.
 - Links say where they go: not "click here".
-- No moving pictures, and no sound that plays by itself.
+- No moving picture that loops. One that plays once has a still picture for reduced motion. No sound that plays by itself.
 - Plain words and short sentences.
+
+To build and check the site, with the Node version of `docs/.node-version` and Google Chrome, run in `docs/`:
+
+```sh
+npm ci
+npm run build
+npm run check:a11y
+npm run check:schema
+```
 
 ## What CI checks
 

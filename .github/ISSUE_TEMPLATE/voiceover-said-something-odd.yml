@@ -47,8 +47,8 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: Output of bin/talkover doctor
-      description: Run `bin/talkover doctor --udid <udid>` with the simulator of the walk, and paste all its lines. It changes nothing.
+      label: Output of talkover doctor
+      description: Run `talkover doctor --udid <udid>` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) with the simulator of the walk, and paste all its lines. It changes nothing.
       render: json
     validations:
       required: true

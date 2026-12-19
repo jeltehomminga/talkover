@@ -18,7 +18,7 @@ It does not say which element VoiceOver is on, or whether a move went anywhere. 
 
 1. It checks your options and takes the [lock for the simulator](#one-run-per-simulator).
 2. It checks that `xcodebuild` is Xcode 27.2 or later and that the simulator runs iOS 27.2 or later. It hands the Xcode it found to the runner, for the `start` line.
-3. It builds the runner when there is no build yet, or when a source is newer than the build: `project.pbxproj`, the shared scheme or a file in `ios/TalkOverRunner/`. A build takes 5 to 8 seconds. In a clone it goes to `ios/build/`, which is not in git. An install (Homebrew, `install.sh`) may not be writable, so it builds in a folder for that install under `$(getconf DARWIN_USER_CACHE_DIR)talkover`. npm's `talkover` names the folder in `TALKOVER_BUILD_DIR`: `~/Library/Caches/talkover/<Xcode build>/<TalkOver version>/`.
+3. It builds the runner when there is no build yet, or when a source is newer than the build: `project.pbxproj`, the shared scheme or a file in `ios/TalkOverRunner/`. A build takes 5 to 10 seconds. In a clone it goes to `ios/build/`, which is not in git. An install (Homebrew, `install.sh`) may not be writable, so it builds in a folder for that install under `$(getconf DARWIN_USER_CACHE_DIR)talkover`. npm's `talkover` names the folder in `TALKOVER_BUILD_DIR`: `~/Library/Caches/talkover/<Xcode build>/<TalkOver version>/`.
 4. It starts one test method with `xcodebuild test-without-building`, and copies each new line of the runner to stdout.
 
 Each command is one test method in `TalkOverRunner/VoiceOverTests`. They are test methods only because xcodebuild can start nothing else; none of them tests anything.

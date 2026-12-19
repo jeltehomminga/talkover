@@ -20,11 +20,6 @@ These do not count, and are welcome as normal issues: what VoiceOver says about 
 
 Only the latest release. TalkOver is young; a fix comes in a new release and is noted in [CHANGELOG.md](CHANGELOG.md).
 
-| Version | Fixes |
-|---|---|
-| 0.6.x | Yes |
-| Older | No |
-
 ## What happens next
 
 TalkOver is looked after by one person, so there is no fixed time for an answer. You get a reply on the report itself. A fix is worked out in private, on the report, and comes out with a release. Then the report can become a public advisory, with thanks to you unless you ask not to be named.

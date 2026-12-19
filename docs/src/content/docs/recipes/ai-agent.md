@@ -18,20 +18,20 @@ The plugin also puts the `talkover` command on the agent's PATH. Other agents th
 
 ## Run the walk
 
-The app runs on a booted simulator with iOS 27.2 or later, on the screen to read. The [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) recipes show how to get there. TalkOver brings the app to the front and does not restart it. From a clone of TalkOver:
+The app runs on a booted simulator with iOS 27.2 or later, on the screen to read. The [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) recipes show how to get there. TalkOver brings the app to the front and does not restart it. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
 set -o pipefail
-ios/run.sh walk --udid "$UDID" --bundle-id com.example.basket | tee walk.jsonl
+talkover walk --udid "$UDID" --bundle-id com.example.basket | tee walk.jsonl
 echo "exit $?"
 ```
 
-`tee` keeps the lines in a file, so the agent can read them again without a second walk. `set -o pipefail` makes `$?` the exit code of `run.sh`, not of `tee`.
+`tee` keeps the lines in a file, so the agent can read them again without a second walk. `set -o pipefail` makes `$?` the exit code of `talkover`, not of `tee`.
 
 ## What comes out
 
-- stdout has only JSON lines. Messages, such as "Building the runner first." and the path of the xcodebuild log, go to stderr. So `walk.jsonl` holds JSON lines and nothing else.
-- The first run builds the runner, in 5 to 8 seconds.
+- stdout has only JSON lines. Messages, such as `Building the runner first, in <folder>.` and the path of the xcodebuild log, go to stderr. So `walk.jsonl` holds JSON lines and nothing else.
+- The first run builds the runner, in 5 to 10 seconds.
 - Exit 0: the walk ran, also when it ended at a limit.
 - Exit 1: it could not run, ended with an error, or was stopped. stderr says why.
 - Exit 2: this Mac or the simulator is not ready, for instance Xcode older than 27.2 or a simulator that is not booted. stderr says what to fix.
@@ -91,13 +91,13 @@ The first three lines for the Settings walk:
 
 ## Instructions to paste
 
-Paste this into your agent's instructions file, and put in the path of your TalkOver clone:
+Paste this into your agent's instructions file. With npm, write `npx talkover` in place of `talkover`; with a clone, the path of its `bin/talkover`:
 
 ```md
 ## VoiceOver walks with TalkOver
 
-- TalkOver is in <path to TalkOver>. Before a walk, the app must be open on the screen to read, on a booted simulator with iOS 27.2 or later.
-- Run in one shell call: `set -o pipefail; <path to TalkOver>/ios/run.sh walk --udid <udid> --bundle-id <id> | tee walk.jsonl; echo "exit $?"`
+- Before a walk, the app must be open on the screen to read, on a booted simulator with iOS 27.2 or later.
+- Run in one shell call: `set -o pipefail; talkover walk --udid <udid> --bundle-id <id> | tee walk.jsonl; echo "exit $?"`
 - One walk at a time per simulator. Run no UI tests on it during a walk. VoiceOver is off afterwards.
 - Exit 1: the walk could not run or broke off. Tell me what stderr says.
 - Exit 2: the Mac or the simulator is not ready. Tell me the fix that stderr gives, and change nothing yourself.

@@ -41,7 +41,7 @@ The screenshot could not show whether VoiceOver moved. Often VoiceOver scrolled 
 
 ## How long does a walk take?
 
-In the walk of Settings, each move to a new element took about half a second. A move after which VoiceOver stays takes about 2.3 seconds, and a walk usually has two at the start, to find the first element, and two at the end, at the last one. A silent element takes about 9 seconds. Add the time to start and end xcodebuild, and to turn VoiceOver on and off. The first run also builds the runner, in 5 to 8 seconds.
+In the walk of Settings, each move to a new element took about half a second. A move after which VoiceOver stays takes about 2.3 seconds, and a walk usually has two at the start, to find the first element, and two at the end, at the last one. A silent element takes about 9 seconds. Add the time to start and end xcodebuild, and to turn VoiceOver on and off. The first run also builds the runner, in 5 to 10 seconds.
 
 A tree dump takes 4 to 6 seconds and a turn 4 to 7, nearly all of it to start and end xcodebuild.
 
