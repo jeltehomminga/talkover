@@ -24,11 +24,11 @@ final class Screen {
     try keep(shot, as: "before.png")
   }
 
-  func look() throws -> (moved: Bool?, ring: Ring?) {
+  func look(sameWords: Bool) throws -> (moved: Bool?, ring: Ring?) {
     let (shot, picture) = try Self.shoot(isDark: isDark)
     // Only one screenshot at a time stays in memory.
     if pictures != nil { lastShot = shot }
-    let now = Sight(picture, after: last)
+    let now = Sight(picture, after: last, sameWords: sameWords)
     defer { last = now }
     return (now.moved(since: last, statusBar: statusBar), now.ring)
   }

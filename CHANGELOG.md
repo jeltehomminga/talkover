@@ -20,6 +20,7 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 - A warning that `xcodebuild` or `simctl` prints before the version of Xcode or iOS no longer makes `run.sh` and `doctor` refuse that version.
 - A label with a line separator (U+2028 or U+2029) no longer breaks `walk()` on Node 24 and later.
 - npm's `talkover` keeps a `TALKOVER_BUILD_DIR` that the caller set.
+- `ring` no longer stays `null` while VoiceOver stays on an element whose first picture left the ring in doubt. Such a walk could end with `repeat` in place of `stayed`.
 
 ## [0.8.0] - 2026-12-17
 

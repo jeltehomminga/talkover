@@ -115,7 +115,9 @@ for (name, drawings) in [
 
 print("# Which ring is VoiceOver's, and whether it moved")
 @MainActor
-func look(_ drawings: [Drawing], after previous: Sight) -> Sight { Sight(picture(drawings), after: previous) }
+func look(_ drawings: [Drawing], after previous: Sight, sameWords: Bool = false) -> Sight {
+  Sight(picture(drawings), after: previous, sameWords: sameWords)
+}
 let empty = Sight(beforeVoiceOver: picture([]))
 for (name, element, draw) in [
   ("bordered buttons, 6 pixels", border, { wideRing($0) }), ("bordered buttons, 5 pixels", border, { narrowRing($0) }),
@@ -131,7 +133,12 @@ check("none when two are new", look([wideRing(button), wideRing(below)], after: 
 check(
   "none when a black button and a border scroll into view",
   look([fill(button), narrowRing(button), border(below)], after: empty).ring == nil)
-check("none when a black button is new too", look([fill(button), narrowRing(button)], after: empty).ring == nil)
+let inDoubt = [fill(button), narrowRing(button)]
+let doubt = look(inDoubt, after: empty)
+check("none when a black button is new too", doubt.ring == nil)
+check(
+  "but in the next picture, when nothing changed and VoiceOver said the same",
+  look(inDoubt, after: doubt, sameWords: true).ring == ring(button) && look(inDoubt, after: doubt).ring == nil)
 
 func row(_ frame: CGRect, _ color: CGColor) -> Drawing { fill(frame.insetBy(dx: 10, dy: 10), color) }
 for (name, before, after, expected) in [

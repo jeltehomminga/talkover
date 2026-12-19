@@ -103,12 +103,14 @@ struct Walk {
     if standstill.stays > 0 || standstill.repeats > 0 { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5)) }
     try run.check()
     try run.checkFront()
-    var move = try move(direction, on: screen)
+    var move = try move(direction, on: screen, heard: standstill.heard)
     move.moved = standstill.checked(move.moved, text: move.text, ring: move.ring)
     return move
   }
 
-  private func move(_ call: () throws -> XCUIVoiceOverService.Output, on screen: Screen) throws -> Move {
+  private func move(
+    _ call: () throws -> XCUIVoiceOverService.Output, on screen: Screen, heard: String? = nil
+  ) throws -> Move {
     let start = ContinuousClock.now
     var text: String?
     do {
@@ -117,7 +119,7 @@ struct Walk {
       text = nil
     }
     let seconds = (ContinuousClock.now - start) / .seconds(1)
-    let (moved, ring) = try screen.look()
+    let (moved, ring) = try screen.look(sameWords: text != nil && text == heard)
     return Move(text: text, seconds: seconds, moved: moved, ring: ring)
   }
 

@@ -248,15 +248,18 @@ struct Sight {
   /// `nil` also when the panel hides its lower side.
   var ring: Ring? { visible.flatMap { picture.isCut($0) ? nil : $0 } }
   private let visible: Ring?
+  /// The one new shape, when it was left open whether that is VoiceOver's ring.
+  private let doubted: Ring?
   /// Lines of the app that look like a ring, also earlier ones: VoiceOver's ring can hide them for a while.
   private let others: [Ring]
   private let isBeforeVoiceOver: Bool
 
   init(beforeVoiceOver picture: Picture) {
-    (self.picture, visible, others, isBeforeVoiceOver) = (picture, nil, picture.rings().map(\.ring), true)
+    (self.picture, visible, doubted, others, isBeforeVoiceOver) = (picture, nil, nil, picture.rings().map(\.ring), true)
   }
 
-  init(_ picture: Picture, after previous: Sight) {
+  /// `sameWords`: VoiceOver said again what it said at the previous picture.
+  init(_ picture: Picture, after previous: Sight, sameWords: Bool = false) {
     var (picture, previous) = (picture, previous)
     if previous.isBeforeVoiceOver, let top = picture.captionPanel(since: previous.picture) {
       // A line of the app that the panel cuts looks different now.
@@ -273,8 +276,15 @@ struct Sight {
     {
       ring = nil
     }
+    // Then VoiceOver stayed, so the shape left in doubt is its ring. After other words it can be a line of the app.
+    if sameWords, new.isEmpty, let doubted = previous.doubted, rings.contains(where: { $0.ring == doubted }),
+      picture.equals(previous.picture, inside: doubted, without: [doubted])
+    {
+      ring = doubted
+    }
     (self.picture, visible, isBeforeVoiceOver) = (picture, ring, false)
-    others = previous.others + new.map(\.ring).filter { $0 != ring }
+    doubted = ring == nil && new.count == 1 ? new[0].ring : nil
+    others = (previous.others + new.map(\.ring)).filter { $0 != ring }
   }
 
   /// `nil` when it cannot be told. `statusBar` is its height in points: the clock in it does not count.
