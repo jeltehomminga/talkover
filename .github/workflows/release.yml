@@ -1,10 +1,11 @@
-# Makes a GitHub Release when a tag such as v0.7.0 is pushed: a tarball of the tagged files and its sha256,
-# with the notes from that version's part of CHANGELOG.md. The tarball leaves out the site (docs/), the sound
-# (examples/*.m4a), .github/ and packaging/: TalkOver runs without them. The Homebrew formula and install.sh
-# install from it. Then the job npm publishes the npm package talkover of the same version, with trusted
-# publishing (OpenID Connect, no token, provenance by itself), and skips it with a notice when that version is
-# on npm already, as 0.8.0 is, published by hand. RELEASING.md has the steps. Each action is pinned to a full
-# commit SHA, with its version in the comment.
+# Makes a GitHub Release when a tag such as v0.7.0 is pushed. The job pack comes first: it checks that CI passed
+# for the tagged commit on main, or nothing is released, and packs the npm package. The job release makes a
+# tarball of the tagged files and its sha256, with the notes from that version's part of CHANGELOG.md. The
+# tarball leaves out the site (docs/), the sound (examples/*.m4a), .github/ and packaging/: TalkOver runs without
+# them. The Homebrew formula and install.sh install from it. Then the job npm publishes the file that pack made,
+# with trusted publishing (OpenID Connect, no token, provenance by itself), and skips it with a notice when that
+# version is on npm already, as 0.8.0 is, published by hand. RELEASING.md has the steps. Each action is pinned to
+# a full commit SHA, with its version in the comment.
 name: Release
 
 on:
@@ -15,8 +16,37 @@ permissions:
   contents: read
 
 jobs:
+  pack:
+    name: Check CI and pack
+    # The Mac of CI's job "npm package": the package is for macOS only ("os").
+    runs-on: xcode-27
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # to ask whether CI passed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that CI passed for this commit on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$(git rev-parse HEAD)&branch=main&event=push&status=success" --jq .total_count)
+          ((passed > 0)) || { echo "::error::CI has not passed for this commit on main."; exit 1; }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: npm ci
+      - run: npm pack # prepack builds dist/ first
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm
+          path: talkover-*.tgz
+
   release:
     name: Release
+    needs: pack
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -50,17 +80,12 @@ jobs:
   npm:
     name: npm
     needs: release
-    # GitHub-hosted, as trusted publishing needs, and the Mac of CI's job "npm package": the tests start zsh
-    # scripts, and the package is for macOS only ("os").
-    runs-on: xcode-27
+    # No checkout: no code of the project or its dependencies runs where npm's token can be had.
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
       id-token: write # for trusted publishing: npm takes GitHub's OpenID Connect token instead of an npm token
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -70,14 +95,16 @@ jobs:
           IFS=. read -r major minor patch <<< "$(npm --version)"
           ((major > 11 || major == 11 && (minor > 5 || minor == 5 && patch >= 1))) ||
             { echo "::error::npm $(npm --version) is older than 11.5.1, which trusted publishing needs."; exit 1; }
-      - run: npm ci
-      - run: npm run build
-      - run: npm test
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm
       - name: Publish, unless this version is on npm already
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          version=$(jq -r .version package.json)
+          version=${TAG#v}
           if [[ -n $(npm view "talkover@$version" version 2> /dev/null) ]]; then
             echo "::notice::talkover $version is on npm already, so this job publishes nothing."
           else
-            npm publish
+            npm publish "./talkover-$version.tgz"
           fi
