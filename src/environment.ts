@@ -60,7 +60,7 @@ export function checkEnvironment(): string {
   const notReady = (sentence: string) => new TalkOverError(sentence, 2);
   if (process.platform !== 'darwin') throw notReady('TalkOver runs only on macOS: Xcode and the iOS Simulator need a Mac.');
   const found = xcode();
-  if (!found) throw notReady(`TalkOver needs Xcode ${need} or later, and xcodebuild -version does not run on this Mac.`);
+  if (!found) throw notReady(`TalkOver needs Xcode ${need} or later, and xcodebuild -version does not run on this Mac: npx talkover doctor shows why.`);
   if (!recent(found.name.replace(/^Xcode /, ''), need)) {
     throw notReady(`TalkOver needs Xcode ${need} or later, and xcodebuild -version says ${found.name || 'nothing'}.`);
   }

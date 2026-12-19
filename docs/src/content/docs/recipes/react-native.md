@@ -135,4 +135,4 @@ test('the basket names what goes', async () => {
 }, 120_000);
 ```
 
-Start the app on the right screen before the test, as above. A walk takes up to a minute, and VoiceOver speaks aloud. TalkOver's repo has a plain Jest example in `examples/jest/`, which walks Settings.
+Start the app on the right screen before the test, as above. A walk takes up to a minute, and VoiceOver speaks aloud. TalkOver's repo has a plain Jest example in `examples/jest/`, which walks Settings. With more than one test file, or to stop a walk that takes too long, read [the part on Jest](/talkover/javascript-api/#in-jest) first.

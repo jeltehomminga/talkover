@@ -11,9 +11,12 @@ export const cacheRoot = () => join(homedir(), 'Library', 'Caches', 'talkover');
 /** The folder for run.sh's TALKOVER_BUILD_DIR. */
 export const buildDir = (xcodeBuild: string) => join(cacheRoot(), xcodeBuild, version);
 
-/** TALKOVER_BUILD_DIR for run.sh. None in a clone: its edited runner builds in ios/build, not in a version's folder. */
+/**
+ * TALKOVER_BUILD_DIR for run.sh. None in a clone (its edited runner builds in ios/build, not in a version's folder),
+ * or when the caller set it.
+ */
 export const buildEnv = (xcodeBuild: string): Record<string, string> =>
-  existsSync(join(root, '.git')) ? {} : { TALKOVER_BUILD_DIR: buildDir(xcodeBuild) };
+  process.env.TALKOVER_BUILD_DIR || existsSync(join(root, '.git')) ? {} : { TALKOVER_BUILD_DIR: buildDir(xcodeBuild) };
 
 /** Removes every build. Returns the folder it removed, or undefined when there was none. */
 export function clearCache(): string | undefined {

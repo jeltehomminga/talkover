@@ -26,6 +26,17 @@ const stops = await walkAll({ bundleId: 'com.apple.Preferences', maxSteps: 12 })
 console.log(stops.map((stop) => stop.utterance));
 ```
 
+`onEnd`, new after 0.8.0, gets the `end` line of the walk, which says why it ended. `limit` means that it was cut off at `maxSteps`, so the screen may go on. Check it before a test says that something is not on the screen:
+
+```js
+import assert from 'node:assert/strict';
+import { walkAll } from 'talkover';
+
+let end;
+const stops = await walkAll({ bundleId: 'com.example.app', onEnd: (line) => (end = line) });
+assert.equal(end.reason, 'stayed'); // VoiceOver moved no further
+```
+
 ## walk()
 
 Yields each stop as VoiceOver reaches it:
@@ -54,9 +65,10 @@ An abort, a `break` out of the loop, or an error thrown inside it stops the walk
 | `pause` | number | Seconds to wait after each stop, from 0 to 10, so that VoiceOver can finish speaking |
 | `pictures` | string | A folder for a screenshot of each stop, relative to the current folder |
 | `signal` | AbortSignal | Stops the walk |
+| `onEnd` | function | New after 0.8.0. Gets the [`end` line](/talkover/json-output/#end-of-a-walk) of the walk, with `reason`, `steps` and, after an error, `message`. Not called after a `break`, or when the walk ended without that line |
 | `verbose` | boolean | Also `run.sh`'s messages and the output of xcodebuild on stderr |
 
-How a walk ends, and what the limits do: [how a walk ends](/talkover/how-it-works/#how-a-walk-ends).
+What each `reason` means, and what the limits do: [how a walk ends](/talkover/how-it-works/#how-a-walk-ends). VoiceOver can also [get stuck](/talkover/limits/) in the middle of a screen, and the walk then ends with `stayed` too.
 
 ## What a stop holds
 
@@ -75,7 +87,7 @@ One object for each `step` line, with the fields of [the step line](/talkover/js
 | `picture` | string | Only with `pictures`: the file of the screenshot |
 | `timestamp` | string | When the line arrived, as an ISO time |
 
-Apple's service gives no element ids, so a stop has none. TypeScript types come with the package: `Utterance`, `WalkOptions` and `TalkOverError`.
+Apple's service gives no element ids, so a stop has none. TypeScript types come with the package: `Utterance`, `End`, `WalkOptions` and `TalkOverError`.
 
 ## Errors
 
@@ -102,13 +114,15 @@ Jest's usual setup loads `talkover` with `require()`, with no flag and no change
 const { walkAll } = require('talkover');
 
 test('VoiceOver starts at the heading of Settings', async () => {
-  const stops = await walkAll({ bundleId: 'com.apple.Preferences', maxSteps: 5 });
+  const stops = await walkAll({ bundleId: 'com.apple.Preferences', maxSteps: 5, signal: AbortSignal.timeout(110_000) });
   expect(stops[0].utterance).toMatch(/^Settings/);
 }, 120_000);
 ```
 
 A walk takes up to a minute, and the first one also builds the runner, so give the test a long time limit. The whole example is in TalkOver's repo, in `examples/jest/`. The [React Native recipe](/talkover/recipes/react-native/) shows a walk in an app's own Jest setup.
 
+Jest does not stop a walk when a test runs out of time. The `signal` does, so keep its time below that of the test. And Jest runs test files in parallel, while one simulator takes one walk at a time: a second walk waits 5 seconds and then fails. Run the tests with `--runInBand`, or give each worker a simulator of its own with `udid`.
+
 ## The build
 
-The first walk builds TalkOver's runner, in 5 to 10 seconds, in `~/Library/Caches/talkover/<Xcode build>/<TalkOver version>/`. A new Xcode or a new TalkOver builds once more, in a folder of its own. `npx talkover cache clear` removes them all.
+The first walk builds TalkOver's runner, in 5 to 10 seconds, in `~/Library/Caches/talkover/<Xcode build>/<TalkOver version>/`. A new Xcode or a new TalkOver builds once more, in a folder of its own. `npx talkover cache clear` removes them all. When you set `TALKOVER_BUILD_DIR`, versions after 0.8.0 build the runner in that folder instead.

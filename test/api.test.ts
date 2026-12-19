@@ -33,6 +33,12 @@ test('walkAll: the arguments, one stop per step line without type and schemaVers
   assert.ok(stops.every((stop) => !Number.isNaN(Date.parse(stop.timestamp))));
 });
 
+test('onEnd: why the walk ended', async () => {
+  let end: unknown;
+  await walkAll({ bundleId: 'x', onEnd: (line) => (end = line) });
+  assert.deepEqual(end, { reason: 'limit', steps: 2 });
+});
+
 test('an end line with an error, or none: a TalkOverError with the message from stderr and the exit code', async () => {
   process.env.FAKE_RUN = 'error';
   await assert.rejects(walkAll({ bundleId: 'x' }), { name: 'TalkOverError', exitCode: 1, message: /The app "x" is not running\./ });

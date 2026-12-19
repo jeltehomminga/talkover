@@ -6,6 +6,10 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The option `onEnd` of `walk()` and `walkAll()`, which gets the `end` line of the walk and so says why it ended, and its type `End`.
+
 ### Changed
 
 - The npm package needs Node 24 or later; it was 20.
@@ -15,6 +19,7 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 - A run that was stopped, or whose lines could not all be written, always exits 1, also when the `end` line says `done`. `talkover diff` exits 2 when its lines cannot be written.
 - A warning that `xcodebuild` or `simctl` prints before the version of Xcode or iOS no longer makes `run.sh` and `doctor` refuse that version.
 - A label with a line separator (U+2028 or U+2029) no longer breaks `walk()` on Node 24 and later.
+- npm's `talkover` keeps a `TALKOVER_BUILD_DIR` that the caller set.
 
 ## [0.8.0] - 2026-12-17
 

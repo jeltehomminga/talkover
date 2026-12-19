@@ -22,6 +22,8 @@ export interface WalkOptions {
   /** A folder for a screenshot of each stop, relative to the current folder. */
   pictures?: string;
   signal?: AbortSignal;
+  /** Gets the walk's `end` line, also when that says `error`. Not called after a `break`, which does not wait for it. */
+  onEnd?: (end: End) => void;
   /** Also run.sh's messages and xcodebuild's output on stderr. */
   verbose?: boolean;
 }
@@ -54,6 +56,14 @@ export interface Utterance {
   timestamp: string;
 }
 
+/** The `end` line of a walk. `limit`: it was cut off at maxSteps, so the screen may go on. */
+export interface End {
+  reason: 'stayed' | 'repeat' | 'silent' | 'limit' | 'error';
+  steps: number;
+  /** Only with `error`. */
+  message?: string;
+}
+
 const flags = (options: WalkOptions) =>
   (
     [
@@ -82,13 +92,16 @@ export async function* walk(options: WalkOptions): AsyncGenerator<Utterance, voi
   });
   const abort = () => void run.stop();
   options.signal?.addEventListener('abort', abort, { once: true });
-  let end: { reason?: string; message?: string } | undefined;
+  let end: End | undefined;
   try {
     for await (const text of createInterface({ input: run.child.stdout!, crlfDelay: Infinity })) {
       const { type, schemaVersion, ...line } = JSON.parse(text);
       // After an abort, the lines up to the end are read but no longer yielded.
       if (type === 'step' && !options.signal?.aborted) yield { ...line, timestamp: new Date().toISOString() };
-      if (type === 'end') end = line;
+      if (type === 'end') {
+        end = line as End;
+        options.onEnd?.(end);
+      }
     }
     const code = await run.exited;
     options.signal?.throwIfAborted();

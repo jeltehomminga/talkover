@@ -37,6 +37,11 @@ test('a clone sets no TALKOVER_BUILD_DIR: run.sh builds in its ios/build', () =>
   }
 });
 
+test("the caller's own TALKOVER_BUILD_DIR is kept", () => {
+  talkover(['walk', '--bundle-id', 'x'], { TALKOVER_BUILD_DIR: '/mine' });
+  assert.equal(kept('build-dir'), '/mine');
+});
+
 test("run.sh's exit code, and 128+n for a signal", () => {
   assert.equal(talkover(['walk', '--bundle-id', 'x'], { FAKE_RUN: 'error' }).status, 1);
   assert.equal(talkover(['walk', '--bundle-id', 'x'], { FAKE_RUN: 'signal' }).status, 143);
