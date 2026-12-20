@@ -6,6 +6,8 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-20
+
 ### Fixed
 
 - The list of a walk in a terminal also shows new words that VoiceOver said in the same place, and marks a text that may be cut off. The JSON lines had both already.
@@ -110,7 +112,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/jeltehomminga/talkover/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/jeltehomminga/talkover/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/jeltehomminga/talkover/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/jeltehomminga/talkover/releases/tag/v0.7.0
