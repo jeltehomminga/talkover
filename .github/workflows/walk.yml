@@ -1,6 +1,6 @@
 # Every night, and when started by hand (workflow_dispatch): a real walk of Settings with VoiceOver in a simulator,
-# through this repo's own action, kept as an artifact. It fails when the walk breaks off twice, and not when
-# Settings differs from the recorded walk.
+# through this repo's own action, kept as an artifact. It fails when the walk breaks off twice, or when
+# run.sh does not find the app in front by itself, and not when Settings differs from the recorded walk.
 # Not a job of ci.yml: after 60 days without activity GitHub turns off a workflow that has a schedule, and pull
 # requests would then get no checks.
 # Each action is pinned to a full commit SHA, with its version in the comment.
@@ -46,6 +46,11 @@ jobs:
           baseline: examples/settings/lines.jsonl
           fail-on-change: false
           folder: walk
+      # run.sh tells the app in front by a priority that Apple does not document. A tree finds it as a walk does.
+      - name: Find the app in front without --bundle-id
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+        run: bin/talkover tree --udid "$UDID" | jq -e 'select(.type == "start") | .bundleId == "com.apple.Preferences"'
       - name: Keep the Mac's audio devices and the simulator's log of VoiceOver, speech and accessibility
         if: always() && steps.simulator.outputs.udid != ''
         env:
