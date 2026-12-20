@@ -6,6 +6,10 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The list of a walk in a terminal also shows new words that VoiceOver said in the same place, and marks a text that may be cut off. The JSON lines had both already.
+
 ## [0.9.0] - 2026-12-20
 
 ### Added

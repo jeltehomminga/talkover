@@ -68,7 +68,7 @@ For Apple's Settings app, the list begins like this:
 
 ```text
 1. Settings Heading
-2. Apple Account , Sign in to access your iCloud data, the App Stor
+2. Apple Account , Sign in to access your iCloud data, the App Stor (may be cut off)
 3. General Button
 4. Accessibility Button
 5. Action Button Button

@@ -175,6 +175,12 @@ for ((step = 1; step <= FAKE_STEPS; step++)); do
   say "{\"type\":\"step\",\"schemaVersion\":1,\"index\":$step,\"utterance\":\"\\u00e9 é \\\"a\\\" \\n 50% $(printf '%09000d' 0)\"}"
   [[ $FAKE_MODE != crash* ]] || exit 65
 done
+if [[ $FAKE_MODE == stays ]]; then
+  for words in new new "new again"; do
+    sleep 0.2 # each in a batch of its own
+    say "{\"type\":\"stay\",\"schemaVersion\":1,\"utterance\":\"$words\",\"possiblyTruncated\":true}"
+  done
+fi
 [[ $FAKE_MODE != error ]] || end='"reason":"error","message":"The app \"x\" is not running."'
 if [[ $FAKE_MODE == incomplete ]]; then
   say '{"type":"error","schemaVersion":1,"kind":"dynamicType","message":"no such thing"}'
@@ -330,9 +336,10 @@ check "a walk without --udid: the one booted simulator with iOS 27.2 or later, n
 FAKE_MODE=switching "$runner/run.sh" walk > "$work/out" 2> "$work/err" && printed && parameters | grep -qx TALKOVER_BUNDLE_ID=com.example.app &&
   said "No --bundle-id: using com.example.app, the app in front."
 check "a walk without --bundle-id: the app in front, also right after another app was, named on stderr"
-/usr/bin/script -q /dev/null "$runner/run.sh" walk --udid $A < /dev/null 2> "$work/err" | tr -d '\r' > "$work/out"
-[[ $(grep -c '[123]\. é é "a"   50% 0*$' "$work/out") == 3 ]] && grep -qx "The walk ended: stayed, after 3 steps." "$work/out" && ! grep -q '"type"' "$work/out"
-check "a walk in a terminal: the words of each stop without control characters, why it ended, and no JSON"
+FAKE_MODE=stays /usr/bin/script -q /dev/null "$runner/run.sh" walk --udid $A < /dev/null 2> "$work/err" | tr -d '\r' > "$work/out"
+[[ $(grep -c '[123]\. é é "a"   50% 0*$' "$work/out") == 3 ]] && grep -qx "The walk ended: stayed, after 3 steps." "$work/out" && ! grep -q '"type"' "$work/out" &&
+  [[ $(grep "In the same place" "$work/out") == $'   In the same place: new (may be cut off)\n   In the same place: new again (may be cut off)' ]]
+check "a walk in a terminal: the words of each stop without control characters, new words in the same place, why it ended, and no JSON"
 echo old > "$work/lines.jsonl"
 (cd "$work" && walk $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A" &&
   (cd "$work" && audit $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A"

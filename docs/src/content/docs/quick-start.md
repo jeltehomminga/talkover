@@ -24,13 +24,13 @@ You hear VoiceOver on your Mac, see its ring move in the simulator, and read wha
 
 ```text
 1. Settings Heading
-2. Apple Account , Sign in to access your iCloud data, the App Stor
+2. Apple Account , Sign in to access your iCloud data, the App Stor (may be cut off)
 3. General Button
 4. Accessibility Button
 5. Action Button Button
 ```
 
-The walk goes on to the last element, in about a minute. Then VoiceOver is off again. Ctrl+C stops it sooner. The first time, npx fetches TalkOver, and TalkOver builds its runner, in 5 to 10 seconds.
+The walk goes on to the last element, in about a minute. Then VoiceOver is off again. Ctrl+C stops it sooner. `(may be cut off)` marks a text of exactly 64 characters, where VoiceOver sometimes cuts. A line that starts with `In the same place:` is something new that VoiceOver said without moving on, such as a hint or a second element with the same frame. The first time, npx fetches TalkOver, and TalkOver builds its runner, in 5 to 10 seconds.
 
 - **Too fast to follow?** Add `--pause 2`: the walk then waits 2 seconds after each stop, so that VoiceOver can finish speaking. Any number from 0 to 10 works, and the text stays the same.
 - **No sound wanted?** Mute the Mac. A muted walk of Settings gave the same texts, word for word.

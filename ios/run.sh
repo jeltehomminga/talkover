@@ -400,9 +400,14 @@ copy() {
     fi
   done
   if [[ $text == *$'\n'* ]]; then
-    # The words come from the app: no control character of them may reach the terminal.
-    print -r -- "${text%$'\n'*}" | jq -r 'if .type == "step" then "\(.index). \(.utterance // "(no speech)" | gsub("[[:cntrl:]]"; " "))"
-      elif .type == "end" and .reason != "error" then "The walk ended: \(.reason), after \(.steps) steps." else empty end' || stop
+    # A stay line counts when its words are new, so the line before comes along. The words come from the app: no
+    # control character of them may reach the terminal.
+    print -r -- "$last${text%$'\n'*}" | jq -rs --argjson from $(($#last > 0)) '. as $all | range($from; length) as $i | $all[$i]
+      | ((.utterance // "(no speech)" | gsub("[[:cntrl:]]"; " ")) + if .possiblyTruncated then " (may be cut off)" else "" end) as $said
+      | if .type == "step" then "\(.index). \($said)"
+        elif .type == "stay" and .utterance != null and .utterance != $all[$i - 1].utterance then "   In the same place: \($said)"
+        elif .type == "end" and .reason != "error" then "The walk ended: \(.reason), after \(.steps) steps." else empty end' || stop
+    last=${${text%$'\n'*}##*$'\n'}$'\n'
     text=${text##*$'\n'}
   fi
   ((result == 3)) && stop # nobody reads our stdout any more
