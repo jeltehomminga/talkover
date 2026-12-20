@@ -16,12 +16,12 @@ Then go to the screen you want to hear. TalkOver walks the app in front and does
 With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
-talkover walk | tee walk.jsonl
+talkover walk
 ```
 
 TalkOver finds the booted simulator by itself. Is more than one booted? Then [say which one](/talkover/quick-start/#more-than-one-simulator).
 
-VoiceOver comes on, moves forward from element to element, and is off again at the end. Every place where it stops is one JSON line, kept in `walk.jsonl`. The [JSON output page](/talkover/json-output/) explains every field.
+VoiceOver comes on, moves forward from element to element, and is off again at the end. The terminal shows what it said at every stop.
 
 ## From modifiers to speech
 
@@ -51,16 +51,14 @@ The label comes first, then the role word. That is how VoiceOver spoke in Settin
 
 ## Read what VoiceOver said
 
-Find the headings:
+For Apple's Settings app, the list begins like this:
 
-```sh
-jq -c 'select(.type == "step" and (.utterance // "" | endswith(" Heading"))) | {index, utterance}' walk.jsonl
+```text
+1. Settings Heading
+2. Apple Account , Sign in to access your iCloud data, the App Stor
+3. General Button
+4. Accessibility Button
+5. Action Button Button
 ```
 
-For the walk of Apple's Settings app, it prints:
-
-```json
-{"index":1,"utterance":"Settings Heading"}
-```
-
-Someone who uses VoiceOver can jump from heading to heading, so a screen without one is harder to find their way in. VoiceOver says its role words in the language of the simulator: this filter is for English.
+Find the headings: VoiceOver says "Heading" after their words. Someone who uses VoiceOver can jump from heading to heading, so a screen without one is harder to find their way in. VoiceOver says its role words in the language of the simulator.

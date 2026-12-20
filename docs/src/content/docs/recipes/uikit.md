@@ -16,12 +16,12 @@ Then go to the screen you want to hear. TalkOver walks the app in front and does
 With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
-talkover walk | tee walk.jsonl
+talkover walk
 ```
 
 TalkOver finds the booted simulator by itself. Is more than one booted? Then [say which one](/talkover/quick-start/#more-than-one-simulator).
 
-VoiceOver comes on, moves forward from element to element, and is off again at the end. Every place where it stops is one JSON line, kept in `walk.jsonl`. The [JSON output page](/talkover/json-output/) explains every field.
+VoiceOver comes on, moves forward from element to element, and is off again at the end. The terminal shows what it said at every stop.
 
 ## From properties to speech
 
@@ -56,16 +56,19 @@ The label comes first, then the role word. That is how VoiceOver spoke in Settin
 
 ## Read what VoiceOver said
 
-Find the stops where VoiceOver said nothing:
+A stop where VoiceOver said nothing shows as `(no speech)`:
 
-```sh
-jq -c 'select(.type == "step" and .utterance == null) | {index, ring}' walk.jsonl
+```text
+2. (no speech)
 ```
 
-For the walk of Apple's Settings app, it prints nothing: VoiceOver said something at every stop. A silent stop prints a line like this one:
+There, someone who listens hears nothing and does not know what is in front of them. To find the element in your app, write JSON lines, in which `ring` is its frame, in points from the top left of the screen:
+
+```sh
+talkover walk --out walk.jsonl
+jq -c 'select(.type == "step" and .utterance == null) | {index, ring}' walk.jsonl
+```
 
 ```json
 {"index":2,"ring":{"x":16,"y":170.67,"width":96,"height":96}}
 ```
-
-There, someone who listens hears nothing and does not know what is in front of them. The `ring` is the frame of the element, in points from the top left of the screen, so you can find it in your app.

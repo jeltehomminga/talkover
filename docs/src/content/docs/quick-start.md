@@ -17,13 +17,23 @@ Open Apple's Settings app in the simulator, and walk it:
 
 ```sh
 xcrun simctl launch booted com.apple.Preferences
-npx talkover walk --max-steps 12
+npx talkover walk
 ```
 
-You hear VoiceOver on your Mac, and see its ring move in the simulator. The walk makes 12 moves from the first element, in about a minute. VoiceOver is off again at the end. The first time, npx fetches TalkOver, and TalkOver builds its runner, in 5 to 10 seconds.
+You hear VoiceOver on your Mac, see its ring move in the simulator, and read what it says:
+
+```text
+1. Settings Heading
+2. Apple Account , Sign in to access your iCloud data, the App Stor
+3. General Button
+4. Accessibility Button
+5. Action Button Button
+```
+
+The walk goes on to the last element, in about a minute. Then VoiceOver is off again. Ctrl+C stops it sooner. The first time, npx fetches TalkOver, and TalkOver builds its runner, in 5 to 10 seconds.
 
 - **Too fast to follow?** Add `--pause 2`: the walk then waits 2 seconds after each stop, so that VoiceOver can finish speaking. Any number from 0 to 10 works, and the text stays the same.
-- **No sound wanted?** Mute the Mac. A muted walk of Settings gave the same 13 texts, word for word.
+- **No sound wanted?** Mute the Mac. A muted walk of Settings gave the same texts, word for word.
 
 ## Walk your own app
 
@@ -33,36 +43,9 @@ Open your app in the simulator, on the screen you want to hear, and walk it:
 npx talkover walk
 ```
 
-TalkOver walks the app in front and does not restart it, so it stays on that screen. Without `--max-steps`, the walk goes on until VoiceOver stays at the last element, or meets one of the other ends in [how a walk ends](/talkover/how-it-works/#how-a-walk-ends).
+TalkOver walks the app in front and does not restart it, so it stays on that screen. The last line says why the walk ended: `stayed` means that VoiceOver stayed at the last element. All reasons are in [how a walk ends](/talkover/how-it-works/#how-a-walk-ends).
 
 The recipes for [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) go from your code to what VoiceOver says.
-
-## Read only the words
-
-TalkOver prints JSON lines. To read only the words, in order:
-
-```sh
-npx talkover walk --max-steps 12 \
-  | jq -r 'select(.type == "step") | "\(.index). \(.utterance // "(no speech)")"'
-```
-
-For Settings, it prints:
-
-```text
-1. Settings Heading
-2. Apple Account , Sign in to access your iCloud data, the App Stor
-3. General Button
-4. Accessibility Button
-5. Action Button Button
-6. Appearance Button
-7. Camera Button
-8. Home Screen & App Library Button
-9. Search Button
-10. Siri Button
-11. StandBy Button
-12. Screen Time Button
-13. Passcode Button
-```
 
 ## When something does not work
 
@@ -80,9 +63,15 @@ TalkOver uses the one booted simulator with iOS 27.2 or later, so you do not hav
 npx talkover walk --udid <udid>
 ```
 
-## What you get
+## JSON lines for scripts
 
-Every line on stdout is one JSON object. Messages, such as the path of the build log, go to stderr. A walk of Settings on 16 December 2026 began like this. It was run with `--pictures`, so its lines also had a `picture` field; that is left out here, because the command above writes no pictures:
+Into a file or another program, TalkOver writes JSON lines, with more about each stop:
+
+```sh
+npx talkover walk --out walk.jsonl
+```
+
+A walk of Settings on 16 December 2026 began like this. It was run with `--max-steps 12` and `--pictures`; the `picture` field of each line is left out here:
 
 ```json
 {"type":"start","schemaVersion":1,"runner":"0.6.0","xcode":"27.2","ios":"27.2","bundleId":"com.apple.Preferences"}
@@ -97,14 +86,14 @@ and ended with:
 {"type":"end","schemaVersion":1,"reason":"limit","steps":13}
 ```
 
-## How to read it
+### How to read them
 
 - **`schemaVersion`** is on every line, right after `type`. It says which shape the line has, and goes up only when a field is renamed, removed or changes its meaning.
 - **`start`** says which runner, Xcode and iOS made the walk, and which app. Keep it with the lines: it is how you know later what was tested.
 - **`step`** is one place where VoiceOver stopped. `utterance` is what it said, unchanged. `null` means it said nothing there.
 - **`possiblyTruncated`** is `true` when the text is exactly 64 characters long, counted in UTF-16 units. VoiceOver sometimes cuts a text there, as in step 2.
 - **`moved`** says whether the ring went somewhere else: `true` or `false`, and `null` when the screenshot cannot show it, as at step 12, where VoiceOver scrolled. **`ring`** is where the ring stood, in points from the top left of the screen.
-- **`end`** says why the walk stopped. Here it is `limit`: the twelve moves asked for. Without `--max-steps 12`, the walk goes on until VoiceOver stays in the same place twice with the same words, or until it meets one of the other ends in [how a walk ends](/talkover/how-it-works/#how-a-walk-ends).
+- **`end`** says why the walk stopped. Here it is `limit`: the twelve moves asked for. Without `--max-steps`, a walk mostly ends with `stayed`: VoiceOver stayed in the same place twice, with the same words.
 
 ## Other ways to install
 
@@ -151,7 +140,7 @@ talkover diff   [--ring] [--words] <before.jsonl> <after.jsonl>
 talkover --version
 ```
 
-- **`walk`** gives what VoiceOver says at each stop.
+- **`walk`** gives what VoiceOver says at each stop: words in a terminal, JSON lines in a file or a pipe. `--max-steps 12` stops it after 12 moves.
 - **`audit`** runs Apple's accessibility audit.
 - **`tree`** dumps the accessibility tree as XCUITest sees it.
 - **`turn`** turns the simulator.

@@ -68,10 +68,10 @@ The walk waited 7 seconds after each stop, so that VoiceOver could finish speaki
 To make the same walk, with Settings open:
 
 ```sh
-talkover walk --max-moves 12 --pause 7 --pictures settings-walk
+talkover walk --max-moves 12 --pause 7 --pictures settings-walk --out settings-walk.jsonl
 ```
 
-The walk stopped after 12 moves forward, as asked, and printed 15 lines. The first, the one for stop 4 and the last:
+The walk stopped after 12 moves forward, as asked, and wrote 15 lines. The first, the one for stop 4 and the last:
 
 <Code code={some} lang="json" title="settings-walk.jsonl, 3 of 15 lines" />
 
@@ -91,7 +91,7 @@ You need a Mac with Xcode 27.2 or later and a booted iPhone simulator with iOS 2
 
     ```sh
     xcrun simctl launch booted com.apple.Preferences
-    npx talkover walk --max-steps 12
+    npx talkover walk
     ```
 
     Nothing to install first: the first line opens Settings in the simulator, and npx fetches TalkOver and walks it. It needs Node 24 or later. In a project, `npm install --save-dev talkover` also gives tests the [JavaScript API](/talkover/javascript-api/).

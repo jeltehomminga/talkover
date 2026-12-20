@@ -15,6 +15,7 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- In a terminal, `walk` prints a numbered list of what VoiceOver said. Into a file or a pipe, and with `--out`, it prints the same JSON lines as before.
 - The npm package needs Node 24 or later; it was 20.
 - The examples of `--help` and most of the docs leave out `--udid` and `--bundle-id`.
 

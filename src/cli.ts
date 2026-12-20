@@ -7,7 +7,8 @@ import { buildEnv, cacheRoot, clearCache } from './cache.js';
 import { start } from './engine.js';
 import { checkEnvironment, docs, oldest, TalkOverError, version, xcode } from './environment.js';
 
-const help = () => `TalkOver drives real VoiceOver in a booted iOS Simulator and prints what it says, as JSON lines.
+const help = () => `TalkOver drives real VoiceOver in a booted iOS Simulator and prints what it says.
+In a terminal, walk prints the words of each stop; into a file or a pipe, JSON lines, as the other commands always do.
 
 Usage: talkover walk [--udid <udid>] [--bundle-id <id>] [--max-steps n] [--max-repeats n] [--max-silent n]
                      [--pause seconds] [--pictures folder] [--out file]

@@ -36,7 +36,7 @@ Examples, with your app open on a booted simulator:
   $0 audit --kinds contrast,hitRegion
 
 To compare two walks, without a simulator: ${here:h}/bin/talkover diff --help
-The commands print only JSON lines on stdout, and messages on stderr: https://jeltehomminga.github.io/talkover/json-output/
+In a terminal, walk prints the words of each stop. Into a file or a pipe it prints JSON lines, as the other commands always do. Messages go to stderr: https://jeltehomminga.github.io/talkover/json-output/
 Exit codes:
   0      the command ran to its end, also at a limit or with an incomplete audit; doctor: every check passed
   1      it could not run (a wrong option, a held lock, a failed build), ended with an error or was stopped. stderr says why
@@ -385,13 +385,26 @@ stop() {
   say "Stopping. $stopping"
 }
 
-# Prints what the runner wrote since the last time.
+# Prints what the runner wrote since the last time: to a terminal only the words of a walk, for a person.
+[[ $command == walk && -t 1 ]]
+for_person=$((! $?))
 copy() {
-  local result=0
+  local result=0 chunk
   while ((result == 0)); do
-    sysread -i 3 -o 1
-    result=$?
+    if ((for_person)); then
+      sysread -i 3 chunk
+      result=$? text+=$chunk
+    else
+      sysread -i 3 -o 1
+      result=$?
+    fi
   done
+  if [[ $text == *$'\n'* ]]; then
+    # The words come from the app: no control character of them may reach the terminal.
+    print -r -- "${text%$'\n'*}" | jq -r 'if .type == "step" then "\(.index). \(.utterance // "(no speech)" | gsub("[[:cntrl:]]"; " "))"
+      elif .type == "end" and .reason != "error" then "The walk ended: \(.reason), after \(.steps) steps." else empty end' || stop
+    text=${text##*$'\n'}
+  fi
   ((result == 3)) && stop # nobody reads our stdout any more
 }
 

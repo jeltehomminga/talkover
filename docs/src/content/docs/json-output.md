@@ -3,7 +3,7 @@ title: JSON output
 description: Every line TalkOver prints, every field with its type and meaning, and the exit codes.
 ---
 
-TalkOver prints JSON lines: one JSON object per line, on stdout. Nothing else goes to stdout, so you can pipe it straight into `jq` or your own reader. Messages for people, and the path of xcodebuild's log, go to stderr.
+TalkOver prints JSON lines: one JSON object per line, on stdout. Only `walk` in a terminal prints the words of each stop in their place, for a person to read; into a file or a pipe, and with `--out`, it prints the lines. Nothing else goes to stdout, so you can pipe it straight into `jq` or your own reader. Messages for people, and the path of xcodebuild's log, go to stderr.
 
 - Every line has a `type`, and right after it a `schemaVersion`. The keys come in the same order every time: `type`, `schemaVersion`, then the order of the tables below, which leave `schemaVersion` out.
 - `schemaVersion` is the number `1`. It goes up when a field is renamed or removed, or changes its type or meaning. A new field can come without it, so skip the keys you do not know.

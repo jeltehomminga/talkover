@@ -330,6 +330,9 @@ check "a walk without --udid: the one booted simulator with iOS 27.2 or later, n
 FAKE_MODE=switching "$runner/run.sh" walk > "$work/out" 2> "$work/err" && printed && parameters | grep -qx TALKOVER_BUNDLE_ID=com.example.app &&
   said "No --bundle-id: using com.example.app, the app in front."
 check "a walk without --bundle-id: the app in front, also right after another app was, named on stderr"
+/usr/bin/script -q /dev/null "$runner/run.sh" walk --udid $A < /dev/null 2> "$work/err" | tr -d '\r' > "$work/out"
+[[ $(grep -c '[123]\. é é "a"   50% 0*$' "$work/out") == 3 ]] && grep -qx "The walk ended: stayed, after 3 steps." "$work/out" && ! grep -q '"type"' "$work/out"
+check "a walk in a terminal: the words of each stop without control characters, why it ended, and no JSON"
 echo old > "$work/lines.jsonl"
 (cd "$work" && walk $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A" &&
   (cd "$work" && audit $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A"

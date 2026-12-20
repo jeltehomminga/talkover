@@ -30,12 +30,12 @@ Then go to the screen you want to hear. TalkOver walks the app in front and does
 In the app's folder, with npm, which fetches TalkOver the first time:
 
 ```sh
-npx talkover walk --out walk.jsonl
+npx talkover walk
 ```
 
 TalkOver finds the booted simulator by itself. Is more than one booted? Then [say which one](/talkover/quick-start/#more-than-one-simulator). Without npm, as in the [quick start](/talkover/quick-start/), `talkover walk` from an install and `bin/talkover walk` from a clone take the same options.
 
-VoiceOver comes on, moves forward from element to element, and is off again at the end. Every place where it stops is one JSON line, written into `walk.jsonl`. The [JSON output page](/talkover/json-output/) explains every field.
+VoiceOver comes on, moves forward from element to element, and is off again at the end. The terminal shows what it said at every stop.
 
 ## From props to speech
 
@@ -64,31 +64,17 @@ The label comes first, then the role word. That is how VoiceOver spoke in Settin
 
 ## Read what VoiceOver said
 
-List every stop with its number and its words:
-
-```sh
-jq -r 'select(.type == "step") | "\(.index)  \(.utterance)"' walk.jsonl
-```
-
-For the walk of Apple's Settings app, it prints:
+For Apple's Settings app, the list begins like this:
 
 ```text
-1  Settings Heading
-2  Apple Account , Sign in to access your iCloud data, the App Stor
-3  General Button
-4  Accessibility Button
-5  Action Button Button
-6  Appearance Button
-7  Camera Button
-8  Home Screen & App Library Button
-9  Search Button
-10  Siri Button
-11  StandBy Button
-12  Screen Time Button
-13  Passcode Button
+1. Settings Heading
+2. Apple Account , Sign in to access your iCloud data, the App Stor
+3. General Button
+4. Accessibility Button
+5. Action Button Button
 ```
 
-Find your labels in the list, each with its role word after it. A stop that prints `null` is a place where VoiceOver said nothing.
+Find your labels in the list, each with its role word after it. `(no speech)` is a stop where VoiceOver said nothing. For a script, [write JSON lines](/talkover/quick-start/#json-lines-for-scripts).
 
 ## In a Jest test
 
