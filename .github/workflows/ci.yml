@@ -1,8 +1,6 @@
 # Checks every push to main and every pull request: the runner builds with Xcode 27.2, ios/test-run.sh and
 # tests/action-test.sh pass, the npm package builds, passes its tests and packs (the job "npm package"), and
-# the docs site builds and passes its checks. On a pull request, every commit must be signed off. The walk job
-# runs only when started by hand (workflow_dispatch): a real walk of Settings with VoiceOver in a simulator,
-# through this repo's own action, kept as an artifact.
+# the docs site builds and passes its checks. On a pull request, every commit must be signed off.
 # Each action is pinned to a full commit SHA, with its version in the comment.
 name: CI
 
@@ -10,10 +8,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch:
-  # Turn this on when the repo is public, where the macOS minutes are free: a walk every night.
-  # schedule:
-  #   - cron: "23 4 * * *"
 
 permissions:
   contents: read
@@ -26,7 +20,6 @@ concurrency:
 jobs:
   runner:
     name: Runner and tests
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: xcode-27
     timeout-minutes: 20
     steps:
@@ -52,7 +45,6 @@ jobs:
 
   npm:
     name: npm package
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
     # The same Mac as the runner job: the tests start zsh scripts, and the package is for macOS only ("os").
     runs-on: xcode-27
     timeout-minutes: 10
@@ -104,7 +96,6 @@ jobs:
 
   docs:
     name: Docs
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -123,53 +114,3 @@ jobs:
       - run: npm run check:schema
       - run: npm run build
       - run: npm run check:a11y
-
-  walk:
-    name: A walk of Settings with VoiceOver
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
-    runs-on: xcode-27
-    timeout-minutes: 30
-    # A walk on a new runner can still break off twice, and Settings there can differ from the recorded walk.
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: sudo xcode-select -s /Applications/Xcode_27.2.app
-      # The runner is thrown away after the job, and the simulator with it.
-      - name: Make and boot an iPhone simulator with iOS 27.2, and open Settings
-        id: simulator
-        run: |
-          udid=$(xcrun simctl create talkover-ci com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro \
-            com.apple.CoreSimulator.SimRuntime.iOS-27-2)
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
-          xcrun simctl bootstatus "$udid" -b > /dev/null
-          xcrun simctl launch "$udid" com.apple.Preferences
-      # Shorter than the job, so that the steps below still run when the walk hangs.
-      - uses: ./
-        timeout-minutes: 20
-        with:
-          udid: ${{ steps.simulator.outputs.udid }}
-          bundle-id: com.apple.Preferences
-          max-moves: 12
-          pictures: true
-          # Only reported: a new machine shows one row more ("Optimizing Search and Siri", while iOS still
-          # indexes), and moved differs after a scroll.
-          baseline: examples/settings/lines.jsonl
-          fail-on-change: false
-          folder: walk
-      - name: Keep the Mac's audio devices and the simulator's log of VoiceOver, speech and accessibility
-        if: always() && steps.simulator.outputs.udid != ''
-        env:
-          UDID: ${{ steps.simulator.outputs.udid }}
-        run: |
-          mkdir -p walk
-          system_profiler SPAudioDataType > walk/audio.txt 2>&1
-          xcrun simctl spawn "$UDID" log show --last 30m --style compact --predicate \
-            'process CONTAINS[c] "VoiceOver" OR process == "testmanagerd" OR subsystem CONTAINS[c] "accessibility" OR subsystem CONTAINS[c] "speech" OR subsystem CONTAINS[c] "tts"' \
-            > walk/simulator.log 2>&1
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: walk
-          path: walk/

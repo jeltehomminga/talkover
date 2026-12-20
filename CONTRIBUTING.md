@@ -85,7 +85,7 @@ npm run check:schema
 
 ## What CI checks
 
-GitHub checks every pull request and every push to `main` ([`ci.yml`](.github/workflows/ci.yml)): the runner builds with Xcode 27.2, `ios/test-run.sh` and `tests/action-test.sh` pass, the npm package builds, passes `npm test` and packs, and the docs site builds, its recorded walks fit the schema, and axe finds no problems on its pages. On a pull request it also checks that every commit is signed off. A pull request is merged only when these checks are green. A real walk of Settings with VoiceOver runs only when a maintainer starts it by hand.
+GitHub checks every pull request and every push to `main` ([`ci.yml`](.github/workflows/ci.yml)): the runner builds with Xcode 27.2, `ios/test-run.sh` and `tests/action-test.sh` pass, the npm package builds, passes `npm test` and packs, and the docs site builds, its recorded walks fit the schema, and axe finds no problems on its pages. On a pull request it also checks that every commit is signed off. A pull request is merged only when these checks are green. A real walk of Settings with VoiceOver runs every night, and when a maintainer starts it ([`walk.yml`](.github/workflows/walk.yml)).
 
 ## What happens to your pull request
 

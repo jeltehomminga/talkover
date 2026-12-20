@@ -19,10 +19,11 @@ To reach a maintainer, open an issue on GitHub with the form that fits best. A s
 | A review by Gemini Code Assist | every pull request | [`.gemini/`](.gemini/styleguide.md) |
 | Claude Code | only when the owner writes `@claude` on an issue or pull request that someone with write access opened | [`claude.yml`](.github/workflows/claude.yml) |
 | The docs site on GitHub Pages, built again | a push to `main` that changes `docs/`, or by hand | [`pages.yml`](.github/workflows/pages.yml) |
+| A real walk of Settings with VoiceOver | every night, or by hand | [`walk.yml`](.github/workflows/walk.yml) |
 
 Nothing here merges. Nothing closes an issue without `needs-info`, or a person's pull request. The labels these files use are in [`labels.yml`](.github/labels.yml).
 
-In a public repo, GitHub turns scheduled workflows off after 60 days without activity. If labels stop coming, turn Labeler and Stale on again in the **Actions** tab.
+In a public repo, GitHub turns scheduled workflows off after 60 days without activity. If labels or the nightly walk stop coming, turn Labeler, Stale and Walk on again in the **Actions** tab.
 
 ## Triage, once a week, 30 minutes
 

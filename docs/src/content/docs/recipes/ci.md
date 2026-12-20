@@ -87,7 +87,7 @@ Its outputs, for the steps after it, such as `steps.talkover.outputs.result`: `l
 
 The summary on the job's page lists every stop, then the stops that were added, removed or changed. The texts in it come from the app, so the action writes each ASCII punctuation mark as an HTML character reference and a line break as `<br>`, inside `<code>`: a `|`, a `<` or a backtick in a label shows as itself and does not break the table, and GitHub makes no emoji or link of it. The action needs no secrets and no network.
 
-TalkOver's own [walk job in `ci.yml`](https://github.com/jeltehomminga/talkover/blob/main/.github/workflows/ci.yml) does the same with Apple's Settings app: a walk on GitHub's hosted runners, compared with `examples/settings/lines.jsonl`. It only reports, with `fail-on-change: false`: a new runner can show one row more in Settings while iOS still indexes, and `moved` differs after a scroll.
+TalkOver's own [nightly walk](https://github.com/jeltehomminga/talkover/blob/main/.github/workflows/walk.yml) does the same with Apple's Settings app: a walk on GitHub's hosted runners, compared with `examples/settings/lines.jsonl`. It only reports, with `fail-on-change: false`: a new runner can show one row more in Settings while iOS still indexes, and `moved` differs after a scroll.
 
 ## Walk and compare in another CI
 

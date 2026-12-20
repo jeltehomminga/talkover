@@ -1,0 +1,63 @@
+# Every night, and when started by hand (workflow_dispatch): a real walk of Settings with VoiceOver in a simulator,
+# through this repo's own action, kept as an artifact. It fails when the walk breaks off twice, and not when
+# Settings differs from the recorded walk.
+# Not a job of ci.yml: after 60 days without activity GitHub turns off a workflow that has a schedule, and pull
+# requests would then get no checks.
+# Each action is pinned to a full commit SHA, with its version in the comment.
+name: Walk
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    name: A walk of Settings with VoiceOver
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      # The runner is thrown away after the job, and the simulator with it.
+      - name: Make and boot an iPhone simulator with iOS 27.2, and open Settings
+        id: simulator
+        run: |
+          udid=$(xcrun simctl create talkover-ci com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro \
+            com.apple.CoreSimulator.SimRuntime.iOS-27-2)
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          xcrun simctl bootstatus "$udid" -b > /dev/null
+          xcrun simctl launch "$udid" com.apple.Preferences
+      # Shorter than the job, so that the steps below still run when the walk hangs.
+      - uses: ./
+        timeout-minutes: 20
+        with:
+          udid: ${{ steps.simulator.outputs.udid }}
+          bundle-id: com.apple.Preferences
+          max-moves: 12
+          pictures: true
+          # Only reported: a new machine shows one row more ("Optimizing Search and Siri", while iOS still
+          # indexes), and moved differs after a scroll.
+          baseline: examples/settings/lines.jsonl
+          fail-on-change: false
+          folder: walk
+      - name: Keep the Mac's audio devices and the simulator's log of VoiceOver, speech and accessibility
+        if: always() && steps.simulator.outputs.udid != ''
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          mkdir -p walk
+          system_profiler SPAudioDataType > walk/audio.txt 2>&1
+          xcrun simctl spawn "$UDID" log show --last 30m --style compact --predicate \
+            'process CONTAINS[c] "VoiceOver" OR process == "testmanagerd" OR subsystem CONTAINS[c] "accessibility" OR subsystem CONTAINS[c] "speech" OR subsystem CONTAINS[c] "tts"' \
+            > walk/simulator.log 2>&1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: walk
+          path: walk/
