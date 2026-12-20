@@ -124,6 +124,8 @@ At the last element, VoiceOver stays and reads it again. So two `stay` lines in 
 
 Two elements with the same frame look like one element read twice. The second one comes as a `stay` line, in other words. A `stay` in other words starts the count again, so the walk goes on.
 
+On a busy machine, such as a CI runner, VoiceOver's ring can come seconds after its words. New after 0.8.0: when VoiceOver says other words and its ring has not moved, the runner takes a new screenshot every half second, for at most 5 seconds. Only when the ring is still in the same place then does it write a `stay` line.
+
 ## How a walk ends
 
 | `reason` | What happened |

@@ -16,7 +16,7 @@ struct Walk {
     let seconds: Double
     /// `nil` when the screen does not show it.
     var moved: Bool?
-    let ring: Ring?
+    var ring: Ring?
   }
 
   private let run: Run
@@ -57,7 +57,14 @@ struct Walk {
     try pauseAfterLine()
     var standstill = Standstill(heard: first.text)
     for _ in 0..<maxMoves {
-      let move = try next(run.voiceOver.moveForward, after: standstill, on: screen)
+      var move = try next(run.voiceOver.moveForward, after: standstill, on: screen)
+      // On a busy machine VoiceOver's ring can come seconds after its words.
+      let limit = Date(timeIntervalSinceNow: 5)
+      while move.moved == false, move.text != standstill.heard, Date() < limit {
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
+        try run.check()
+        (move.moved, move.ring) = try screen.look(sameWords: false)
+      }
       standstill.add(move.text, moved: move.moved)
       if move.moved == false {
         try write(move, on: screen)
