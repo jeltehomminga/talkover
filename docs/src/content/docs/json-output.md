@@ -3,7 +3,7 @@ title: JSON output
 description: Every line TalkOver prints, every field with its type and meaning, and the exit codes.
 ---
 
-TalkOver prints JSON lines: one JSON object per line, on stdout. Only in a terminal, two commands print text for a person in their place: `walk` the words of each stop, and `doctor`, new after 0.9.1, a list of its checks. Into a file or a pipe, and with the `--out` of `walk`, they print the lines. Nothing else goes to stdout, so you can pipe it straight into `jq` or your own reader. Messages for people, and the path of xcodebuild's log, go to stderr.
+TalkOver prints JSON lines: one JSON object per line, on stdout. Only in a terminal, two commands print text for a person in their place: `walk` the words of each stop, and `doctor` a list of its checks. Into a file or a pipe, and with the `--out` of `walk`, they print the lines. Nothing else goes to stdout, so you can pipe it straight into `jq` or your own reader. Messages for people, and the path of xcodebuild's log, go to stderr.
 
 - Every line has a `type`, and right after it a `schemaVersion`. The keys come in the same order every time: `type`, `schemaVersion`, then the order of the tables below, which leave `schemaVersion` out.
 - `schemaVersion` is the number `1`. It goes up when a field is renamed or removed, or changes its type or meaning. A new field can come without it, so skip the keys you do not know.
@@ -162,7 +162,7 @@ For an orientation it does not know, the runner writes `"error"` with a `message
 
 ## doctor
 
-`bin/talkover doctor [--udid <udid>]`, the same as `ios/run.sh doctor`, checks whether this Mac can walk, in a second or two. It changes nothing, starts no runner and does not hold the lock. It writes one `check` line per check, then an `end` line. In a terminal, new after 0.9.1, it lists what passed and what failed instead. The lines:
+`bin/talkover doctor [--udid <udid>]`, the same as `ios/run.sh doctor`, checks whether this Mac can walk, in a second or two. It changes nothing, starts no runner and does not hold the lock. It writes one `check` line per check, then an `end` line. In a terminal, it lists what passed and what failed instead. The lines:
 
 ```json
 {"type":"check","schemaVersion":1,"name":"xcode","ok":true,"detail":"Xcode 27.3"}

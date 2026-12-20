@@ -6,9 +6,15 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-20
+
 ### Changed
 
 - In a terminal, `doctor` prints a list of its checks for a person. Into a file or a pipe it prints the same JSON lines as before.
+
+### Fixed
+
+- The Agent Skill links to the docs site and to the JSON Schema on GitHub. It named files of a clone, which npm and Homebrew users do not have.
 
 ## [0.9.1] - 2026-12-20
 
@@ -116,7 +122,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/jeltehomminga/talkover/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/jeltehomminga/talkover/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/jeltehomminga/talkover/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/jeltehomminga/talkover/compare/v0.7.0...v0.8.0

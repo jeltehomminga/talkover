@@ -5,7 +5,7 @@
 class Talkover < Formula
   desc "Walks an iOS app in the Simulator with real VoiceOver and prints what it says"
   homepage "https://github.com/jeltehomminga/talkover"
-  url "https://github.com/jeltehomminga/talkover/releases/download/v0.9.1/talkover-0.9.1.tar.gz"
+  url "https://github.com/jeltehomminga/talkover/releases/download/v0.10.0/talkover-0.10.0.tar.gz"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license "Apache-2.0"
 
