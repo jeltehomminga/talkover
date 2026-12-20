@@ -12,7 +12,7 @@ Every command and click on this page is for the maintainer alone: each one chang
 
 ## Each release
 
-1. **Choose the version**, by [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While TalkOver is below 1.0: a new feature or a fix raises the middle number when nothing breaks, as in `0.7.0`; a change that breaks scripts that read the lines also raises `schemaVersion`.
+1. **Choose the version**, by [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While TalkOver is below 1.0: a new feature, or a change that breaks something, raises the middle number, as in `0.7.0`; a release with only fixes raises the last one, as in `0.9.1`, so that npm projects on `^0.9.0` get it by themselves. A change that breaks scripts that read the lines also raises `schemaVersion`.
 2. **`CHANGELOG.md`**: rename `## [Unreleased]` to `## [0.7.0] - YYYY-MM-DD` with today's date, and put a new, empty `## [Unreleased]` above it. At the bottom, the links that Keep a Changelog uses:
 
    ```markdown
