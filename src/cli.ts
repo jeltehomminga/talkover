@@ -15,7 +15,7 @@ Usage: talkover walk [--udid <udid>] --bundle-id <id> [--max-steps n] [--max-rep
        talkover tree [--udid <udid>] --bundle-id <id> [--out file]
        talkover turn [--udid <udid>] --orientation portrait|landscape
        talkover doctor [--udid <udid>]
-       talkover diff [--ring] <before.jsonl> <after.jsonl>
+       talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>
        talkover cache clear
        talkover --version
 Without --udid, a command uses the one booted simulator with iOS ${oldest()} or later.

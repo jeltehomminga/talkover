@@ -31,6 +31,9 @@ inputs:
   fail-on-change:
     description: "true: fail when the walk differs from the baseline. false: only report it."
     default: "true"
+  words-only:
+    description: "true: compare only what VoiceOver said, and not whether it moved, which can differ after a scroll."
+    default: "false"
   folder:
     description: Where the files of the walk go, for an upload-artifact step after this one.
     default: talkover-walk
@@ -53,7 +56,7 @@ outputs:
     description: The number of stops that only the baseline has.
     value: ${{ steps.walk.outputs.removed }}
   changed:
-    description: The number of stops that both have, with other words, possiblyTruncated or moved.
+    description: The number of stops that both have, with other words, possiblyTruncated or, without words-only, moved.
     value: ${{ steps.walk.outputs.changed }}
   unchanged:
     description: The number of stops that are the same in both.
@@ -72,5 +75,6 @@ runs:
         INPUT_PICTURES: ${{ inputs.pictures }}
         INPUT_BASELINE: ${{ inputs.baseline }}
         INPUT_FAIL_ON_CHANGE: ${{ inputs.fail-on-change }}
+        INPUT_WORDS_ONLY: ${{ inputs.words-only }}
         INPUT_FOLDER: ${{ inputs.folder }}
       run: bash "$GITHUB_ACTION_PATH/lib/action.sh"

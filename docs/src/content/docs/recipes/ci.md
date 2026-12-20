@@ -80,6 +80,7 @@ The step fails when an input is wrong or the baseline cannot be read, when `doct
 | `pictures` | `false` | `true` keeps a screenshot of each stop, in `pictures/` |
 | `baseline` | | The known-good walk. Without it, the action only walks |
 | `fail-on-change` | `true` | `false` reports what differs and does not fail the step |
+| `words-only` | `false` | New after 0.8.0. `true` compares only what VoiceOver said, and not `moved`, which can differ after a scroll |
 | `folder` | `talkover-walk` | Where `lines.jsonl`, `doctor.jsonl`, `diff.jsonl` and the logs go. A second walk writes `lines-2.jsonl`, `run-2.log` and `pictures-2/` |
 
 Its outputs, for the steps after it, such as `steps.talkover.outputs.result`: `lines`, the path of the walk's lines; `result`, `same`, `different` or `error`, and empty when the walk ran and there is no baseline; and the counts `added`, `removed`, `changed` and `unchanged`.
@@ -133,6 +134,6 @@ The words follow from what is on the screen, so a walk compares well only with a
 - The same app data. A time, a count or a name from a server that changes between runs shows as `changed` on every run; give the app fixed data in CI.
 - The same `--max-moves`. A walk that ends at its limit stops at another place with another limit.
 - The same screen, scrolled to the same place, in the same language and text size.
-- The same simulator model, so that the same elements fit on the screen. `moved` is `null` after a scroll, so a scroll at another stop changes it.
+- The same simulator model, so that the same elements fit on the screen. `moved` is `null` after a scroll, so a scroll at another stop changes it; `--words` leaves it out.
 
-`diff` leaves the ring out by default. `--ring` compares it too, with a tolerance of 2 points.
+`diff` leaves the ring out by default. `--ring` compares it too, with a tolerance of 2 points. `--words`, new after 0.8.0, leaves out `moved` and compares only what VoiceOver said.

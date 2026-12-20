@@ -554,6 +554,12 @@ diffed 1 added.jsonl "$work/without-5.jsonl" "$walk"
 check "diff, stop 5 back: one added line, exit 1"
 diffed 0 same.jsonl "$walk" "$work/ring.jsonl" && diffed 1 ring.jsonl --ring "$walk" "$work/ring.jsonl"
 check "diff, rings 2 and 2.01 points off: the same; with --ring, only the second changed"
+jq -c 'if .index == 3 then .moved = null else . end' "$walk" > "$work/moved.jsonl"
+diffed 0 same.jsonl --words "$walk" "$work/moved.jsonl" && ! talkover diff "$walk" "$work/moved.jsonl" > /dev/null
+check "diff, only moved differs: different; with --words, the same"
+jq -c 'if .index == 3 then .utterance = "a\u2028b\u2029c" else . end' "$walk" > "$work/separators.jsonl"
+talkover diff "$walk" "$work/separators.jsonl" | grep -q -F '"a\u2028b\u2029c"'
+check "diff, a text with line separators: escaped, as in a walk"
 for file in "$work/bad.jsonl" /dev/null "$work/missing.jsonl"; do
   talkover diff "$walk" "$file" > "$work/out" 2> "$work/err"
   [[ $? == 2 && ! -s $work/out ]] && said "$file"

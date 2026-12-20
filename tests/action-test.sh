@@ -55,8 +55,8 @@ check() { # prints how the command just before it went
 act() { # runs the action's script in a new workspace, with inputs as NAME=value
   rm -rf "$work/ws" && mkdir "$work/ws" && : > "$FAKE/calls" && : > "$work/summary.md" && : > "$work/output"
   (cd "$work/ws" && env INPUT_UDID=AAAAAAAA-0000-0000-0000-00000000000A INPUT_BUNDLE_ID=com.apple.Preferences \
-    INPUT_MAX_MOVES=12 INPUT_PAUSE=0 INPUT_PICTURES=false INPUT_BASELINE= INPUT_FAIL_ON_CHANGE=true INPUT_FOLDER=walk \
-    TALKOVER_ACTION_WAIT=0 GITHUB_STEP_SUMMARY="$work/summary.md" GITHUB_OUTPUT="$work/output" "$@" \
+    INPUT_MAX_MOVES=12 INPUT_PAUSE=0 INPUT_PICTURES=false INPUT_BASELINE= INPUT_FAIL_ON_CHANGE=true INPUT_WORDS_ONLY=false \
+    INPUT_FOLDER=walk TALKOVER_ACTION_WAIT=0 GITHUB_STEP_SUMMARY="$work/summary.md" GITHUB_OUTPUT="$work/output" "$@" \
     bash "$work/checkout/lib/action.sh" > "$work/out" 2> "$work/err")
 }
 walks() { [[ $(grep -c ^walk "$FAKE/calls") == "$1" ]]; }
@@ -90,6 +90,10 @@ act INPUT_BASELINE="$work/without-5.jsonl"
 check "different from the baseline, fail-on-change true: the added stop and the changed moved in the table, exit 1"
 act INPUT_BASELINE="$work/without-5.jsonl" INPUT_FAIL_ON_CHANGE=false && grep -q result=different "$work/output"
 check "the same with fail-on-change false: result different, exit 0"
+
+act INPUT_BASELINE="$work/without-5.jsonl" INPUT_WORDS_ONLY=true
+outputs lines=walk/lines.jsonl added=1 removed=0 changed=0 unchanged=12 result=different
+check "the same with words-only true: the changed moved does not count"
 
 act INPUT_BASELINE=walks/missing.jsonl
 [[ $? == 1 && ! -s $FAKE/calls ]] && outputs result=error && summary "The baseline cannot be read&#58; walks&#47;missing&#46;jsonl"

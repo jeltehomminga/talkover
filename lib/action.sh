@@ -53,6 +53,8 @@ note ""
 [[ $INPUT_FAIL_ON_CHANGE == true || $INPUT_FAIL_ON_CHANGE == false ]] ||
   fail "fail-on-change has to be true or false, not $INPUT_FAIL_ON_CHANGE."
 [[ $INPUT_PICTURES == true || $INPUT_PICTURES == false ]] || fail "pictures has to be true or false, not $INPUT_PICTURES."
+[[ $INPUT_WORDS_ONLY == true || $INPUT_WORDS_ONLY == false ]] ||
+  fail "words-only has to be true or false, not $INPUT_WORDS_ONLY."
 [[ -n $out && $out != *$'\n'* ]] || fail "folder has to be a path on one line."
 # Before the walk, so that a wrong path costs no minutes.
 [[ -z $INPUT_BASELINE || (-f $INPUT_BASELINE && -r $INPUT_BASELINE) ]] || fail "The baseline cannot be read: $INPUT_BASELINE"
@@ -109,7 +111,9 @@ note "|---|---|"
 jq -r "$defs"'select(.type == "step" or .type == "stay") | "| \(where) | \(said) |"' "$lines" >> "$summary"
 
 [[ -n $INPUT_BASELINE ]] || finish "" 0
-"$talkover" diff "$INPUT_BASELINE" "$lines" > "$out/diff.jsonl" 2> "$out/diff.log"
+words=()
+[[ $INPUT_WORDS_ONLY == true ]] && words=(--words)
+"$talkover" diff ${words[@]+"${words[@]}"} "$INPUT_BASELINE" "$lines" > "$out/diff.jsonl" 2> "$out/diff.log"
 code=$?
 show "$out/diff.jsonl" "$out/diff.log"
 note ""

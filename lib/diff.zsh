@@ -4,13 +4,14 @@
 # talkover diff: compares the stops of two walks and prints JSON lines, as docs/src/content/docs/json-output.md
 # describes them. Only zsh and jq, and nothing of iOS, so that it runs on any machine and for any walk.
 
-usage="Usage: talkover diff [--ring] <before.jsonl> <after.jsonl>
+usage="Usage: talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>
 talkover diff --help gives an example and the exit codes."
-help="Usage: talkover diff [--ring] <before.jsonl> <after.jsonl>
+help="Usage: talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>
 
 Compares the step and stay lines of two walks: utterance, possiblyTruncated and moved. The stops are lined up
 by their texts, so one stop more or less shows as one added or removed line. seconds, picture and ring change
-from walk to walk and are left out; --ring compares the ring too, with a tolerance of 2 points.
+from walk to walk and are left out; --ring compares the ring too, with a tolerance of 2 points. --words leaves
+out moved, which can differ after a scroll.
 
 Example, with the lines of a known-good walk kept in the app's repo:
   talkover diff walks/known-good.jsonl walk.jsonl
@@ -27,12 +28,13 @@ fail() {
   exit 2
 }
 
-ring=false
+ring=false words=false
 files=()
 for arg; do
   case $arg in
     help | --help | -h) print -r -- "$help"; exit 0 ;;
     --ring) ring=true ;;
+    --words) words=true ;;
     -?*) fail "Unknown option: $arg"$'\n'"$usage" ;;
     *) files+=("$arg") ;;
   esac
@@ -64,8 +66,8 @@ def near($p; $q):
   if $p == null or $q == null then $p == $q
   else all("x", "y", "width", "height"; ($p[.] - $q[.]) * 100 | round | fabs <= 200) end;
 def same($x; $y):
-  $x.utterance == $y.utterance and $x.possiblyTruncated == $y.possiblyTruncated and $x.moved == $y.moved
-  and (($ring | not) or near($x.ring; $y.ring));
+  $x.utterance == $y.utterance and $x.possiblyTruncated == $y.possiblyTruncated
+  and ($words or $x.moved == $y.moved) and (($ring | not) or near($x.ring; $y.ring));
 input as $a | input as $b | ($a | length) as $n | ($b | length) as $m
 # .[i][j]: the length of the longest common subsequence of the texts of $a[i:] and $b[j:].
 | (reduce range($n - 1; -1; -1) as $i ([range($n + 1) | [range($m + 1) | 0]];
@@ -99,6 +101,9 @@ input as $a | input as $b | ($a | length) as $n | ($b | length) as $m
   ({added: count("added"), removed: count("removed"), changed: count("changed")}
     | {type: (if add == 0 then "same" else "different" end), schemaVersion: 1} + . + {unchanged: $unchanged})'
 
-out=$(print -r -- ${(F)walks} | jq -c -n --argjson ring $ring "$compare") || fail "jq could not compare the two walks."
+out=$(print -r -- ${(F)walks} | jq -c -n --argjson ring $ring --argjson words $words "$compare") ||
+  fail "jq could not compare the two walks."
+# Node's readline ends a line at these two characters, which jq writes as they are.
+out=${${out//$'\xe2\x80\xa8'/\\u2028}//$'\xe2\x80\xa9'/\\u2029}
 print -r -- "$out" || fail "The lines could not be written."
 [[ ${out##*$'\n'} == '{"type":"same",'* ]] || exit 1

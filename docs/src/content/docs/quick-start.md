@@ -118,7 +118,7 @@ ios/run.sh tree  [--udid <udid>] --bundle-id <id> [--out file]
 ios/run.sh turn  [--udid <udid>] --orientation portrait|landscape
 ios/run.sh doctor [--udid <udid>]
 ios/run.sh --version
-bin/talkover diff [--ring] <before.jsonl> <after.jsonl>
+bin/talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>
 ```
 
 `bin/talkover`, which is `talkover` in an install, takes the same commands: `bin/talkover walk …`, `bin/talkover doctor`. `bin/talkover --help` prints the commands of `run.sh` with three examples and the exit codes. `bin/talkover diff --help` prints the options of `diff`, an example and its exit codes. npm's `talkover` takes the same commands too, and adds `cache clear` and `--verbose`, which also shows xcodebuild's output; its `--help` lists them.

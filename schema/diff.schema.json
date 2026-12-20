@@ -31,7 +31,7 @@
       "required": ["type", "schemaVersion", "before"]
     },
     "changed": {
-      "description": "A stop in both walks with another utterance, possiblyTruncated or moved, or with --ring a ring more than 2 points off. Stops with another text are changed when they sit between the same two stops of both walks; the rest are added or removed.",
+      "description": "A stop in both walks with another utterance, possiblyTruncated or, without --words, moved, or with --ring a ring more than 2 points off. Stops with another text are changed when they sit between the same two stops of both walks; the rest are added or removed.",
       "type": "object",
       "properties": {
         "type": { "const": "changed" },
