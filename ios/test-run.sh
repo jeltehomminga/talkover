@@ -268,9 +268,9 @@ said "On 27.0 VoiceOver breaks after it was turned off and on, which every walk 
 check "a refusal of a version says why"
 for asked in "$runner/run.sh help" "$runner/run.sh -h" "talkover --help"; do
   $asked > "$work/out" 2> "$work/err"
-  [[ $? == 0 && ! -s $work/err && $(grep -c '^  /.*/run\.sh [a-z]* --udid' "$work/out") == 3 &&
+  [[ $? == 0 && ! -s $work/err && $(grep -c '^  /.*/run\.sh [a-z]' "$work/out") == 3 &&
     $(grep -c -E '^  (0|1|2|128\+n) ' "$work/out") == 4 ]] && grep -q "^Usage:" "$work/out" &&
-    grep -q -F -- 'doctor --udid "$UDID"' "$work/out" && grep -q "/bin/talkover diff --help$" "$work/out"
+    grep -q -F -- '"$TMPDIR/settings-walk"' "$work/out" && grep -q "/bin/talkover diff --help$" "$work/out"
   check "${asked##*/}: the usage, three examples, where diff is and the exit codes on stdout, exit 0"
 done
 refused "run.sh --help gives examples and the exit codes"

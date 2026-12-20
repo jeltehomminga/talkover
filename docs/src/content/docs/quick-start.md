@@ -1,62 +1,88 @@
 ---
 title: Quick start
-description: Walk Apple's Settings app with VoiceOver in three lines, and read what it said.
+description: Walk Apple's Settings app with VoiceOver, then your own app, and read what it said.
 ---
 
-You need a Mac with Xcode 27.2 or later and a booted iPhone simulator with iOS 27.2 or later. Tried on Xcode 27.2 and 27.3, with iOS 27.2; iOS 27.3 not yet. Nothing else: TalkOver uses only what comes with macOS and Xcode. The tools it needs, `zsh`, `jq`, `lockf` and `perl`, come with macOS. Only npm's `talkover` needs Node, 24 or later.
+You need a Mac with:
 
-## Install
+- Xcode 27.2 or later
+- a booted iPhone simulator with iOS 27.2 or later
+- Node 24 or later, for `npx`. No Node? There are [other ways to install](#other-ways-to-install).
 
-With npm, nothing to install first: `npx talkover` fetches the package `talkover` and runs it.
+No simulator booted yet? `open -a DeviceHub` opens Device Hub, the app in Xcode 27 where you start one.
+
+## Walk Settings
+
+Open Apple's Settings app in the simulator, and walk it:
 
 ```sh
+xcrun simctl launch booted com.apple.Preferences
 npx talkover walk --bundle-id com.apple.Preferences --max-steps 12
 ```
 
-In a project, `npm install --save-dev talkover` keeps the version in `package.json`, and gives tests the [JavaScript API](/talkover/javascript-api/). npm's `talkover` builds the runner in `~/Library/Caches/talkover`, one folder for each Xcode and TalkOver version; `npx talkover cache clear` removes it. Before it starts a command, it checks macOS, Xcode and the iOS runtime, and says in one sentence what is missing.
+You hear VoiceOver on your Mac, and see its ring move in the simulator. The walk makes 12 moves from the first element, in about a minute. VoiceOver is off again at the end. The first time, npx fetches TalkOver, and TalkOver builds its runner, in 5 to 10 seconds.
 
-With [Homebrew](https://brew.sh):
+- **Too fast to follow?** Add `--pause 2`: the walk then waits 2 seconds after each stop, so that VoiceOver can finish speaking. Any number from 0 to 10 works, and the text stays the same.
+- **No sound wanted?** Mute the Mac. A muted walk of Settings gave the same 13 texts, word for word.
 
-```sh
-brew trust --formula jeltehomminga/tap/talkover
-brew install jeltehomminga/tap/talkover
-```
+## Walk your own app
 
-Homebrew 7 installs a formula from a tap outside Homebrew only once you trust it; the first line trusts this one formula and nothing else.
-
-Without Homebrew, `install.sh` puts a release in `~/.local/share/talkover/<version>` and links `~/.local/bin/talkover` to it. It checks the release's sha256 and asks for no sudo. Read it before it runs:
+Open your app in the simulator, on the screen you want to hear. Then walk it by its bundle id:
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/jeltehomminga/talkover/main/install.sh
-less install.sh
-bash install.sh
+npx talkover walk --bundle-id com.example.app
 ```
 
-`bash install.sh --version v0.7.0` installs another version. A clone of TalkOver runs as it is: use `bin/talkover` where this page says `talkover`.
+TalkOver brings the app to the front and does not restart it, so it stays on that screen. Without `--max-steps`, the walk goes on until VoiceOver stays at the last element, or meets one of the other ends in [how a walk ends](/talkover/how-it-works/#how-a-walk-ends).
+
+To see the bundle id of every app on the simulator:
 
 ```sh
-git clone https://github.com/jeltehomminga/talkover
+xcrun simctl listapps booted | grep CFBundleIdentifier
 ```
 
-## Three lines
+The recipes for [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) go from your code to what VoiceOver says.
+
+## Read only the words
+
+TalkOver prints JSON lines. To read only the words, in order:
 
 ```sh
-UDID=$(xcrun simctl list devices booted -j | jq -r '[.devices[][] | select(.state == "Booted")][0].udid')
-xcrun simctl launch "$UDID" com.apple.Preferences
-talkover walk --udid "$UDID" --bundle-id com.apple.Preferences --max-steps 12
+npx talkover walk --bundle-id com.apple.Preferences --max-steps 12 \
+  | jq -r 'select(.type == "step") | "\(.index). \(.utterance // "(no speech)")"'
 ```
 
-With npm, the third line is `npx talkover walk …`. The first line takes the first booted simulator. With more than one booted simulator, set `UDID` to the one with iOS 27.2 or later. Without `--udid`, `talkover` walks the one booted simulator with iOS 27.2 or later, and with none or several it says so and exits 2. The second line opens Settings on it. The third walks Settings with VoiceOver: twelve moves forward, from the first element. The walk takes about a minute; [how long a walk takes](/talkover/faq/#how-long-does-a-walk-take) says where the time goes.
-
-The first run builds TalkOver's runner, which takes 5 to 10 seconds: in a clone in `ios/build`, with npm in `~/Library/Caches/talkover`, in another install in a folder under `$(getconf DARWIN_USER_CACHE_DIR)talkover`, one for each installed version. Then you hear VoiceOver on your Mac, and you see its ring move in the simulator. VoiceOver is off again when the walk ends.
-
-With the Mac's sound muted you hear nothing, and the walk gives the same text: a walk of Settings with the sound muted gave the same 13 texts, word for word.
-
-The walk moves on as soon as it has VoiceOver's text, often while VoiceOver is still speaking, so you hear each stop cut off by the next. To hear them to their end, add `--pause 2`: the walk then waits 2 seconds after each stop, before the next move. Any number of seconds from 0 to 10 works; 0 is the default. The text is the same with or without a pause, and so is `seconds` in each line, which leaves the pause out.
+```text
+1. Settings Heading
+2. Apple Account , Sign in to access your iCloud data, the App Stor
+3. General Button
+4. Accessibility Button
+5. Action Button Button
+6. Appearance Button
+7. Camera Button
+8. Home Screen & App Library Button
+9. Search Button
+10. Siri Button
+11. StandBy Button
+12. Screen Time Button
+13. Passcode Button
+```
 
 ## When something does not work
 
-Run `talkover doctor --udid "$UDID"` first. In a second or two it checks macOS, Xcode and the iOS runtime (27.2 or later), the simulator, the tools that `run.sh` needs and the simulator's lock, and says for each problem what to do. It changes nothing, and exits 2 when a check failed. Its lines are on [JSON output](/talkover/json-output/#doctor).
+```sh
+npx talkover doctor
+```
+
+In a second or two it checks macOS, Xcode, the simulator and the tools that TalkOver needs, and says for each problem what to do. It changes nothing. Its lines are on [JSON output](/talkover/json-output/#doctor).
+
+## More than one simulator
+
+TalkOver uses the one booted simulator with iOS 27.2 or later, so you do not have to name it. When several are booted, it stops and lists them. Then say which one, with the long code from that list:
+
+```sh
+npx talkover walk --udid <udid> --bundle-id com.example.app
+```
 
 ## What you get
 
@@ -84,46 +110,50 @@ and ended with:
 - **`moved`** says whether the ring went somewhere else: `true` or `false`, and `null` when the screenshot cannot show it, as at step 12, where VoiceOver scrolled. **`ring`** is where the ring stood, in points from the top left of the screen.
 - **`end`** says why the walk stopped. Here it is `limit`: the twelve moves asked for. Without `--max-steps 12`, the walk goes on until VoiceOver stays in the same place twice with the same words, or until it meets one of the other ends in [how a walk ends](/talkover/how-it-works/#how-a-walk-ends).
 
-To read only the words, in order:
+## Other ways to install
+
+In a project, `npm install --save-dev talkover` keeps the version in `package.json`, and gives tests the [JavaScript API](/talkover/javascript-api/).
+
+The ways below need no Node. With them, write `talkover` where this page says `npx talkover`.
+
+With [Homebrew](https://brew.sh):
 
 ```sh
-talkover walk --udid "$UDID" --bundle-id com.apple.Preferences --max-steps 12 \
-  | jq -r 'select(.type == "step") | "\(.index). \(.utterance // "(no speech)")"'
+brew trust --formula jeltehomminga/tap/talkover
+brew install jeltehomminga/tap/talkover
 ```
 
-```text
-1. Settings Heading
-2. Apple Account , Sign in to access your iCloud data, the App Stor
-3. General Button
-4. Accessibility Button
-5. Action Button Button
-6. Appearance Button
-7. Camera Button
-8. Home Screen & App Library Button
-9. Search Button
-10. Siri Button
-11. StandBy Button
-12. Screen Time Button
-13. Passcode Button
+Homebrew 7 installs a formula from a tap outside Homebrew only once you trust it; the first line trusts this one formula and nothing else.
+
+Without Homebrew, `install.sh` puts a release in `~/.local/share/talkover/<version>` and links `~/.local/bin/talkover` to it. It checks the release's sha256 and asks for no sudo. Read it before it runs:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/jeltehomminga/talkover/main/install.sh
+less install.sh
+bash install.sh
 ```
 
-To walk your own app, start it in the simulator on the screen you want to hear, and give its bundle id: see the recipes for [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/).
+`bash install.sh --version v0.7.0` installs another version.
+
+A clone runs as it is, with `bin/talkover`:
+
+```sh
+git clone https://github.com/jeltehomminga/talkover
+```
+
+TalkOver was tried on Xcode 27.2 and 27.3, with iOS 27.2; iOS 27.3 not yet. What a run leaves on your Mac: [what stays behind](/talkover/limits/#what-stays-behind).
 
 ## Commands
 
 ```sh
-ios/run.sh walk  [--udid <udid>] --bundle-id <id> [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--out file]
-ios/run.sh audit [--udid <udid>] --bundle-id <id> [--kinds contrast,hitRegion] [--out file]
-ios/run.sh tree  [--udid <udid>] --bundle-id <id> [--out file]
-ios/run.sh turn  [--udid <udid>] --orientation portrait|landscape
-ios/run.sh doctor [--udid <udid>]
-ios/run.sh --version
-bin/talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>
+talkover walk   --bundle-id <id> [--max-steps n] [--max-repeats n] [--max-silent n] [--pause seconds] [--pictures folder] [--out file]
+talkover audit  --bundle-id <id> [--kinds contrast,hitRegion] [--out file]
+talkover tree   --bundle-id <id> [--out file]
+talkover turn   --orientation portrait|landscape
+talkover doctor
+talkover diff   [--ring] [--words] <before.jsonl> <after.jsonl>
+talkover --version
 ```
-
-`bin/talkover`, which is `talkover` in an install, takes the same commands: `bin/talkover walk …`, `bin/talkover doctor`. `bin/talkover --help` prints the commands of `run.sh` with three examples and the exit codes. `bin/talkover diff --help` prints the options of `diff`, an example and its exit codes. npm's `talkover` takes the same commands too, and adds `cache clear` and `--verbose`, which also shows xcodebuild's output; its `--help` lists them.
-
-`--max-moves` is another name for `--max-steps`. `--out file` writes the lines into that file instead of stdout.
 
 - **`walk`** gives what VoiceOver says at each stop.
 - **`audit`** runs Apple's accessibility audit.
@@ -132,5 +162,9 @@ bin/talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>
 - **`doctor`** checks whether this Mac can run them, and changes nothing.
 - **`diff`** compares the stops of two walks, and needs no simulator.
 - **`--version`** prints the version of TalkOver. New after 0.8.0; npm's `talkover` 0.8.0 has it already.
+
+The first five also take `--udid`, for [more than one simulator](#more-than-one-simulator). `--out file` writes the lines into that file instead of stdout. `--max-moves` is another name for `--max-steps`.
+
+`talkover --help` prints the commands, examples and the exit codes, and `talkover diff --help` those of `diff`. npm's `talkover` adds `cache clear`, which removes the runner it built, and `--verbose`, which also shows xcodebuild's output.
 
 The lines of each command are on [JSON output](/talkover/json-output/), with the [exit codes](/talkover/json-output/#exit-codes).

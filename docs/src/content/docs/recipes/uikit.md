@@ -7,27 +7,7 @@ This recipe takes you from a UIKit app in the iOS Simulator to the words VoiceOv
 
 ## Start the app
 
-TalkOver needs Xcode 27.2 or later and a booted simulator with iOS 27.2 or later. List the booted simulators:
-
-```sh
-xcrun simctl list devices booted
-```
-
-Keep the UDID of yours, the long code in brackets, in a variable:
-
-```sh
-export UDID=<udid>
-```
-
-None booted yet? `xcrun simctl list devices available` lists them all, `xcrun simctl boot <udid>` starts one, and `open -a Simulator` shows it.
-
-In Xcode, pick that simulator as the run destination and press Run. Or build, install and start the app from the shell:
-
-```sh
-xcodebuild -scheme Basket -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build build
-xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Basket.app
-xcrun simctl launch "$UDID" com.example.basket
-```
+In Xcode 27.2 or later, pick an iPhone simulator with iOS 27.2 or later as the run destination, and press Run. To do this from the shell, see the workflow in the [CI recipe](/talkover/recipes/ci/#walk-and-compare-with-github-actions).
 
 Then go to the screen you want to hear. TalkOver brings the app to the front and does not restart it, so the app stays on that screen.
 
@@ -36,7 +16,7 @@ Then go to the screen you want to hear. TalkOver brings the app to the front and
 It is the bundle identifier of the app's target, `PRODUCT_BUNDLE_IDENTIFIER` in its build settings. To see the bundle id of every app on the simulator:
 
 ```sh
-xcrun simctl listapps "$UDID" | grep CFBundleIdentifier
+xcrun simctl listapps booted | grep CFBundleIdentifier
 ```
 
 ## Walk the screen
@@ -44,8 +24,10 @@ xcrun simctl listapps "$UDID" | grep CFBundleIdentifier
 With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
-talkover walk --udid "$UDID" --bundle-id com.example.basket | tee walk.jsonl
+talkover walk --bundle-id com.example.basket | tee walk.jsonl
 ```
+
+TalkOver finds the booted simulator by itself. Is more than one booted? Then [say which one](/talkover/quick-start/#more-than-one-simulator).
 
 VoiceOver comes on, moves forward from element to element, and is off again at the end. Every place where it stops is one JSON line, kept in `walk.jsonl`. The [JSON output page](/talkover/json-output/) explains every field.
 

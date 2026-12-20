@@ -65,13 +65,13 @@ The second stop shows a limit of VoiceOver: it sometimes cuts a text at 64 chara
 
 The walk waited 7 seconds after each stop, so that VoiceOver could finish speaking before the next move, and in the clip every silence between two stops is shortened to 0.6 seconds. So stop 2 is heard in full, "Apple Account, Sign in to access your iCloud data, the App Store, Apple services, and more", while its text in the list ends at "App Stor". The sound alone is also there, as an <a href={sound}>M4A file of 32 seconds</a>.
 
-The command was:
+To make the same walk:
 
 ```sh
-ios/run.sh walk --udid "$UDID" --bundle-id com.apple.Preferences --max-moves 12 --pause 7 --pictures settings-walk
+talkover walk --bundle-id com.apple.Preferences --max-moves 12 --pause 7 --pictures settings-walk
 ```
 
-It stopped after 12 moves forward, as asked, and printed 15 lines. The first, the one for stop 4 and the last:
+The walk stopped after 12 moves forward, as asked, and printed 15 lines. The first, the one for stop 4 and the last:
 
 <Code code={some} lang="json" title="settings-walk.jsonl, 3 of 15 lines" />
 
@@ -90,10 +90,11 @@ You need a Mac with Xcode 27.2 or later and a booted iPhone simulator with iOS 2
   <TabItem label="npm">
 
     ```sh
+    xcrun simctl launch booted com.apple.Preferences
     npx talkover walk --bundle-id com.apple.Preferences --max-steps 12
     ```
 
-    Nothing to install first: npx fetches the package `talkover`. It needs Node 24 or later. In a project, `npm install --save-dev talkover` also gives tests the [JavaScript API](/talkover/javascript-api/).
+    Nothing to install first: the first line opens Settings in the simulator, and npx fetches TalkOver and walks it. It needs Node 24 or later. In a project, `npm install --save-dev talkover` also gives tests the [JavaScript API](/talkover/javascript-api/).
 
   </TabItem>
   <TabItem label="Homebrew">
@@ -128,4 +129,4 @@ You need a Mac with Xcode 27.2 or later and a booted iPhone simulator with iOS 2
   </TabItem>
 </Tabs>
 
-Then the [Quick start](/talkover/quick-start/) walks Apple's Settings app with VoiceOver in three lines.
+Then the [Quick start](/talkover/quick-start/) walks Apple's Settings app with VoiceOver, and then your own app.

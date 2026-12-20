@@ -45,7 +45,7 @@ npx talkover walk --bundle-id com.apple.Preferences \
   --max-steps 12 --pictures "$TMPDIR/settings-walk"
 ```
 
-Without `--udid`, TalkOver walks the one booted simulator with iOS 27.2 or later. The first walk builds TalkOver's runner, in 5 to 10 seconds.
+TalkOver finds the booted simulator by itself. Is more than one booted? Then [say which one](https://jeltehomminga.github.io/talkover/quick-start/#more-than-one-simulator). The first walk builds TalkOver's runner, in 5 to 10 seconds.
 
 Or install with [Homebrew](https://brew.sh), and leave out `npx`:
 

@@ -15,6 +15,7 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The npm package needs Node 24 or later; it was 20.
+- The examples of `--help`, the docs and the Agent Skill leave out `--udid`: TalkOver finds the one booted simulator by itself.
 
 ### Fixed
 

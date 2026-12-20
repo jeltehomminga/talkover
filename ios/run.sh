@@ -30,10 +30,10 @@ The kinds, all by default: ${(j:, :)kinds}.
 --out writes the JSON lines into that file, made or overwritten, instead of stdout."
 help="$usage
 
-Examples, with the UDID of a booted simulator with iOS $oldest or later in \$UDID (xcrun simctl list devices booted):
-  $0 doctor --udid \"\$UDID\"
-  $0 walk --udid \"\$UDID\" --bundle-id com.apple.Preferences --max-steps 12 --pictures \"\$TMPDIR/settings-walk\"
-  $0 audit --udid \"\$UDID\" --bundle-id com.apple.Preferences --kinds contrast,hitRegion
+Examples, with Settings open on a booted simulator:
+  $0 doctor
+  $0 walk --bundle-id com.apple.Preferences --max-steps 12 --pictures \"\$TMPDIR/settings-walk\"
+  $0 audit --bundle-id com.apple.Preferences --kinds contrast,hitRegion
 
 To compare two walks, without a simulator: ${here:h}/bin/talkover diff --help
 The commands print only JSON lines on stdout, and messages on stderr: https://jeltehomminga.github.io/talkover/json-output/

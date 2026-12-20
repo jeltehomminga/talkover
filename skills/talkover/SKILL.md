@@ -30,9 +30,9 @@ If none works, ask the user where their clone is, or whether to clone https://gi
 
 ## Before a walk
 
-1. Run `talkover doctor --udid <udid>`. It checks the Mac, Xcode and the iOS runtime (27.2 or later), the simulator, the tools and the lock in a second or two, and changes nothing. It prints one line per check, then an `end` line whose `failed` names the checks that failed; each of those has a `fix`. Exit 2: tell the user each `fix`, and do not change their Xcode or simulators yourself. Without `--udid`, doctor lists the booted simulators with iOS 27.2 or later. `xcrun simctl list devices booted` shows the UDIDs too.
-2. The app must be running, on the screen to read. TalkOver does not start it. `xcrun simctl launch <udid> <bundle-id>` starts an app that is installed.
-3. A walk starts on the screen as it is, scrolled as it is. To walk from the top, ask the user first, because the app loses its state; then `xcrun simctl terminate <udid> <bundle-id>`, and launch it again.
+1. Run `talkover doctor`. It checks the Mac, Xcode and the iOS runtime (27.2 or later), the simulator, the tools and the lock in a second or two, and changes nothing. It prints one line per check, then an `end` line whose `failed` names the checks that failed; each of those has a `fix`. Exit 2: tell the user each `fix`, and do not change their Xcode or simulators yourself. TalkOver finds the one booted simulator by itself. When several are booted, doctor lists them: ask the user which one, add `--udid <udid>` to every command, and write that UDID in place of `booted` below.
+2. The app must be running, on the screen to read. TalkOver does not start it. `xcrun simctl launch booted <bundle-id>` starts an app that is installed.
+3. A walk starts on the screen as it is, scrolled as it is. To walk from the top, ask the user first, because the app loses its state; then `xcrun simctl terminate booted <bundle-id>`, and launch it again.
 4. VoiceOver speaks aloud on the Mac during a walk. Tell the user before you start one.
 
 ## Walk
@@ -41,7 +41,7 @@ Run it in one shell call, in the foreground, with a long timeout, such as 10 min
 
 ```sh
 set -o pipefail
-talkover walk --udid <udid> --bundle-id <bundle-id> --max-moves 30 --pictures "$TMPDIR/talkover-walk" | tee "$TMPDIR/talkover-walk.jsonl"
+talkover walk --bundle-id <bundle-id> --max-moves 30 --pictures "$TMPDIR/talkover-walk" | tee "$TMPDIR/talkover-walk.jsonl"
 echo "exit $?"
 ```
 

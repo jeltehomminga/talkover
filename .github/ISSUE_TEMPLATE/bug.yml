@@ -33,7 +33,7 @@ body:
     id: doctor
     attributes:
       label: Output of talkover doctor
-      description: Run `talkover doctor --udid <udid>` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) with the simulator you used, and paste all its lines. It checks macOS, Xcode, the simulator, the lock and VoiceOver, and changes nothing. For a bug in `talkover diff`, which needs no simulator, run it without `--udid`.
+      description: Run `talkover doctor` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) with the simulator you used still booted, and paste all its lines. It checks macOS, Xcode, the simulator, the lock and VoiceOver, and changes nothing.
       render: json
     validations:
       required: true

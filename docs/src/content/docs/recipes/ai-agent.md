@@ -22,11 +22,13 @@ The app runs on a booted simulator with iOS 27.2 or later, on the screen to read
 
 ```sh
 set -o pipefail
-talkover walk --udid "$UDID" --bundle-id com.example.basket | tee walk.jsonl
+talkover walk --bundle-id com.example.basket | tee walk.jsonl
 echo "exit $?"
 ```
 
 `tee` keeps the lines in a file, so the agent can read them again without a second walk. `set -o pipefail` makes `$?` the exit code of `talkover`, not of `tee`.
+
+TalkOver finds the booted simulator by itself. When several are booted, it exits 2 and lists them: add `--udid <udid>` for the right one.
 
 ## What comes out
 
@@ -97,10 +99,10 @@ Paste this into your agent's instructions file. With npm, write `npx talkover` i
 ## VoiceOver walks with TalkOver
 
 - Before a walk, the app must be open on the screen to read, on a booted simulator with iOS 27.2 or later.
-- Run in one shell call: `set -o pipefail; talkover walk --udid <udid> --bundle-id <id> | tee walk.jsonl; echo "exit $?"`
+- Run in one shell call: `set -o pipefail; talkover walk --bundle-id <id> | tee walk.jsonl; echo "exit $?"`
 - One walk at a time per simulator. Run no UI tests on it during a walk. VoiceOver is off afterwards.
 - Exit 1: the walk could not run or broke off. Tell me what stderr says.
-- Exit 2: the Mac or the simulator is not ready. Tell me the fix that stderr gives, and change nothing yourself.
+- Exit 2: the Mac or the simulator is not ready. Tell me the fix that stderr gives, and change nothing yourself. When it lists several booted simulators, ask me which one, and add `--udid <udid>`.
 - Read the lines with `jq -c 'del(.ring, .seconds, .picture)' walk.jsonl`.
 - Read the `end` line first and name its `reason`. `limit`: the screen may go on. `error`: quote its `message`. No `end` line and exit 1: the runner crashed.
 - `"utterance": null` is a stop where VoiceOver said nothing. Name its `index`.

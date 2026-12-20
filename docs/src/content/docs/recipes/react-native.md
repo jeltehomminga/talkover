@@ -7,30 +7,18 @@ This recipe takes you from a React Native app in the iOS Simulator to the words 
 
 ## Start the app
 
-TalkOver needs Xcode 27.2 or later and a booted simulator with iOS 27.2 or later. List the booted simulators:
+You need Xcode 27.2 or later and a simulator with iOS 27.2 or later.
+
+Build the app and start it. Both commands take the booted simulator. With Expo:
 
 ```sh
-xcrun simctl list devices booted
-```
-
-Keep the UDID of yours, the long code in brackets, in a variable:
-
-```sh
-export UDID=<udid>
-```
-
-None booted yet? `xcrun simctl list devices available` lists them all, `xcrun simctl boot <udid>` starts one, and `open -a Simulator` shows it.
-
-Build the app and start it on that simulator. With Expo:
-
-```sh
-npx expo run:ios --device "$UDID"
+npx expo run:ios
 ```
 
 With the React Native CLI:
 
 ```sh
-npx react-native run-ios --udid "$UDID"
+npx react-native run-ios
 ```
 
 A Release build has no development warnings on the screen, so VoiceOver reads only your app: add `--configuration Release` for Expo, or `--mode Release` for the React Native CLI.
@@ -54,7 +42,7 @@ With Expo, it is `ios.bundleIdentifier` in `app.json`:
 With the React Native CLI, it is the bundle identifier of the app's target in the Xcode project in `ios/`. To see the bundle id of every app on the simulator:
 
 ```sh
-xcrun simctl listapps "$UDID" | grep CFBundleIdentifier
+xcrun simctl listapps booted | grep CFBundleIdentifier
 ```
 
 ## Walk the screen
@@ -62,10 +50,10 @@ xcrun simctl listapps "$UDID" | grep CFBundleIdentifier
 In the app's folder, with npm, which fetches TalkOver the first time:
 
 ```sh
-npx talkover walk --udid "$UDID" --bundle-id com.example.basket --out walk.jsonl
+npx talkover walk --bundle-id com.example.basket --out walk.jsonl
 ```
 
-With only one booted simulator, `--udid` can go. Without npm, as in the [quick start](/talkover/quick-start/), `talkover walk` from an install and `bin/talkover walk` from a clone take the same options.
+TalkOver finds the booted simulator by itself. Is more than one booted? Then [say which one](/talkover/quick-start/#more-than-one-simulator). Without npm, as in the [quick start](/talkover/quick-start/), `talkover walk` from an install and `bin/talkover walk` from a clone take the same options.
 
 VoiceOver comes on, moves forward from element to element, and is off again at the end. Every place where it stops is one JSON line, written into `walk.jsonl`. The [JSON output page](/talkover/json-output/) explains every field.
 
@@ -130,7 +118,7 @@ The npm package has a [JavaScript API](/talkover/javascript-api/) too, and the a
 import { walkAll } from 'talkover';
 
 test('the basket names what goes', async () => {
-  const stops = await walkAll({ bundleId: 'com.example.basket', udid: process.env.UDID, maxSteps: 12 });
+  const stops = await walkAll({ bundleId: 'com.example.basket', maxSteps: 12 });
   expect(stops.map((stop) => stop.utterance)).toContain('Remove milk Button');
 }, 120_000);
 ```
