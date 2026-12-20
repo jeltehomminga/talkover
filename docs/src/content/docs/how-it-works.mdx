@@ -56,6 +56,8 @@ Your app has to be running already, on the screen you want to hear. The runner b
 
 Then the runner turns VoiceOver off, also when it was on, and takes a screenshot of the screen as it is. Only then does it turn VoiceOver on. So every walk starts with a fresh VoiceOver, and the runner has a picture without VoiceOver to compare with.
 
+On a new simulator, VoiceOver can take minutes to load, and until then every move fails. New after 0.8.0: the runner waits for it, for at most 5 minutes.
+
 ## The first element
 
 VoiceOver mostly starts on the first element, but an app or iOS can put it elsewhere. Its first words also have the app's name in them, as in "selected MyApp Home Button". So the runner first moves back until VoiceOver stays where it is, by the same rules that end a walk. These moves are not printed.

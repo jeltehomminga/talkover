@@ -84,7 +84,7 @@ struct Walk {
   /// moves back give the plain text.
   private func moveToFirst(appName: String, on screen: Screen) throws -> Move {
     let limit = 200
-    let landing = try move(run.voiceOver.currentSpeech, on: screen).text?.replacingOccurrences(of: "\(appName) ", with: "")
+    let landing = try move(firstSpeech, on: screen).text?.replacingOccurrences(of: "\(appName) ", with: "")
     var standstill = Standstill(heard: landing)
     for _ in 0..<limit {
       let move = try next(run.voiceOver.moveBackward, after: standstill, on: screen)
@@ -92,6 +92,21 @@ struct Walk {
       if standstill.end(maxRepeats: maxRepeats, maxSilent: maxSilent) != nil { return move }
     }
     throw Failure("VoiceOver did not reach the first element in \(limit) moves.")
+  }
+
+  /// On a new simulator VoiceOver can take minutes to load. Until then it says nothing, and a move fails.
+  private func firstSpeech() throws -> XCUIVoiceOverService.Output {
+    do { return try run.voiceOver.currentSpeech() } catch XCUIVoiceOverService.Error.noSpeech {}
+    let limit = Date(timeIntervalSinceNow: 300)
+    while true {
+      do {
+        return try run.voiceOver.moveBackward()
+      } catch where Date() < limit {
+        if case XCUIVoiceOverService.Error.noSpeech = error { throw error }
+        try run.check()
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
+      }
+    }
   }
 
   /// In tenths of a second, so that a stop still ends the walk at once. Not part of a line's `seconds`.
