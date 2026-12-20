@@ -7,14 +7,14 @@ This site should work for everyone who reads it, with or without a screen reader
 
 ## What was tested
 
-- **What:** every page of the built site, the page "not found" included: 15 pages.
+- **What:** every page of the built site, the page "not found" included: 16 pages.
 - **With:** axe-core 4.14.1, through `@axe-core/playwright` 4.14.1, in Google Chrome 159, with the rules for WCAG 2.2 at levels A and AA. In this repo: `npm run check:a11y` in `docs/`. The same run also fails when a page is wider than its window, when a file of a page does not load (each picture of a `srcset` included), or when the table of contents uses `aria-current` (see below).
 - **How:** in five settings: the light theme in a window of 1280 by 720 pixels, the dark theme, 375 pixels wide as on a phone, zoom to 200 percent (a page laid out as 640 by 360), and reduced motion.
-- **When:** 16 December 2026.
+- **When:** 20 December 2026.
 - **Result:** no violations on any page, in any of the five settings.
-- **Left for a person:** axe could not decide the contrast of some text, so we measured the colours ourselves, in the light and the dark theme. The ⌘ key on the search button: 10.1 to 1 and 8.6 to 1. The heading "On this page": 17.7 to 1 in both. The links under it: 7.0 to 1 and 5.3 to 1. Text in a table that scrolls: 11.7 to 1 and 10.1 to 1, and its links 5.7 to 1 and 10.6 to 1. WCAG asks for 4.5 to 1.
+- **Left for a person:** axe could not decide the contrast of some text, so we measured the colours ourselves on 16 December 2026, in the light and the dark theme. The ⌘ key on the search button: 10.1 to 1 and 8.6 to 1. The heading "On this page": 17.7 to 1 in both. The links under it: 7.0 to 1 and 5.3 to 1. Text in a table that scrolls: 11.7 to 1 and 10.1 to 1, and its links 5.7 to 1 and 10.6 to 1. WCAG asks for 4.5 to 1.
 
-An automated check finds only part of the problems. A page without violations can still be hard to use. So we also tested by hand, on the same day:
+An automated check finds only part of the problems. A page without violations can still be hard to use. So we also tested by hand, on 16 December 2026, the day before the page on the JavaScript API was added:
 
 - **The keyboard alone,** in Chrome, on the quick start, 1280 and 375 pixels wide: every link and control comes in the order of the page, each with a visible focus ring. The link "Skip to content", the search (Enter or ⌘ K opens it, Escape closes it and puts the focus back on the button), the theme switch, and on a phone the menu and "On this page" all work.
 - **Zoom to 200 percent,** every page: nothing is cut off, and no page scrolls sideways.

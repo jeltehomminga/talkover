@@ -52,7 +52,7 @@ export interface Utterance {
   seconds: number;
   /** Only with `pictures`: the file of the screenshot in that folder. */
   picture?: string;
-  /** When the line arrived, as an ISO time. */
+  /** When your loop got the stop, as an ISO time. */
   timestamp: string;
 }
 
