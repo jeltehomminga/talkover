@@ -47,7 +47,7 @@ The tap is updated by hand for now: two lines a release, and `brew test` runs be
 
 ## npm
 
-The npm package `talkover` holds `dist/`, `bin/talkover`, `lib/diff.zsh`, `ios/run.sh`, the runner's sources and the schemas: the `files` of `package.json`. The job `pack` of `release.yml` packs it, and the job `npm` publishes that file with trusted publishing: npm takes GitHub's OpenID Connect token of that job instead of an npm token, and adds provenance by itself. The job `npm` checks out nothing, so that no code of the project or its dependencies runs where that token can be had. npm sets a trusted publisher up only for a package that is on npm already, and a new trusted publisher has to publish within 2 days. So 0.8.0 goes up once by hand, from the maintainer's Mac, and CI publishes from 0.8.1 on.
+The npm package `talkover` holds `dist/`, `bin/talkover`, `lib/diff.zsh`, `ios/run.sh`, the runner's sources and the schemas: the `files` of `package.json`. The job `pack` of `release.yml` packs it, and the job `npm` publishes that file with trusted publishing: npm takes GitHub's OpenID Connect token of that job instead of an npm token, and adds provenance by itself. The job `npm` checks out nothing, so that no code of the project or its dependencies runs where that token can be had. npm sets a trusted publisher up only for a package that is on npm already, and a new trusted publisher has to publish within 2 days. So 0.8.0 goes up once by hand, from the maintainer's Mac, and CI publishes from 0.9.0 on.
 
 ### 0.8.0: the first publish, by hand
 
@@ -90,15 +90,15 @@ After each release:
 - `npm view talkover` shows the new version as `latest`, and `npm view talkover@0.8.0 dist.tarball` its tarball.
 - In an empty folder: `npx talkover@0.8.0 --version` prints `0.8.0`, and `npx talkover@0.8.0 doctor` runs its checks; its `runner` line names `~/Library/Caches/talkover/<Xcode build>/0.8.0/`.
 - https://www.npmjs.com/package/talkover shows the README, the licence and the repository.
-- The Release workflow's job `npm`: for 0.8.0 skipped with its notice, from 0.8.1 on a publish.
+- The Release workflow's job `npm`: for 0.8.0 skipped with its notice, from 0.9.0 on a publish.
 
-### From 0.8.1: trusted publishing
+### From 0.9.0: trusted publishing
 
-On the day of 0.8.1, shortly before its tag, because a new trusted publisher must publish within 2 days:
+On the day of 0.9.0, shortly before its tag, because a new trusted publisher must publish within 2 days:
 
 1. On https://www.npmjs.com/package/talkover, Settings, Trusted publishing, choose GitHub Actions, and fill in: organization or user `jeltehomminga`, repository `talkover`, workflow file name `release.yml`, environment empty. Allow `npm publish`.
 2. Under Publishing access on the same page, choose "Require two-factor authentication and disallow tokens", and save. No token is needed any more, also not on the maintainer's Mac.
-3. Release 0.8.1 with the steps of "Each release", without a publish by hand: the job `npm` publishes, with Node 24 and npm 11.5.1 or later, which trusted publishing needs. The `repository.url` of `package.json` has to stay `git+https://github.com/jeltehomminga/talkover.git`, or npm refuses the provenance.
-4. **See the provenance**: npmjs.com shows a provenance badge and the workflow run next to the version, and in a project that installs `talkover@0.8.1`, `npm audit signatures` says that it has a verified attestation.
+3. Release 0.9.0 with the steps of "Each release", without a publish by hand: the job `npm` publishes, with Node 24 and npm 11.5.1 or later, which trusted publishing needs. The `repository.url` of `package.json` has to stay `git+https://github.com/jeltehomminga/talkover.git`, or npm refuses the provenance.
+4. **See the provenance**: npmjs.com shows a provenance badge and the workflow run next to the version, and in a project that installs `talkover@0.9.0`, `npm audit signatures` says that it has a verified attestation.
 
 When the job `pack` says that CI has not passed, nothing is released yet: run it again when CI is green. When the job `npm` fails, the GitHub Release is already there. Fix the cause and run the failed job again from the workflow run's page: it publishes only when that version is not on npm yet.
