@@ -146,7 +146,7 @@ talkover --version
 - **`turn`** turns the simulator.
 - **`doctor`** checks whether this Mac can run them, and changes nothing.
 - **`diff`** compares the stops of two walks, and needs no simulator.
-- **`--version`** prints the version of TalkOver. New after 0.8.0; npm's `talkover` 0.8.0 has it already.
+- **`--version`** prints the version of TalkOver.
 
 The first five also take `--udid`, for [more than one simulator](#more-than-one-simulator). `walk`, `audit` and `tree` take the app in front; with `--bundle-id com.example.app`, TalkOver first brings that running app to the front, which is safer in a script. `--out file` writes the lines into that file instead of stdout. `--max-moves` is another name for `--max-steps`.
 

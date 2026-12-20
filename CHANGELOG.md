@@ -6,6 +6,8 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-20
+
 ### Added
 
 - The option `onEnd` of `walk()` and `walkAll()`, which gets the `end` line of the walk and so says why it ended, and its type `End`.
@@ -18,6 +20,7 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 - In a terminal, `walk` prints a numbered list of what VoiceOver said. Into a file or a pipe, and with `--out`, it prints the same JSON lines as before.
 - The npm package needs Node 24 or later; it was 20.
 - The examples of `--help` and most of the docs leave out `--udid` and `--bundle-id`.
+- CI publishes the npm package, and only from a commit that passed the checks. So npm shows its provenance.
 
 ### Fixed
 
@@ -103,6 +106,7 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/jeltehomminga/talkover/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/jeltehomminga/talkover/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/jeltehomminga/talkover/releases/tag/v0.7.0

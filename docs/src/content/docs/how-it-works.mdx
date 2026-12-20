@@ -58,7 +58,7 @@ Without `--bundle-id`, `run.sh` looks for the app in front: of the running apps 
 
 Then the runner turns VoiceOver off, also when it was on, and takes a screenshot of the screen as it is. Only then does it turn VoiceOver on. So every walk starts with a fresh VoiceOver, and the runner has a picture without VoiceOver to compare with.
 
-On a new simulator, VoiceOver can take minutes to load, and until then every move fails. New after 0.8.0: the runner waits for it, for at most 5 minutes.
+On a new simulator, VoiceOver can take minutes to load, and until then every move fails. The runner waits for it, for at most 5 minutes.
 
 ## The first element
 
@@ -87,7 +87,7 @@ iOS draws two kinds of ring. At 3 pixels per point:
 
 In dark mode, black and white change places. What counts is the setting of the simulator, not of your app: a light app in dark mode gets the ring of dark mode, white with a black edge. The runner reads that setting once, at the start.
 
-Shapes that looked like a ring in an earlier picture, and were not VoiceOver's ring there, do not count. The first picture is the one from before VoiceOver came on. When exactly one new shape is left, that is VoiceOver's ring. Mostly one screenshot is enough, so the ring is also found after a scroll. In case of doubt, such as another ring-like shape on the screen, or a line of kind 2 that melts into a black button or border, the ring must also have come around something that was already there: everything inside it is the same as in the picture before. Otherwise `ring` is `null`. New after 0.8.0: when VoiceOver then says the same words again, no other new shape comes and nothing inside the shape changes, VoiceOver stayed, and the shape counts after all.
+Shapes that looked like a ring in an earlier picture, and were not VoiceOver's ring there, do not count. The first picture is the one from before VoiceOver came on. When exactly one new shape is left, that is VoiceOver's ring. Mostly one screenshot is enough, so the ring is also found after a scroll. In case of doubt, such as another ring-like shape on the screen, or a line of kind 2 that melts into a black button or border, the ring must also have come around something that was already there: everything inside it is the same as in the picture before. Otherwise `ring` is `null`. When VoiceOver then says the same words again, no other new shape comes and nothing inside the shape changes, VoiceOver stayed, and the shape counts after all.
 
 Without `--pictures`, the screenshots stay in memory and are never written to disk. With `--pictures`, one at a time stays in memory until it is written. This is the screenshot of the second step of the walk of Settings:
 
@@ -128,7 +128,7 @@ At the last element, VoiceOver stays and reads it again. So two `stay` lines in 
 
 Two elements with the same frame look like one element read twice. The second one comes as a `stay` line, in other words. A `stay` in other words starts the count again, so the walk goes on.
 
-On a busy machine, such as a CI runner, VoiceOver's ring can come seconds after its words. New after 0.8.0: when VoiceOver says other words and its ring has not moved, the runner takes a new screenshot every half second, for at most 5 seconds. When something else on the screen changed too, it does so only after a move that took longer than 1.5 seconds, because a list can also scroll by exactly one row, and then the ring is right. A `stay` line comes only when the ring is still in the same place and nothing else changed.
+On a busy machine, such as a CI runner, VoiceOver's ring can come seconds after its words. When VoiceOver says other words and its ring has not moved, the runner takes a new screenshot every half second, for at most 5 seconds. When something else on the screen changed too, it does so only after a move that took longer than 1.5 seconds, because a list can also scroll by exactly one row, and then the ring is right. A `stay` line comes only when the ring is still in the same place and nothing else changed.
 
 ## How a walk ends
 

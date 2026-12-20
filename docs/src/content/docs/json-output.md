@@ -209,7 +209,7 @@ Exit 0 when every check passed, 2 otherwise. On stderr, every check that failed 
 
 `bin/talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>` compares the stops of two walks, the `step` and `stay` lines. It needs no simulator and no Xcode, only zsh and jq, so it runs on any machine.
 
-- For each stop it compares `utterance`, `possiblyTruncated` and `moved`. `seconds`, `picture` and `ring` change from walk to walk, and are left out. With `--ring` it compares the ring too, and a ring at most 2 points off in `x`, `y`, `width` and `height` counts as the same. With `--words`, new after 0.8.0, it leaves out `moved`, which can differ after a scroll while VoiceOver says the same.
+- For each stop it compares `utterance`, `possiblyTruncated` and `moved`. `seconds`, `picture` and `ring` change from walk to walk, and are left out. With `--ring` it compares the ring too, and a ring at most 2 points off in `x`, `y`, `width` and `height` counts as the same. With `--words` it leaves out `moved`, which can differ after a scroll while VoiceOver says the same.
 - It lines the stops up by their texts (the longest common subsequence), so one stop more or less shows as one `added` or `removed` line, and the stops after it stay the same. Stops with other texts between the same two stops of both walks pair up as `changed`, in order; the rest are `added` or `removed`.
 - It does not compare the `start` and `end` lines. A file holds a walk when it has a `step` or `stay` line, and only lines of a walk.
 

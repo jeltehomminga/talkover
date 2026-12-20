@@ -26,7 +26,7 @@ const stops = await walkAll({ maxSteps: 12 });
 console.log(stops.map((stop) => stop.utterance));
 ```
 
-`onEnd`, new after 0.8.0, gets the `end` line of the walk, which says why it ended. `limit` means that it was cut off at `maxSteps`, so the screen may go on. Check it before a test says that something is not on the screen:
+`onEnd` gets the `end` line of the walk, which says why it ended. `limit` means that it was cut off at `maxSteps`, so the screen may go on. Check it before a test says that something is not on the screen:
 
 ```js
 import assert from 'node:assert/strict';
@@ -65,7 +65,7 @@ An abort, a `break` out of the loop, or an error thrown inside it stops the walk
 | `pause` | number | Seconds to wait after each stop, from 0 to 10, so that VoiceOver can finish speaking |
 | `pictures` | string | A folder for a screenshot of each stop, relative to the current folder |
 | `signal` | AbortSignal | Stops the walk |
-| `onEnd` | function | New after 0.8.0. Gets the [`end` line](/talkover/json-output/#end-of-a-walk) of the walk, with `reason`, `steps` and, after an error, `message`. Not called after a `break`, or when the walk ended without that line |
+| `onEnd` | function | Gets the [`end` line](/talkover/json-output/#end-of-a-walk) of the walk, with `reason`, `steps` and, after an error, `message`. Not called after a `break`, or when the walk ended without that line |
 | `verbose` | boolean | Also `run.sh`'s messages and the output of xcodebuild on stderr |
 
 What each `reason` means, and what the limits do: [how a walk ends](/talkover/how-it-works/#how-a-walk-ends). VoiceOver can also [get stuck](/talkover/limits/) in the middle of a screen, and the walk then ends with `stayed` too.
@@ -125,4 +125,4 @@ Jest does not stop a walk when a test runs out of time. The `signal` does, so ke
 
 ## The build
 
-The first walk builds TalkOver's runner, in 5 to 10 seconds, in `~/Library/Caches/talkover/<Xcode build>/<TalkOver version>/`. A new Xcode or a new TalkOver builds once more, in a folder of its own. `npx talkover cache clear` removes them all. When you set `TALKOVER_BUILD_DIR`, versions after 0.8.0 build the runner in that folder instead.
+The first walk builds TalkOver's runner, in 5 to 10 seconds, in `~/Library/Caches/talkover/<Xcode build>/<TalkOver version>/`. A new Xcode or a new TalkOver builds once more, in a folder of its own. `npx talkover cache clear` removes them all. When you set `TALKOVER_BUILD_DIR`, the runner is built in that folder instead.

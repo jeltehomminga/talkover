@@ -69,7 +69,7 @@ jobs:
 
 For a React Native or Expo app, build and install it as in the [React Native recipe](/talkover/recipes/react-native/), with a Release build: it holds its JavaScript, so it needs no Metro server, and it shows no development warnings. Add `--no-bundler` for Expo, or `--no-packager` for the React Native CLI, so that the step does not start Metro. Open the app at the screen of the known-good walk: the walk starts on the screen as it is. Make the known-good walk on the same simulator, an iPhone 18 Pro with iOS 27.2.
 
-The step fails when an input is wrong or the baseline cannot be read, when `doctor` finds a problem, when the walk fails, when `talkover diff` cannot compare, and, unless `fail-on-change` is `false`, when a stop was added, removed or changed. On a new simulator, VoiceOver can take minutes to load. In 0.8.0 a walk then ends in an error at its first move; after 0.8.0 it waits, for at most 5 minutes. When a walk ends in an error, the action walks once more after a minute, on the screen as the first walk left it, and the summary says so.
+The step fails when an input is wrong or the baseline cannot be read, when `doctor` finds a problem, when the walk fails, when `talkover diff` cannot compare, and, unless `fail-on-change` is `false`, when a stop was added, removed or changed. On a new simulator, VoiceOver can take minutes to load. The walk waits for it, for at most 5 minutes. When a walk ends in an error, the action walks once more after a minute, on the screen as the first walk left it, and the summary says so.
 
 | Input | Default | Meaning |
 |---|---|---|
@@ -80,7 +80,7 @@ The step fails when an input is wrong or the baseline cannot be read, when `doct
 | `pictures` | `false` | `true` keeps a screenshot of each stop, in `pictures/` |
 | `baseline` | | The known-good walk. Without it, the action only walks |
 | `fail-on-change` | `true` | `false` reports what differs and does not fail the step |
-| `words-only` | `false` | New after 0.8.0. `true` compares only what VoiceOver said, and not `moved`, which can differ after a scroll |
+| `words-only` | `false` | `true` compares only what VoiceOver said, and not `moved`, which can differ after a scroll |
 | `folder` | `talkover-walk` | Where `lines.jsonl`, `doctor.jsonl`, `diff.jsonl` and the logs go. A second walk writes `lines-2.jsonl`, `run-2.log` and `pictures-2/` |
 
 Its outputs, for the steps after it, such as `steps.talkover.outputs.result`: `lines`, the path of the walk's lines; `result`, `same`, `different` or `error`, and empty when the walk ran and there is no baseline; and the counts `added`, `removed`, `changed` and `unchanged`.
@@ -136,4 +136,4 @@ The words follow from what is on the screen, so a walk compares well only with a
 - The same screen, scrolled to the same place, in the same language and text size.
 - The same simulator model, so that the same elements fit on the screen. `moved` is `null` after a scroll, so a scroll at another stop changes it; `--words` leaves it out.
 
-`diff` leaves the ring out by default. `--ring` compares it too, with a tolerance of 2 points. `--words`, new after 0.8.0, leaves out `moved` and compares only what VoiceOver said.
+`diff` leaves the ring out by default. `--ring` compares it too, with a tolerance of 2 points. `--words` leaves out `moved` and compares only what VoiceOver said.

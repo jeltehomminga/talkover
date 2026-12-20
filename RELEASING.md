@@ -21,8 +21,8 @@ Every command and click on this page is for the maintainer alone: each one chang
    ```
 
    The first release links to its own page: `0.6.0` was never tagged, and a compare link needs a tag or a commit at both ends, so `[0.6.0]` stays without a link. From the second release on, a version compares with the one before it: `[0.8.0]: https://github.com/jeltehomminga/talkover/compare/v0.7.0...v0.8.0`.
-3. **The versions**: `static let version` in `ios/TalkOverRunner/Run.swift`, which every `start` line prints, and the version of the npm package in `package.json` and `package-lock.json`, which `npm version 0.7.0 --no-git-tag-version` sets. The workflow stops when one of them differs from the tag, and `npm test` checks that `package.json` and `Run.swift` agree.
-4. **Commit and push**: `git commit -s -m "TalkOver 0.7.0"`, push to `main`, and wait until CI passes: the workflow stops without it.
+3. **The versions**: `static let version` in `ios/TalkOverRunner/Run.swift`, which every `start` line prints, and the version of the npm package in `package.json` and `package-lock.json`, which `npm version 0.7.0 --no-git-tag-version` sets. Raise it in `examples/jest/package-lock.json` too, and in the `url` of `packaging/homebrew/talkover.rb`. The workflow stops when one of them differs from the tag, and `npm test` checks that `package.json` and `Run.swift` agree.
+4. **Commit and push**: `git commit -s -m "TalkOver 0.7.0"`, merge it into `main` with a pull request, and wait until CI passes on `main`: the workflow stops without it. The merge also publishes the docs, so tag soon after.
 5. **Tag and push the tag**:
 
    ```sh
@@ -40,7 +40,7 @@ Every command and click on this page is for the maintainer alone: each one chang
    brew audit --strict --online jeltehomminga/tap/talkover
    ```
 
-   Commit and push the tap. Put the same `url` in `packaging/homebrew/talkover.rb` here, with the next commit.
+   Commit and push the tap.
 8. **List the action on the GitHub Marketplace**: on GitHub, open the release, click the pencil (Edit), tick "Publish this Action to the GitHub Marketplace", keep the categories Continuous integration and Testing, and click "Update release". A release that `release.yml` makes is not listed by itself, so each release needs this. Do not use the "Draft a release" button that GitHub shows on the repo's page: it makes a new release. To take a version off the Marketplace, edit its release and untick the box.
 
 The tap is updated by hand for now: two lines a release, and `brew test` runs before users get the new version. A workflow that does it would need a token that can write to the tap repo, kept as a secret; that is worth it once releases come often.
@@ -96,8 +96,8 @@ After each release:
 
 On the day of 0.9.0, shortly before its tag, because a new trusted publisher must publish within 2 days:
 
-1. On https://www.npmjs.com/package/talkover, Settings, Trusted publishing, choose GitHub Actions, and fill in: organization or user `jeltehomminga`, repository `talkover`, workflow file name `release.yml`, environment empty. Allow `npm publish`.
-2. Under Publishing access on the same page, choose "Require two-factor authentication and disallow tokens", and save. No token is needed any more, also not on the maintainer's Mac.
+1. On https://www.npmjs.com/package/talkover, Settings, Trusted Publisher, choose GitHub Actions, and fill in: organization or user `jeltehomminga`, repository `talkover`, workflow file name `release.yml`, environment empty. Tick "Allow npm publish", which is off by default: `release.yml` runs it. npm checks these fields only at the first publish, and the page names the date by which that has to happen. After that date, delete the entry and make it again.
+2. Under Publishing access on the same page, choose "Require two-factor authentication and disallow bypass 2fa tokens", and save. No token is needed any more, also not on the maintainer's Mac.
 3. Release 0.9.0 with the steps of "Each release", without a publish by hand: the job `npm` publishes, with Node 24 and npm 11.5.1 or later, which trusted publishing needs. The `repository.url` of `package.json` has to stay `git+https://github.com/jeltehomminga/talkover.git`, or npm refuses the provenance.
 4. **See the provenance**: npmjs.com shows a provenance badge and the workflow run next to the version, and in a project that installs `talkover@0.9.0`, `npm audit signatures` says that it has a verified attestation.
 
