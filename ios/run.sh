@@ -36,7 +36,7 @@ Examples, with your app open on a booted simulator:
   $0 audit --kinds contrast,hitRegion
 
 To compare two walks, without a simulator: ${here:h}/bin/talkover diff --help
-In a terminal, walk prints the words of each stop. Into a file or a pipe it prints JSON lines, as the other commands always do. Messages go to stderr: https://jeltehomminga.github.io/talkover/json-output/
+In a terminal, walk prints the words of each stop, and doctor a list. Into a file or a pipe they print JSON lines, as the other commands always do. Messages go to stderr: https://jeltehomminga.github.io/talkover/json-output/
 Exit codes:
   0      the command ran to its end, also at a limit or with an incomplete audit; doctor: every check passed
   1      it could not run (a wrong option, a held lock, a failed build), ended with an error or was stopped. stderr says why
@@ -138,7 +138,8 @@ voiceover_on() {
   [[ $(xcrun simctl spawn "$udid" defaults read com.apple.Accessibility VoiceOverTouchEnabled 2> /dev/null) == 1 ]]
 }
 
-# Whether this Mac can run TalkOver: one JSON line per check, then an end line. It changes nothing and holds no lock.
+# Whether this Mac can run TalkOver: one JSON line per check, then an end line; in a terminal a list, for a person.
+# It changes nothing and holds no lock.
 doctor() {
   local -a failed booted named
   local -aU runtimes # a Mac can have two runtimes of the same iOS version
@@ -156,6 +157,10 @@ doctor() {
     if (($2)); then
       ok=false detail=$4 fix=",\"fix\":$(json "$5")" failed+=($1)
       say "$1: $4"$'\n'"  $5"
+    fi
+    if [[ -t 1 ]]; then # what failed is on stderr already
+      [[ $ok == false ]] || print -r -- "ok  $1: $detail"
+      return
     fi
     print -r -- "{\"type\":\"check\",\"schemaVersion\":1,\"name\":\"$1\",\"ok\":$ok,\"detail\":$(json "$detail")$fix}"
   }
@@ -217,7 +222,7 @@ doctor() {
   line= verdict=true
   (($#failed)) && verdict=false
   for name in $failed; do line+="${line:+,}\"$name\""; done
-  print -r -- "{\"type\":\"end\",\"schemaVersion\":1,\"ok\":$verdict,\"checks\":$checks,\"failed\":[$line]}"
+  [[ -t 1 ]] || print -r -- "{\"type\":\"end\",\"schemaVersion\":1,\"ok\":$verdict,\"checks\":$checks,\"failed\":[$line]}"
   (($#failed)) && not_ready "$#failed of $checks checks failed: ${(j:, :)failed}. Each has a fix above."
   say "All $checks checks passed."
   exit 0

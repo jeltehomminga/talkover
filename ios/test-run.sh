@@ -532,6 +532,11 @@ talkover doctor --udid $D > "$work/out" 2> "$work/err"
   [[ $(tail -1 "$work/out") == *'"failed":["xcode","simulator"]}' ]] && said "2 of"
 check "doctor through a symlink to bin/talkover, Xcode 27.0, a simulator not booted: the fixes, nothing changed, exit 2"
 echo 27.2 > "$FAKE/xcode"
+/usr/bin/script -q /dev/null "$runner/run.sh" doctor --udid $D < /dev/null > "$work/out" 2>&1
+[[ $? == 2 ]] && tr -d '\r' < "$work/out" > "$work/words" && grep -qx "ok  xcode: Xcode 27.2" "$work/words" &&
+  grep -q "^simulator: Simulator $D is not booted" "$work/words" && grep -q "^  Boot a simulator" "$work/words" &&
+  grep -q "checks failed: simulator" "$work/words" && ! grep -q '"type"' "$work/words"
+check "doctor in a terminal: a list of what passed, what failed with its fix, and no JSON, exit 2"
 touch "$runner/TalkOverRunner/VoiceOverTests.swift"
 "$runner/run.sh" doctor > "$work/out" 2> "$work/err"
 grep -q -F '"name":"runner","ok":true,"detail":"Not built for these sources' "$work/out" && ! said "find:"

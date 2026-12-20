@@ -49,7 +49,7 @@ body:
     attributes:
       label: Output of talkover doctor
       description: Run `talkover doctor` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) with the simulator of the walk still booted, and paste all its lines. It changes nothing.
-      render: json
+      render: text
     validations:
       required: true
   - type: textarea

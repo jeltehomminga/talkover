@@ -6,6 +6,10 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- In a terminal, `doctor` prints a list of its checks for a person. Into a file or a pipe it prints the same JSON lines as before.
+
 ## [0.9.1] - 2026-12-20
 
 ### Fixed
