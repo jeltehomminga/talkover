@@ -33,6 +33,11 @@ test('walkAll: the arguments, one stop per step line without type and schemaVers
   assert.ok(stops.every((stop) => !Number.isNaN(Date.parse(stop.timestamp))));
 });
 
+test('walkAll without options: the app in front, which run.sh finds', async () => {
+  await walkAll();
+  assert.equal(kept('args'), 'walk');
+});
+
 test('onEnd: why the walk ended', async () => {
   let end: unknown;
   await walkAll({ bundleId: 'x', onEnd: (line) => (end = line) });

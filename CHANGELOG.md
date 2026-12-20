@@ -11,11 +11,12 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 - The option `onEnd` of `walk()` and `walkAll()`, which gets the `end` line of the walk and so says why it ended, and its type `End`.
 - `talkover --version` in every install, also from Homebrew, `install.sh` and a clone. Only npm's command had it.
 - `talkover diff --words`, and the input `words-only` of the GitHub Action: they compare only what VoiceOver said, and not `moved`, which can differ after a scroll.
+- `walk`, `audit` and `tree` without `--bundle-id`, and `walk()` and `walkAll()` without `bundleId`: TalkOver takes the app in front, and names it on stderr and in the `start` line. With none or several in front it exits 2.
 
 ### Changed
 
 - The npm package needs Node 24 or later; it was 20.
-- The examples of `--help`, the docs and the Agent Skill leave out `--udid`: TalkOver finds the one booted simulator by itself.
+- The examples of `--help` and most of the docs leave out `--udid` and `--bundle-id`.
 
 ### Fixed
 

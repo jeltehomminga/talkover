@@ -9,8 +9,8 @@ import { checkEnvironment, TalkOverError } from './environment.js';
 export { TalkOverError };
 
 export interface WalkOptions {
-  /** The app on the screen, such as com.apple.Preferences. */
-  bundleId: string;
+  /** A running app, such as com.apple.Preferences; without it, the app in front. */
+  bundleId?: string;
   /** The simulator; without it, the one booted simulator with iOS 27.2 or later. */
   udid?: string;
   /** The walk stops after this many moves of VoiceOver; 200 by default. */
@@ -82,8 +82,7 @@ const flags = (options: WalkOptions) =>
  * run or ends with an error. An abort, a `break` or a throw in the loop stops the walk as Ctrl+C does, and waits
  * until VoiceOver is off again.
  */
-export async function* walk(options: WalkOptions): AsyncGenerator<Utterance, void, undefined> {
-  if (!options?.bundleId) throw new TypeError('walk() needs a bundleId.');
+export async function* walk(options: WalkOptions = {}): AsyncGenerator<Utterance, void, undefined> {
   options.signal?.throwIfAborted();
   const run = start(['walk', ...flags(options)], {
     env: buildEnv(checkEnvironment()),
@@ -116,7 +115,7 @@ export async function* walk(options: WalkOptions): AsyncGenerator<Utterance, voi
 }
 
 /** Walks the screen and returns every stop. */
-export async function walkAll(options: WalkOptions): Promise<Utterance[]> {
+export async function walkAll(options: WalkOptions = {}): Promise<Utterance[]> {
   const stops: Utterance[] = [];
   for await (const stop of walk(options)) stops.push(stop);
   return stops;

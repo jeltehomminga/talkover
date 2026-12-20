@@ -54,6 +54,8 @@ xcodebuild runs in a session of its own, not as a child of `run.sh`. A caller th
 
 Your app has to be running already, on the screen you want to hear. The runner brings it to the front. It does not start it again, so the app keeps its screen. When the app is not running, the walk ends with an error that says so.
 
+Without `--bundle-id`, `run.sh` looks for the app in front: of the running apps that `simctl` lists, the one with the priority that iOS gives to what is on the screen. Right after a switch, the app behind can keep that priority for up to 3 seconds, so `run.sh` then looks again, for about 5 seconds. With no app in front, or two side by side on an iPad, it stops and asks for `--bundle-id`. stderr names the app it found, and so does the `start` line.
+
 Then the runner turns VoiceOver off, also when it was on, and takes a screenshot of the screen as it is. Only then does it turn VoiceOver on. So every walk starts with a fresh VoiceOver, and the runner has a picture without VoiceOver to compare with.
 
 On a new simulator, VoiceOver can take minutes to load, and until then every move fails. New after 0.8.0: the runner waits for it, for at most 5 minutes.

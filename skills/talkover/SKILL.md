@@ -45,11 +45,12 @@ talkover walk --bundle-id <bundle-id> --max-moves 30 --pictures "$TMPDIR/talkove
 echo "exit $?"
 ```
 
+- `--bundle-id` names the app. Without it, TalkOver walks the app in front, and stderr and the `start` line name it.
 - `--max-moves n` stops after n moves forward; 200 by default. A small number gives a quick first look.
 - `--pictures <folder>` keeps a screenshot after each move, named in the line's `picture` field, and `before.png`.
 - `--pause <seconds>` waits after each stop, so that a person hears VoiceOver to the end. The text is the same without it.
 - A walk of 12 moves takes about a minute. A stop where VoiceOver says nothing takes about 9 seconds. The first run also builds the runner, for some seconds; stderr then says `Building the runner first, in <folder>.` When the shell call times out, the walk stops and ends with `error`.
-- Exit 0: the walk ran to its end, also at a limit. Exit 1: it could not run, broke off or was stopped; stderr says why. Exit 2: the Mac or the simulator is not ready, such as Xcode or iOS older than 27.2, a simulator that is not booted, or no `--udid` with none or several booted; stderr says what to fix. Exit 128 plus a number: a signal ended it before the runner started.
+- Exit 0: the walk ran to its end, also at a limit. Exit 1: it could not run, broke off or was stopped; stderr says why. Exit 2: the Mac or the simulator is not ready, such as Xcode or iOS older than 27.2, a simulator that is not booted, no `--udid` with none or several booted, or no `--bundle-id` with none or several apps in front; stderr says what to fix. Exit 128 plus a number: a signal ended it before the runner started.
 
 ## Read the lines
 

@@ -28,7 +28,7 @@ echo "exit $?"
 
 `tee` keeps the lines in a file, so the agent can read them again without a second walk. `set -o pipefail` makes `$?` the exit code of `talkover`, not of `tee`.
 
-TalkOver finds the booted simulator by itself. When several are booted, it exits 2 and lists them: add `--udid <udid>` for the right one.
+Without `--bundle-id`, TalkOver walks the app in front. An agent does better to name the app, because nobody watches which one that is. TalkOver finds the booted simulator by itself. When several are booted, it exits 2 and lists them: add `--udid <udid>` for the right one.
 
 ## What comes out
 

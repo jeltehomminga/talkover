@@ -9,22 +9,14 @@ This recipe takes you from a SwiftUI app in the iOS Simulator to the words Voice
 
 In Xcode 27.2 or later, pick an iPhone simulator with iOS 27.2 or later as the run destination, and press Run. To do this from the shell, see the workflow in the [CI recipe](/talkover/recipes/ci/#walk-and-compare-with-github-actions).
 
-Then go to the screen you want to hear. TalkOver brings the app to the front and does not restart it, so the app stays on that screen.
-
-## Find the bundle id
-
-It is the bundle identifier of the app's target, `PRODUCT_BUNDLE_IDENTIFIER` in its build settings. To see the bundle id of every app on the simulator:
-
-```sh
-xcrun simctl listapps booted | grep CFBundleIdentifier
-```
+Then go to the screen you want to hear. TalkOver walks the app in front and does not restart it, so the app stays on that screen.
 
 ## Walk the screen
 
 With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
-talkover walk --bundle-id com.example.basket | tee walk.jsonl
+talkover walk | tee walk.jsonl
 ```
 
 TalkOver finds the booted simulator by itself. Is more than one booted? Then [say which one](/talkover/quick-start/#more-than-one-simulator).

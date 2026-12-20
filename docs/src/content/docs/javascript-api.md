@@ -22,7 +22,7 @@ Walks the screen and returns every stop:
 ```js
 import { walkAll } from 'talkover';
 
-const stops = await walkAll({ bundleId: 'com.apple.Preferences', maxSteps: 12 });
+const stops = await walkAll({ maxSteps: 12 });
 console.log(stops.map((stop) => stop.utterance));
 ```
 
@@ -57,7 +57,7 @@ An abort, a `break` out of the loop, or an error thrown inside it stops the walk
 
 | Option | Type | Meaning |
 |---|---|---|
-| `bundleId` | string | Required. The app on the screen, such as `com.apple.Preferences` |
+| `bundleId` | string | The app, such as `com.apple.Preferences`, which has to be running. Without it, the app in front; with none or several in front, the walk throws. In a test, name the app |
 | `udid` | string | The simulator. Without it, the one booted simulator with iOS 27.2 or later; with none or several, the walk throws |
 | `maxSteps` | number | The walk stops after this many moves of VoiceOver. 200 by default |
 | `maxRepeats` | number | `--max-repeats` of the command |

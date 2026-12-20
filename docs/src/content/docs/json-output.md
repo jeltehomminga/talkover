@@ -25,7 +25,7 @@ The lines of a walk are also described as a JSON Schema (draft 2020-12), in `sch
 | `runner` | string | The version of the runner |
 | `xcode` | string | The version of Xcode that `run.sh` found. It accepts 27.2 or later |
 | `ios` | string | The version of iOS in the simulator, as the runner reads it |
-| `bundleId` | string | The app. Not on a turn, which needs no app |
+| `bundleId` | string | The app, also when `run.sh` found it without `--bundle-id`. Not on a turn, which needs no app |
 
 ## A walk
 
@@ -260,7 +260,7 @@ Exit 0 when the walks are the same, 1 when they differ, and 2 when a file cannot
 |---|---|
 | `0` | The command ran and was not stopped, its lines were written, and the `end` line has another reason than `"error"`. That includes a walk that ended at a limit, and an audit that is `"incomplete"`. `doctor`: every check passed. `--help`, `help` and `-h`, which print the usage, three examples and these codes on stdout |
 | `1` | It could not start: a wrong option, a lock that stayed taken for 5 seconds, a folder for `--pictures` or a file for `--out` that cannot be made, or a build that failed. Or the `end` line says `"error"`. Or it was stopped, or a line could not be written, whatever the `end` line says. Or there is no `end` line. Or VoiceOver was still on after `run.sh` tried to turn it off |
-| `2` | Not ready: no macOS, an Xcode older than 27.2, a simulator that is not booted, not found or has an iOS older than 27.2, or, without `--udid`, none or several booted simulators with iOS 27.2 or later. npm's `talkover` also gives 2 when no iOS runtime of 27.2 or later is installed. `doctor`: a check failed |
+| `2` | Not ready: no macOS, an Xcode older than 27.2, a simulator that is not booted, not found or has an iOS older than 27.2, or, without `--udid`, none or several booted simulators with iOS 27.2 or later, or, without `--bundle-id`, none or several apps in front. npm's `talkover` also gives 2 when no iOS runtime of 27.2 or later is installed. `doctor`: a check failed |
 | `128` + n | Signal n came during the checks or the build, before the runner started. `130` for SIGINT |
 
 `diff` has its own: 0 the same, 1 different, 2 a file that cannot be read or holds no walk, lines that cannot be written, or a wrong option. See [A diff](#a-diff).

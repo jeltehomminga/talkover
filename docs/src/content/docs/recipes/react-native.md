@@ -23,34 +23,14 @@ npx react-native run-ios
 
 A Release build has no development warnings on the screen, so VoiceOver reads only your app: add `--configuration Release` for Expo, or `--mode Release` for the React Native CLI.
 
-Then go to the screen you want to hear. TalkOver brings the app to the front and does not restart it, so the app stays on that screen.
-
-## Find the bundle id
-
-With Expo, it is `ios.bundleIdentifier` in `app.json`:
-
-```json
-{
-  "expo": {
-    "ios": {
-      "bundleIdentifier": "com.example.basket"
-    }
-  }
-}
-```
-
-With the React Native CLI, it is the bundle identifier of the app's target in the Xcode project in `ios/`. To see the bundle id of every app on the simulator:
-
-```sh
-xcrun simctl listapps booted | grep CFBundleIdentifier
-```
+Then go to the screen you want to hear. TalkOver walks the app in front and does not restart it, so the app stays on that screen.
 
 ## Walk the screen
 
 In the app's folder, with npm, which fetches TalkOver the first time:
 
 ```sh
-npx talkover walk --bundle-id com.example.basket --out walk.jsonl
+npx talkover walk --out walk.jsonl
 ```
 
 TalkOver finds the booted simulator by itself. Is more than one booted? Then [say which one](/talkover/quick-start/#more-than-one-simulator). Without npm, as in the [quick start](/talkover/quick-start/), `talkover walk` from an install and `bin/talkover walk` from a clone take the same options.
@@ -122,5 +102,7 @@ test('the basket names what goes', async () => {
   expect(stops.map((stop) => stop.utterance)).toContain('Remove milk Button');
 }, 120_000);
 ```
+
+`bundleId` makes sure that the test walks your app and no other. With Expo, it is `ios.bundleIdentifier` in `app.json`; with the React Native CLI, the bundle identifier of the target in the Xcode project in `ios/`.
 
 Start the app on the right screen before the test, as above. A walk takes up to a minute, and VoiceOver speaks aloud. TalkOver's repo has a plain Jest example in `examples/jest/`, which walks Settings. With more than one test file, or to stop a walk that takes too long, read [the part on Jest](/talkover/javascript-api/#in-jest) first.

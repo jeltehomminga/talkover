@@ -17,7 +17,7 @@ Open Apple's Settings app in the simulator, and walk it:
 
 ```sh
 xcrun simctl launch booted com.apple.Preferences
-npx talkover walk --bundle-id com.apple.Preferences --max-steps 12
+npx talkover walk --max-steps 12
 ```
 
 You hear VoiceOver on your Mac, and see its ring move in the simulator. The walk makes 12 moves from the first element, in about a minute. VoiceOver is off again at the end. The first time, npx fetches TalkOver, and TalkOver builds its runner, in 5 to 10 seconds.
@@ -27,19 +27,13 @@ You hear VoiceOver on your Mac, and see its ring move in the simulator. The walk
 
 ## Walk your own app
 
-Open your app in the simulator, on the screen you want to hear. Then walk it by its bundle id:
+Open your app in the simulator, on the screen you want to hear, and walk it:
 
 ```sh
-npx talkover walk --bundle-id com.example.app
+npx talkover walk
 ```
 
-TalkOver brings the app to the front and does not restart it, so it stays on that screen. Without `--max-steps`, the walk goes on until VoiceOver stays at the last element, or meets one of the other ends in [how a walk ends](/talkover/how-it-works/#how-a-walk-ends).
-
-To see the bundle id of every app on the simulator:
-
-```sh
-xcrun simctl listapps booted | grep CFBundleIdentifier
-```
+TalkOver walks the app in front and does not restart it, so it stays on that screen. Without `--max-steps`, the walk goes on until VoiceOver stays at the last element, or meets one of the other ends in [how a walk ends](/talkover/how-it-works/#how-a-walk-ends).
 
 The recipes for [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) go from your code to what VoiceOver says.
 
@@ -48,9 +42,11 @@ The recipes for [React Native](/talkover/recipes/react-native/), [SwiftUI](/talk
 TalkOver prints JSON lines. To read only the words, in order:
 
 ```sh
-npx talkover walk --bundle-id com.apple.Preferences --max-steps 12 \
+npx talkover walk --max-steps 12 \
   | jq -r 'select(.type == "step") | "\(.index). \(.utterance // "(no speech)")"'
 ```
+
+For Settings, it prints:
 
 ```text
 1. Settings Heading
@@ -81,7 +77,7 @@ In a second or two it checks macOS, Xcode, the simulator and the tools that Talk
 TalkOver uses the one booted simulator with iOS 27.2 or later, so you do not have to name it. When several are booted, it stops and lists them. Then say which one, with the long code from that list:
 
 ```sh
-npx talkover walk --udid <udid> --bundle-id com.example.app
+npx talkover walk --udid <udid>
 ```
 
 ## What you get
@@ -146,9 +142,9 @@ TalkOver was tried on Xcode 27.2 and 27.3, with iOS 27.2; iOS 27.3 not yet. What
 ## Commands
 
 ```sh
-talkover walk   --bundle-id <id> [--max-steps n] [--max-repeats n] [--max-silent n] [--pause seconds] [--pictures folder] [--out file]
-talkover audit  --bundle-id <id> [--kinds contrast,hitRegion] [--out file]
-talkover tree   --bundle-id <id> [--out file]
+talkover walk   [--max-steps n] [--max-repeats n] [--max-silent n] [--pause seconds] [--pictures folder] [--out file]
+talkover audit  [--kinds contrast,hitRegion] [--out file]
+talkover tree   [--out file]
 talkover turn   --orientation portrait|landscape
 talkover doctor
 talkover diff   [--ring] [--words] <before.jsonl> <after.jsonl>
@@ -163,7 +159,7 @@ talkover --version
 - **`diff`** compares the stops of two walks, and needs no simulator.
 - **`--version`** prints the version of TalkOver. New after 0.8.0; npm's `talkover` 0.8.0 has it already.
 
-The first five also take `--udid`, for [more than one simulator](#more-than-one-simulator). `--out file` writes the lines into that file instead of stdout. `--max-moves` is another name for `--max-steps`.
+The first five also take `--udid`, for [more than one simulator](#more-than-one-simulator). `walk`, `audit` and `tree` take the app in front; with `--bundle-id com.example.app`, TalkOver first brings that running app to the front, which is safer in a script. `--out file` writes the lines into that file instead of stdout. `--max-moves` is another name for `--max-steps`.
 
 `talkover --help` prints the commands, examples and the exit codes, and `talkover diff --help` those of `diff`. npm's `talkover` adds `cache clear`, which removes the runner it built, and `--verbose`, which also shows xcodebuild's output.
 

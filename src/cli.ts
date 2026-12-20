@@ -9,27 +9,27 @@ import { checkEnvironment, docs, oldest, TalkOverError, version, xcode } from '.
 
 const help = () => `TalkOver drives real VoiceOver in a booted iOS Simulator and prints what it says, as JSON lines.
 
-Usage: talkover walk [--udid <udid>] --bundle-id <id> [--max-steps n] [--max-repeats n] [--max-silent n]
+Usage: talkover walk [--udid <udid>] [--bundle-id <id>] [--max-steps n] [--max-repeats n] [--max-silent n]
                      [--pause seconds] [--pictures folder] [--out file]
-       talkover audit [--udid <udid>] --bundle-id <id> [--kinds contrast,hitRegion] [--out file]
-       talkover tree [--udid <udid>] --bundle-id <id> [--out file]
+       talkover audit [--udid <udid>] [--bundle-id <id>] [--kinds contrast,hitRegion] [--out file]
+       talkover tree [--udid <udid>] [--bundle-id <id>] [--out file]
        talkover turn [--udid <udid>] --orientation portrait|landscape
        talkover doctor [--udid <udid>]
        talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>
        talkover cache clear
        talkover --version
-Without --udid, a command uses the one booted simulator with iOS ${oldest()} or later.
+Without --udid, a command uses the one booted simulator with iOS ${oldest()} or later; without --bundle-id, the app in front.
 --verbose, with any command: also xcodebuild's output on stderr, and the stack of an unexpected error.
 The first walk builds the runner, in 5 to 10 seconds, in ~/Library/Caches/talkover; cache clear removes it.
 
-Example, with Settings open on a booted iPhone simulator:
-  npx talkover walk --bundle-id com.apple.Preferences --max-steps 12
+Example, with your app open on a booted iPhone simulator:
+  npx talkover walk --max-steps 12
 
 Exit codes:
   0      the command ran to its end, also at a limit; doctor: every check passed
   1      it could not run (a wrong option, a held lock, a failed build), ended with an error or was stopped
   2      not ready: no macOS, Xcode or iOS older than ${oldest()}, the simulator not booted or not found, none or
-         several booted without --udid; doctor: a check failed
+         several booted without --udid, not one app in front without --bundle-id; doctor: a check failed
   128+n  signal n came before the runner started; 130 for Ctrl-C
 talkover diff has its own: 0 the same, 1 different, 2 a file it cannot read or a wrong option.
 

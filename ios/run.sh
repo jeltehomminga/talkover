@@ -18,22 +18,22 @@ here=${0:A:h} # the folder of this script; inside a function $0 is the function'
 oldest=27.2 # of Xcode and iOS that run.sh accepts; later ones too, also a later major version
 why="On 27.0 VoiceOver breaks after it was turned off and on, which every walk does; 27.1 was never tried."
 kinds=(contrast elementDetection hitRegion sufficientElementDescription dynamicType textClipped trait)
-usage="Usage: $0 walk [--udid <udid>] --bundle-id <id> [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--out file]
-       $0 audit [--udid <udid>] --bundle-id <id> [--kinds contrast,hitRegion] [--out file]
-       $0 tree [--udid <udid>] --bundle-id <id> [--out file]
+usage="Usage: $0 walk [--udid <udid>] [--bundle-id <id>] [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--out file]
+       $0 audit [--udid <udid>] [--bundle-id <id>] [--kinds contrast,hitRegion] [--out file]
+       $0 tree [--udid <udid>] [--bundle-id <id>] [--out file]
        $0 turn [--udid <udid>] --orientation portrait|landscape
        $0 doctor [--udid <udid>]
        $0 --version
-Without --udid, a command uses the one booted simulator with iOS $oldest or later.
+Without --udid, a command uses the one booted simulator with iOS $oldest or later; without --bundle-id, the app in front.
 The kinds, all by default: ${(j:, :)kinds}.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
 --out writes the JSON lines into that file, made or overwritten, instead of stdout."
 help="$usage
 
-Examples, with Settings open on a booted simulator:
+Examples, with your app open on a booted simulator:
   $0 doctor
-  $0 walk --bundle-id com.apple.Preferences --max-steps 12 --pictures \"\$TMPDIR/settings-walk\"
-  $0 audit --bundle-id com.apple.Preferences --kinds contrast,hitRegion
+  $0 walk --max-steps 12 --pictures \"\$TMPDIR/walk\"
+  $0 audit --kinds contrast,hitRegion
 
 To compare two walks, without a simulator: ${here:h}/bin/talkover diff --help
 The commands print only JSON lines on stdout, and messages on stderr: https://jeltehomminga.github.io/talkover/json-output/
@@ -41,7 +41,7 @@ Exit codes:
   0      the command ran to its end, also at a limit or with an incomplete audit; doctor: every check passed
   1      it could not run (a wrong option, a held lock, a failed build), ended with an error or was stopped. stderr says why
   2      not ready: Xcode older than $oldest, the simulator not booted, not found or older than iOS $oldest, none or
-         several booted without --udid; doctor: a check failed. stderr says why
+         several booted without --udid, not one app in front without --bundle-id; doctor: a check failed. stderr says why
   128+n  signal n came during the checks or the build, before the runner started; 130 for Ctrl-C"
 usage+=$'\n'"$0 --help gives examples and the exit codes."
 
@@ -100,6 +100,19 @@ find_booted() {
   for line in "${(@f)$(xcrun simctl list devices booted 2> /dev/null)}"; do
     [[ $line == '-- '* ]] && header=${${line#-- iOS }% --}
     recent $header && [[ $line =~ '\(([0-9A-F-]{36})\) \(Booted\)' ]] && booted+=($match[1]) named+=("$match[1] (iOS $header)")
+  done
+}
+
+# The apps in front, in $front. iOS gives them a priority of 47, and the apps behind 4 or 31. Services such as
+# WidgetRenderer can have 47 too, but simctl does not list those as apps.
+find_front() {
+  local pid state label id
+  local -a apps=(${(f)"$(xcrun simctl listapps "$udid" 2> /dev/null | plutil -convert json -o - - 2> /dev/null | jq -r 'keys[]' 2> /dev/null)"})
+  front=()
+  xcrun simctl spawn "$udid" launchctl list 2> /dev/null | while read -r pid state label; do
+    [[ $pid == <-> && $label == UIKitApplication:* ]] || continue
+    id=${${label#UIKitApplication:}%%\[*}
+    (($apps[(Ie)$id] && ${$(ps -o pri= -p $pid):-0} > 31)) && front+=($id)
   done
 }
 
@@ -215,19 +228,19 @@ case $command in
   walk)
     method=testWalk
     allowed=(--udid --bundle-id --max-repeats --max-silent --max-moves --max-steps --pause --pictures --out)
-    required=(--bundle-id)
+    required=()
     stopping="Turning VoiceOver off can take up to 20 seconds."
     ;;
   audit)
     method=testAudit
     allowed=(--udid --bundle-id --kinds --out)
-    required=(--bundle-id)
+    required=()
     stopping="The audit ends when the kind that is running is done."
     ;;
   tree)
     method=testTree
     allowed=(--udid --bundle-id --out)
-    required=(--bundle-id)
+    required=()
     stopping="The tree dump ends when its snapshot is done."
     ;;
   turn)
@@ -299,6 +312,17 @@ cd "$here" || exit 1
 
 check_xcode || not_ready "$problem"$'\n'"$why"
 check_simulator || not_ready "$problem"$'\n'"$why"
+if (($allowed[(Ie)--bundle-id])) && [[ -z $option[--bundle-id] ]]; then
+  for try in {1..10}; do # after a switch, the app behind keeps its priority for up to 3 seconds
+    find_front
+    (($#front > 1)) || break
+    sleep 0.5
+  done
+  (($#front)) || not_ready "No app is in front on the simulator. Open your app on the right screen, or give --bundle-id."
+  (($#front == 1)) || not_ready "Give --bundle-id: $#front apps are in front: ${(j:, :)front}."
+  option[--bundle-id]=$front[1]
+  say "No --bundle-id: using $front[1], the app in front."
+fi
 
 [[ -z $pictures ]] || mkdir -p -- "$pictures" || fail "The folder for the pictures cannot be made: $pictures"
 [[ -z $out ]] || exec 1> "$out" || fail "The file for the lines cannot be made: $out"

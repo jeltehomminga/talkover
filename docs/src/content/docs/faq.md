@@ -13,7 +13,7 @@ No. It drives VoiceOver, Apple's screen reader, through Apple's test tools for i
 
 ## Do I need the source code of my app?
 
-No. You need the app installed and running in a booted simulator, on the screen you want to hear, and its bundle ID. TalkOver brings the app to the front and leaves it on that screen. It does not build your app or start it again.
+No. You need the app installed and running in a booted simulator, on the screen you want to hear. TalkOver walks the app in front and leaves it on that screen. It does not build your app or start it again.
 
 ## Which frameworks does it work with?
 
