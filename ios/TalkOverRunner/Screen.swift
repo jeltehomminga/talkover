@@ -8,7 +8,7 @@ final class Screen {
   private let statusBar: Double
   private let isDark = XCUIDevice.shared.appearance == .dark
   private let pictures: URL?
-  private var last: Sight
+  private var last, before: Sight
   private var lastShot: XCUIScreenshot?
   private var kept = 0
 
@@ -21,16 +21,18 @@ final class Screen {
     self.pictures = pictures.map { URL(fileURLWithPath: $0, isDirectory: true) }
     let (shot, picture) = try Self.shoot(isDark: isDark)
     last = Sight(beforeVoiceOver: picture)
+    before = last
     try keep(shot, as: "before.png")
   }
 
-  func look(sameWords: Bool) throws -> (moved: Bool?, ring: Ring?) {
+  /// `again`: the last picture came too early, and this one takes its place.
+  func look(sameWords: Bool, again: Bool = false) throws -> (moved: Bool?, ring: Ring?) {
     let (shot, picture) = try Self.shoot(isDark: isDark)
     // Only one screenshot at a time stays in memory.
     if pictures != nil { lastShot = shot }
-    let now = Sight(picture, after: last, sameWords: sameWords)
-    defer { last = now }
-    return (now.moved(since: last, statusBar: statusBar), now.ring)
+    if !again { before = last }
+    last = Sight(picture, after: before, sameWords: sameWords)
+    return (last.moved(since: before, statusBar: statusBar), last.ring)
   }
 
   /// Writes the screenshot of the last look as 001.png, 002.png and so on, and gives its name. Nil without a folder.

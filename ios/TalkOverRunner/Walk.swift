@@ -56,15 +56,20 @@ struct Walk {
     try write(first, on: screen, index: index)
     try pauseAfterLine()
     var standstill = Standstill(heard: first.text)
+    var place = first.ring
     for _ in 0..<maxMoves {
       var move = try next(run.voiceOver.moveForward, after: standstill, on: screen)
-      // On a busy machine VoiceOver's ring can come seconds after its words.
+      // On a busy machine VoiceOver's ring can come seconds after its words. If something else changed too, a list can
+      // also have scrolled by exactly one row: then only after a slow move. One mostly takes 0.5 to 1 second.
       let limit = Date(timeIntervalSinceNow: 5)
-      while move.moved == false, move.text != standstill.heard, Date() < limit {
+      while move.ring != nil, move.ring == place, move.text != standstill.heard,
+        move.moved == false || move.seconds > 1.5, Date() < limit
+      {
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
         try run.check()
-        (move.moved, move.ring) = try screen.look(sameWords: false)
+        (move.moved, move.ring) = try screen.look(sameWords: false, again: true)
       }
+      place = move.ring
       standstill.add(move.text, moved: move.moved)
       if move.moved == false {
         try write(move, on: screen)
