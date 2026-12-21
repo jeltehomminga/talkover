@@ -3,19 +3,20 @@
 // Checks every line of the recorded walks, and of the JSON lines files given as arguments, against
 // schema/walk.schema.json, and the expected lines of talkover diff in tests/diff/ against schema/diff.schema.json,
 // with no keys a schema does not list. Exit 1 when a line does not fit, or a control fails.
-import { readdir, readFile } from 'node:fs/promises';
+import { glob, readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const ajv = new Ajv2020({ allErrors: true });
 const diffs = (await readdir(`${root}tests/diff`)).filter((file) => file.endsWith('.jsonl')).map((file) => `tests/diff/${file}`);
+const walks = await Array.fromAsync(glob('examples/*/lines.jsonl', { cwd: root }));
 const checks = [
   {
     name: 'walk',
     types: ['start', 'step', 'stay', 'end'],
     control: 'step',
-    files: ['examples/settings/lines.jsonl', 'docs/src/data/settings-walk.jsonl']
+    files: [...walks, 'docs/src/data/settings-walk.jsonl']
       .map((file) => root + file)
       .concat(process.argv.slice(2)),
   },

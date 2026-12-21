@@ -1,0 +1,13 @@
+{"type":"start","schemaVersion":1,"runner":"0.10.0","xcode":"27.3","ios":"27.2","bundleId":"com.example.basket"}
+{"type":"step","schemaVersion":1,"index":1,"utterance":"Basket Heading","possiblyTruncated":false,"moved":false,"ring":{"x":16,"y":72,"width":370,"height":33.67},"seconds":2.29,"picture":"001.png"}
+{"type":"step","schemaVersion":1,"index":2,"utterance":"Remove milk Button","possiblyTruncated":false,"moved":true,"ring":{"x":300.67,"y":121.67,"width":85.33,"height":48},"seconds":0.51,"picture":"002.png"}
+{"type":"step","schemaVersion":1,"index":3,"utterance":"Milk","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":135.33,"width":31,"height":20.33},"seconds":0.51,"picture":"003.png"}
+{"type":"step","schemaVersion":1,"index":4,"utterance":"Remove bread Button","possiblyTruncated":false,"moved":true,"ring":{"x":300.67,"y":185.67,"width":85.33,"height":48},"seconds":0.51,"picture":"004.png"}
+{"type":"step","schemaVersion":1,"index":5,"utterance":"Bread","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":199.33,"width":45,"height":20.33},"seconds":0.51,"picture":"005.png"}
+{"type":"step","schemaVersion":1,"index":6,"utterance":"Voucher code Voucher code Text field Double tap to edit.","possiblyTruncated":false,"moved":true,"ring":{"x":17,"y":250.67,"width":368,"height":46},"seconds":0.5,"picture":"006.png"}
+{"type":"step","schemaVersion":1,"index":7,"utterance":"Gift wrap","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":317.33,"width":69.67,"height":20.33},"seconds":0.52,"picture":"007.png"}
+{"type":"step","schemaVersion":1,"index":8,"utterance":"Gift wrap Switch button off Double tap to toggle setting.","possiblyTruncated":false,"moved":true,"ring":{"x":323,"y":313.67,"width":63,"height":28},"seconds":0.51,"picture":"008.png"}
+{"type":"step","schemaVersion":1,"index":9,"utterance":"Pay 4.20 euros Button","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":357.67,"width":370,"height":48},"seconds":0.51,"picture":"009.png"}
+{"type":"stay","schemaVersion":1,"utterance":"Pay 4.20 euros Button","possiblyTruncated":false,"moved":false,"ring":{"x":16,"y":357.67,"width":370,"height":48},"seconds":2.28,"picture":"010.png"}
+{"type":"stay","schemaVersion":1,"utterance":"Pay 4.20 euros Button","possiblyTruncated":false,"moved":false,"ring":{"x":16,"y":357.67,"width":370,"height":48},"seconds":2.29,"picture":"011.png"}
+{"type":"end","schemaVersion":1,"reason":"stayed","steps":9}

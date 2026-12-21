@@ -1,0 +1,10 @@
+{"type":"start","schemaVersion":1,"runner":"0.10.0","xcode":"27.3","ios":"27.2","bundleId":"com.example.basket"}
+{"type":"step","schemaVersion":1,"index":1,"utterance":"Basket Heading","possiblyTruncated":false,"moved":false,"ring":{"x":16,"y":72,"width":370,"height":33.67},"seconds":2.3,"picture":"001.png"}
+{"type":"step","schemaVersion":1,"index":2,"utterance":null,"error":"noSpeech","moved":true,"ring":{"x":16,"y":121.67,"width":96,"height":96},"seconds":9.17,"picture":"002.png"}
+{"type":"step","schemaVersion":1,"index":3,"utterance":" Button","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":233.67,"width":370,"height":53},"seconds":0.51,"picture":"003.png"}
+{"type":"step","schemaVersion":1,"index":4,"utterance":"Add to basket","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":302.67,"width":370,"height":48},"seconds":0.51,"picture":"004.png"}
+{"type":"step","schemaVersion":1,"index":5,"utterance":"btn_pay Button","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":366.67,"width":370,"height":48},"seconds":0.51,"picture":"005.png"}
+{"type":"step","schemaVersion":1,"index":6,"utterance":"Delivery, tomorrow between eight and twelve Button Opens the other times","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":430.67,"width":370,"height":48},"seconds":0.51,"picture":"006.png"}
+{"type":"stay","schemaVersion":1,"utterance":"Delivery, tomorrow between eight and twelve Button Opens the other times","possiblyTruncated":false,"moved":false,"ring":{"x":16,"y":430.67,"width":370,"height":48},"seconds":2.29,"picture":"007.png"}
+{"type":"stay","schemaVersion":1,"utterance":"Delivery, tomorrow between eight and twelve Button Opens the other times","possiblyTruncated":false,"moved":false,"ring":{"x":16,"y":430.67,"width":370,"height":48},"seconds":2.28,"picture":"008.png"}
+{"type":"end","schemaVersion":1,"reason":"stayed","steps":6}

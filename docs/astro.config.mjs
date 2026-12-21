@@ -39,6 +39,7 @@ export default defineConfig({
       description: 'Drives VoiceOver in the iOS Simulator and prints what it says, as JSON lines.',
       sidebar: [
         { slug: 'quick-start' },
+        { slug: 'transcripts' },
         { slug: 'how-it-works' },
         { slug: 'json-output' },
         { slug: 'javascript-api' },

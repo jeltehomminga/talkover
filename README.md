@@ -86,6 +86,10 @@ In a terminal, the words of every stop. Into a file or a pipe, one JSON line per
 
 Every line and field: [JSON output](https://jeltehomminga.github.io/talkover/json-output/), and the [JSON Schema](schema/walk.schema.json).
 
+## Read real transcripts
+
+Four real walks to read before you run one: Apple's Settings, a React Native screen, the same screen with mistakes in it, and a walk that ended early. [Transcripts](https://jeltehomminga.github.io/talkover/transcripts/)
+
 ## Use it from JavaScript
 
 `npm install --save-dev talkover` gives a test `walk()` and `walkAll()`:

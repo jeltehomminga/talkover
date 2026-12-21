@@ -1,0 +1,6 @@
+{"type":"start","schemaVersion":1,"runner":"0.10.0","xcode":"27.3","ios":"27.2","bundleId":"com.example.basket"}
+{"type":"step","schemaVersion":1,"index":1,"utterance":"Orders Heading","possiblyTruncated":false,"moved":false,"ring":{"x":16,"y":72,"width":370,"height":33.67},"seconds":2.28,"picture":"001.png"}
+{"type":"step","schemaVersion":1,"index":2,"utterance":"View order Button","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":121.67,"width":370,"height":400},"seconds":0.51,"picture":"002.png"}
+{"type":"step","schemaVersion":1,"index":3,"utterance":"View order Button","possiblyTruncated":false,"repeat":1,"moved":null,"ring":{"x":16,"y":354,"width":370,"height":400},"seconds":0.51,"picture":"003.png"}
+{"type":"step","schemaVersion":1,"index":4,"utterance":"View order Button","possiblyTruncated":false,"repeat":2,"moved":null,"ring":{"x":16,"y":354,"width":370,"height":400},"seconds":0.51,"picture":"004.png"}
+{"type":"end","schemaVersion":1,"reason":"repeat","steps":2}
