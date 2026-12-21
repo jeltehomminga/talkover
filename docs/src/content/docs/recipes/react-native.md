@@ -7,7 +7,9 @@ This recipe takes you from a React Native app in the iOS Simulator to the words 
 
 ## Start the app
 
-You need Xcode 27.2 or later and a simulator with iOS 27.2 or later.
+You need Xcode 27.2 or 27.3 and a simulator with iOS 27.2. Newer versions were not tried.
+
+With Expo, TalkOver was tried on an app of SDK 58. An app of SDK 57 that is built with Xcode 27 opens on iOS 27 only with [`ios.enableSceneSupport`](https://docs.expo.dev/versions/v57.0.0/sdk/build-properties/) of `expo-build-properties`, says Expo; that was not tried here.
 
 Build the app and start it. Both commands take the booted simulator. With Expo:
 

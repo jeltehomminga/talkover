@@ -7,7 +7,7 @@ This recipe takes you from a UIKit app in the iOS Simulator to the words VoiceOv
 
 ## Start the app
 
-In Xcode 27.2 or later, pick an iPhone simulator with iOS 27.2 or later as the run destination, and press Run. To do this from the shell, see the workflow in the [CI recipe](/talkover/recipes/ci/#walk-and-compare-with-github-actions).
+In Xcode 27.2 or 27.3, pick an iPhone simulator with iOS 27.2 as the run destination, and press Run. Newer versions were not tried. To do this from the shell, see the workflow in the [CI recipe](/talkover/recipes/ci/#walk-and-compare-with-github-actions).
 
 Then go to the screen you want to hear. TalkOver walks the app in front and does not restart it, so the app stays on that screen.
 

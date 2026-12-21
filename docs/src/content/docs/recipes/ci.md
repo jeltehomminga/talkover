@@ -7,7 +7,7 @@ description: Keep the lines of a known-good walk in the app's repo, walk again i
 
 ## Keep a known-good walk
 
-Walk the screen once, on a booted simulator with iOS 27.2 or later, with the app open on the screen, as in the [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) or [UIKit](/talkover/recipes/uikit/) recipe. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
+Walk the screen once, on a booted simulator with iOS 27.2, with the app open on the screen, as in the [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) or [UIKit](/talkover/recipes/uikit/) recipe. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
 talkover walk --bundle-id com.example.basket --max-moves 30 > walk.jsonl
@@ -73,7 +73,7 @@ The step fails when an input is wrong or the baseline cannot be read, when `doct
 
 | Input | Default | Meaning |
 |---|---|---|
-| `udid` | | The booted simulator with iOS 27.2 or later, with the app open |
+| `udid` | | The booted simulator with iOS 27.2, with the app open |
 | `bundle-id` | | The app |
 | `max-moves` | `200` | The walk stops after this many moves forward. Keep it the same as for the known-good walk |
 | `pause` | `0` | Seconds to wait at each stop |
@@ -91,7 +91,7 @@ TalkOver's own [nightly walk](https://github.com/jeltehomminga/talkover/blob/mai
 
 ## Walk and compare in another CI
 
-The job runs on a Mac with Xcode 27.2 or later, a booted simulator with iOS 27.2 or later, the app installed and open on the same screen, and a clone of TalkOver:
+The job runs on a Mac with Xcode 27.2 or 27.3, a booted simulator with iOS 27.2, the app installed and open on the same screen, and a clone of TalkOver:
 
 ```sh
 bin/talkover walk --bundle-id com.example.basket --max-moves 30 > walk.jsonl

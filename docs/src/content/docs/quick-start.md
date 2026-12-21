@@ -5,9 +5,11 @@ description: Walk Apple's Settings app with VoiceOver, then your own app, and re
 
 You need a Mac with:
 
-- Xcode 27.2 or later
-- a booted iPhone simulator with iOS 27.2 or later
+- Xcode 27.2 or 27.3, which need macOS Tahoe 26.6 or later
+- a booted iPhone simulator with iOS 27.2
 - Node 24 or later, for `npx`. No Node? There are [other ways to install](#other-ways-to-install).
+
+TalkOver accepts newer versions of Xcode and iOS too, but they were not tried.
 
 No simulator booted yet? `open -a DeviceHub` opens Device Hub, the app in Xcode 27 where you start one.
 

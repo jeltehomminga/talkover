@@ -26,10 +26,12 @@ by [Jelte Homminga](https://stellar-web.dev)
 
 It is for iOS developers and testers who want to know what VoiceOver says in their app, and in which order, without walking it by hand, and for the scripts, CI jobs and AI agents that check it for them. It reports and does not judge.
 
+Issues and pull requests are welcome. Answers come from 4 January 2027 on.
+
 ## Before you try it
 
 - **Simulator only.** No walks on a device.
-- **macOS only, with Xcode 27.2 or later and iOS 27.2 or later.**
+- **macOS only, with Xcode 27.2 or 27.3 and a simulator with iOS 27.2.** TalkOver was tested with those, on macOS 27.0 and 27.2. For Xcode 27, Apple asks for [macOS Tahoe 26.6 or later](https://developer.apple.com/support/xcode/). TalkOver refuses older versions of Xcode and iOS. Newer ones it accepts, but they were not tried.
 - **Node 24 or later** for `npx talkover` and the JavaScript API. Homebrew, `install.sh` and a clone need no Node.
 - **It plays aloud.** VoiceOver speaks through the Mac's sound during every walk. Muted, the walk gives the same text.
 
@@ -153,9 +155,10 @@ Other agents that read Agent Skills can use the folder `skills/talkover/`. The [
 
 Each of these goes its own way with screen readers in tests. Thanks to the people who make them. How they compare: [Related tools](https://jeltehomminga.github.io/talkover/related-tools/).
 
-- [VOFocus](https://github.com/marybm-dev/vofocus) also drives real VoiceOver through Apple's `XCUIVoiceOverService`, on a Simulator or a device, from a CLI or an MCP server.
-- [aloud](https://github.com/IRS-Public/aloud) collects accessibility evidence for Android, iOS and, as an experiment, the web, with real TalkBack on Android.
+- [VOFocus](https://github.com/marybm-dev/vofocus) also drives real VoiceOver through Apple's `XCUIVoiceOverService`, on a Simulator or a device, from a CLI or an MCP server, with a scenario or without one.
+- [aloud](https://github.com/IRS-Public/aloud) collects accessibility evidence for Android, iOS and, as an experiment, the web, with real TalkBack on Android and, as an option, real VoiceOver on iOS.
 - [Guidepup](https://www.guidepup.dev/) drives NVDA, Orca and VoiceOver with one API, from Jest, Playwright or a plain script.
+- [mobilecli](https://github.com/mobile-next/mobilecli) runs iOS and Android devices, simulators and emulators from the command line, and can move VoiceOver one element on and print what it says.
 
 ## Made by
 

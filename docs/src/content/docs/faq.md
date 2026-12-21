@@ -29,7 +29,7 @@ VoiceOver speaks aloud during a walk. You can mute the Mac: a walk of Settings w
 
 ## Can it run in CI?
 
-Yes. TalkOver's own walk job runs on GitHub's hosted macOS runners, and the [CI recipe](/talkover/recipes/ci/) has a whole workflow with the GitHub Action, which walks and compares with a known-good walk. On another CI, it needs a Mac with Xcode 27.2 or later and a simulator runtime of iOS 27.2 or later, a booted simulator, and your app running on the right screen. Let your script wait for `run.sh`: a run stops when the process that started it ends. The exit code and the `end` line tell the script how it went.
+Yes. TalkOver's own walk job runs on GitHub's hosted macOS runners, and the [CI recipe](/talkover/recipes/ci/) has a whole workflow with the GitHub Action, which walks and compares with a known-good walk. On another CI, it needs a Mac with Xcode 27.2 or 27.3 and the simulator runtime of iOS 27.2 (newer versions were not tried), a booted simulator, and your app running on the right screen. Let your script wait for `run.sh`: a run stops when the process that started it ends. The exit code and the `end` line tell the script how it went.
 
 ## Why does a text end in the middle of a word?
 

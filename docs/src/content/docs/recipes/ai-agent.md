@@ -18,7 +18,7 @@ The plugin also puts the `talkover` command on the agent's PATH. Other agents th
 
 ## Run the walk
 
-The app runs on a booted simulator with iOS 27.2 or later, on the screen to read. The [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) recipes show how to get there. TalkOver brings the app to the front and does not restart it. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
+The app runs on a booted simulator with iOS 27.2, on the screen to read. The [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) recipes show how to get there. TalkOver brings the app to the front and does not restart it. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
 set -o pipefail
@@ -98,7 +98,7 @@ Paste this into your agent's instructions file. With npm, write `npx talkover` i
 ```md
 ## VoiceOver walks with TalkOver
 
-- Before a walk, the app must be open on the screen to read, on a booted simulator with iOS 27.2 or later.
+- Before a walk, the app must be open on the screen to read, on a booted simulator with iOS 27.2.
 - Run in one shell call: `set -o pipefail; talkover walk --bundle-id <id> | tee walk.jsonl; echo "exit $?"`
 - One walk at a time per simulator. Run no UI tests on it during a walk. VoiceOver is off afterwards.
 - Exit 1: the walk could not run or broke off. Tell me what stderr says.

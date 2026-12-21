@@ -1,21 +1,23 @@
 ---
 title: Related tools
-description: How TalkOver compares with VOFocus, aloud and Guidepup, other tools that drive screen readers in tests, and what TalkOver does not do.
+description: How TalkOver compares with VOFocus, aloud, Guidepup and mobilecli, other tools that drive screen readers in tests, and what TalkOver does not do.
 ---
 
-Each of these tools goes its own way with screen readers in tests, and each does things that TalkOver does not. Thanks to the people who make them. What this page says about them comes from their own READMEs, read on 16 December 2026. Their READMEs say more, and may have changed since.
+Each of these tools goes its own way with screen readers in tests, and each does things that TalkOver does not. Thanks to the people who make them. What this page says about them comes from their own READMEs, read on 21 December 2026. Their READMEs say more, and may have changed since.
 
 ## At a glance
 
 | | TalkOver | [VOFocus](https://github.com/marybm-dev/vofocus) | [aloud](https://github.com/IRS-Public/aloud) | [Guidepup](https://www.guidepup.dev/) |
 |---|---|---|---|---|
-| What it does | Writes down what real VoiceOver says at each stop | Checks what real VoiceOver does: focus order, focus that the app moves, announcements, the rotor | Collects accessibility evidence: screen reader transcripts, checks, screenshots, reports and a draft OpenACR | Drives screen readers on the desktop from tests and scripts, with one API |
+| What it does | Writes down what real VoiceOver says at each stop | Checks what real VoiceOver does: focus order, focus that the app moves, announcements, adjustable controls, the rotor. Its `vo_walk` gives what VoiceOver says at each stop of a screen, without a scenario | Collects accessibility evidence: screen reader transcripts, checks, screenshots, reports and a draft OpenACR | Drives screen readers on the desktop from tests and scripts, with one API |
 | Where | The iOS Simulator. Android TalkBack is on the roadmap, for later | The iOS Simulator and devices | Android, with real TalkBack. iOS, computed, with real VoiceOver as an option that it marks as partial. The web, as an experiment | VoiceOver on macOS, NVDA on Windows, Orca on Linux |
-| How | Apple's `XCUIVoiceOverService`, from a zsh command and a GitHub Action | Apple's `XCUIVoiceOverService`, from the `vofocus` command and an MCP server | A command, a library, and a GitHub Action that drafts an OpenACR | A library, from Jest, Playwright or a plain script |
+| How | Apple's `XCUIVoiceOverService`, from a zsh command and a GitHub Action | Apple's `XCUIVoiceOverService`, from the `vofocus` command and an MCP server. `vo_walk` is a tool of the MCP server | A command, a library, and a GitHub Action that drafts an OpenACR. Its real VoiceOver on iOS goes through Apple's `XCUIVoiceOverService` | A library, from Jest, Playwright or a plain script |
 | CI | A GitHub Action walks and compares with a known-good walk. TalkOver's own walk job runs on GitHub's hosted macOS runners | Its README: a workflow in its repo "runs the demo scenarios on a GitHub-hosted macOS runner's Simulator". With `--video-sound`, the permission to record system audio stalls there, and "the run goes on without sound" | Its README: "aloud runs fine on GitHub-hosted runners", and its iOS template "boots a simulator on a macOS runner" and runs the audit, which on iOS computes the VoiceOver transcripts by default | Its setup command has a `--ci` flag "to prevent prompts for manual interaction", and `--macos-record` for "errors in CI for macOS" |
 | Output | JSON lines with `schemaVersion` and a published JSON Schema. A screenshot per stop, and the frame of VoiceOver's ring when it can be found. Texts that may be cut at 64 characters are marked | What VoiceOver says at each stop. Pass or fail per YAML scenario, JUnit XML, screenshots, videos with captions of what VoiceOver said. Speech cut at 64 characters on a device is marked | HTML reports, transcripts, screenshots, a draft OpenACR in YAML | The spoken phrases, in your code |
-| Needs | Xcode 27.2 or later and a simulator with iOS 27.2 or later. `zsh`, `jq`, `lockf` and `perl` come with macOS | Xcode 27 or later and iOS 27 or later. Installs with Homebrew or a script; XcodeGen only to build from a checkout | Node.js 22 or later. For iOS, `idb`. For Android, a TalkBack build that aloud makes from Google's source | Node, and a setup step for the screen reader |
+| Needs | Xcode 27.2 or 27.3 and a simulator with iOS 27.2; newer versions were not tried. `zsh`, `jq`, `lockf` and `perl` come with macOS | Xcode 27 or later and iOS 27 or later; its README advises iOS 27.2 or later. Installs with Homebrew or a script; XcodeGen only to build from a checkout | Node.js 22 or later. For iOS, `idb`, and Xcode 27 for real VoiceOver. For Android, a TalkBack build that aloud makes from Google's source | Node, and a setup step for the screen reader |
 | License | Apache-2.0 | Apache-2.0 | CC0-1.0 | MIT |
+
+[mobilecli](https://github.com/mobile-next/mobilecli) is a command-line tool for iOS and Android devices, simulators and emulators. One of its many commands turns VoiceOver on, moves it to the next or previous element and prints what it says there, on iOS 27 or later, on a simulator or a device. It does one move at a time, and leaves VoiceOver on until you turn it off.
 
 ## What TalkOver does well
 
@@ -30,7 +32,7 @@ Each of these tools goes its own way with screen readers in tests, and each does
 
 ## What TalkOver does not do
 
-- **No hand-written expectations.** `talkover diff` compares a walk with an earlier walk and says which stops differ; what VoiceOver should say comes from an earlier walk, not from a scenario you write. VOFocus runs YAML scenarios that fail when VoiceOver does something else.
+- **No scenarios.** You cannot write down what VoiceOver should say: `talkover diff` compares a walk with an earlier walk and says which stops differ. VOFocus does both. It walks a screen without a scenario, and it runs YAML scenarios that fail when VoiceOver does something else; `vofocus record` can fill in what they expect.
 - **No real devices.** The Simulator only. VOFocus runs on devices too.
 - **No Android today.** Real TalkBack in the emulator, with the same JSON lines, is on the [roadmap](https://github.com/jeltehomminga/talkover/blob/main/ROADMAP.md). aloud uses real TalkBack now.
 - **No rotor and no adjustable controls.** VOFocus checks the rotor and adjustable controls.
