@@ -6,6 +6,8 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-21
+
 ### Fixed
 
 - In a terminal, a walk says in a sentence why it ended, with the code word behind it. After `stayed`, `repeat` and `silent` it names the known limit on screens that scroll, with a link. The JSON lines are the same as before.
@@ -127,7 +129,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/jeltehomminga/talkover/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/jeltehomminga/talkover/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/jeltehomminga/talkover/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/jeltehomminga/talkover/compare/v0.8.0...v0.9.0

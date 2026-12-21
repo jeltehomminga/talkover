@@ -1,6 +1,6 @@
 {
   "name": "talkover",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Drives real VoiceOver in the iOS Simulator and prints what it says, as JSON lines. For React Native, Expo and native iOS apps.",
   "keywords": [
     "voiceover",
