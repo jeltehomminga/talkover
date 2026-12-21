@@ -134,13 +134,19 @@ On a busy machine, such as a CI runner, VoiceOver's ring can come seconds after 
 
 | `reason` | What happened |
 |---|---|
-| `stayed` | VoiceOver stayed twice in a row, with the same words: it is at the last element |
+| `stayed` | VoiceOver stayed twice in a row, with the same words: mostly at the last element, but it can also [get stuck](/talkover/limits/#what-voiceover-can-get-wrong) before it |
 | `repeat` | The same text came `--max-repeats` times more, where the screen could not show a move |
 | `silent` | `--max-silent` moves in a row gave no speech, where the screen could not show a move |
 | `limit` | `--max-moves` moves forward were made. Every move counts, also one that stayed |
 | `error` | The walk broke off. The `message` field says why |
 
 The walk of Settings ended with `limit`: it was run with `--max-moves 12`.
+
+In a terminal, a sentence says the same, with this word behind it. New after 0.10.0:
+
+```text
+The walk ended: it made all the moves it was allowed (limit). The screen may go on.
+```
 
 ## One run per simulator
 

@@ -176,7 +176,7 @@ for ((step = 1; step <= FAKE_STEPS; step++)); do
   [[ $FAKE_MODE != crash* ]] || exit 65
 done
 if [[ $FAKE_MODE == stays ]]; then
-  for words in new new "new again"; do
+  for words in new new '\uf5f6 Button'; do
     sleep 0.2 # each in a batch of its own
     say "{\"type\":\"stay\",\"schemaVersion\":1,\"utterance\":\"$words\",\"possiblyTruncated\":true}"
   done
@@ -337,9 +337,12 @@ FAKE_MODE=switching "$runner/run.sh" walk > "$work/out" 2> "$work/err" && printe
   said "No --bundle-id: using com.example.app, the app in front."
 check "a walk without --bundle-id: the app in front, also right after another app was, named on stderr"
 FAKE_MODE=stays /usr/bin/script -q /dev/null "$runner/run.sh" walk --udid $A < /dev/null 2> "$work/err" | tr -d '\r' > "$work/out"
-[[ $(grep -c '[123]\. é é "a"   50% 0*$' "$work/out") == 3 ]] && grep -qx "The walk ended: stayed, after 3 steps." "$work/out" && ! grep -q '"type"' "$work/out" &&
-  [[ $(grep "In the same place" "$work/out") == $'   In the same place: new (may be cut off)\n   In the same place: new again (may be cut off)' ]]
+[[ $(grep -c '[123]\. é é "a"   50% 0*$' "$work/out") == 3 ]] && grep -qxF "The walk ended: VoiceOver did not move on, so it is at the last element or got stuck before it (stayed)." "$work/out" &&
+  grep -q "known limit: https://.*/limits/" "$work/out" && ! grep -q '"type"' "$work/out" &&
+  [[ $(grep -c "In the same place" "$work/out") == 2 ]] && grep -qx "   In the same place: new (may be cut off)" "$work/out"
 check "a walk in a terminal: the words of each stop without control characters, new words in the same place, why it ended, and no JSON"
+grep -qx "   In the same place: "$'\xef\x97\xb6'" Button (may be cut off) (a character of an icon font: VoiceOver says other words here)" "$work/out"
+check "a walk in a terminal: a note at an icon font's character"
 echo old > "$work/lines.jsonl"
 (cd "$work" && walk $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A" &&
   (cd "$work" && audit $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A"

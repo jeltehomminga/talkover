@@ -17,6 +17,7 @@ setopt no_bg_nice   # zsh gives commands started with & a lower priority
 here=${0:A:h} # the folder of this script; inside a function $0 is the function's name
 oldest=27.2 # of Xcode and iOS that run.sh accepts; later ones too, also a later major version
 why="On 27.0 VoiceOver breaks after it was turned off and on, which every walk does; 27.1 was never tried."
+limits=https://jeltehomminga.github.io/talkover/limits/#what-voiceover-can-get-wrong
 kinds=(contrast elementDetection hitRegion sufficientElementDescription dynamicType textClipped trait)
 usage="Usage: $0 walk [--udid <udid>] [--bundle-id <id>] [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--out file]
        $0 audit [--udid <udid>] [--bundle-id <id>] [--kinds contrast,hitRegion] [--out file]
@@ -407,11 +408,20 @@ copy() {
   if [[ $text == *$'\n'* ]]; then
     # A stay line counts when its words are new, so the line before comes along. The words come from the app: no
     # control character of them may reach the terminal.
-    print -r -- "$last${text%$'\n'*}" | jq -rs --argjson from $(($#last > 0)) '. as $all | range($from; length) as $i | $all[$i]
-      | ((.utterance // "(no speech)" | gsub("[[:cntrl:]]"; " ")) + if .possiblyTruncated then " (may be cut off)" else "" end) as $said
+    print -r -- "$last${text%$'\n'*}" | jq -rs --argjson from $(($#last > 0)) --arg limits "$limits" '. as $all | range($from; length) as $i | $all[$i]
+      | ((.utterance // "(no speech)" | gsub("[[:cntrl:]]"; " ")) + if .possiblyTruncated then " (may be cut off)" else "" end
+        + if .utterance // "" | test("\\p{Co}") then " (a character of an icon font: VoiceOver says other words here)" else "" end) as $said
       | if .type == "step" then "\(.index). \($said)"
         elif .type == "stay" and .utterance != null and .utterance != $all[$i - 1].utterance then "   In the same place: \($said)"
-        elif .type == "end" and .reason != "error" then "The walk ended: \(.reason), after \(.steps) steps." else empty end' || stop
+        elif .type == "end" and .reason != "error" then
+          "The walk ended: " + {
+            stayed: "VoiceOver did not move on, so it is at the last element or got stuck before it",
+            repeat: "the same words came again and again, and the screen did not show whether VoiceOver moved",
+            silent: "VoiceOver said nothing, several times in a row",
+            limit: "it made all the moves it was allowed"
+          }[.reason] + " (\(.reason))." + if .reason == "limit" then " The screen may go on."
+          else "\nOn a screen that scrolls, a walk can end before the last element. That is a known limit: \($limits)" end
+        else empty end' || stop
     last=${${text%$'\n'*}##*$'\n'}$'\n'
     text=${text##*$'\n'}
   fi

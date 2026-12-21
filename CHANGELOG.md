@@ -6,6 +6,11 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- In a terminal, a walk says in a sentence why it ended, with the code word behind it. After `stayed`, `repeat` and `silent` it names the known limit on screens that scroll, with a link. The JSON lines are the same as before.
+- In a terminal, a stop with a character of an icon font gets a note that VoiceOver says other words there. The JSON lines are the same as before.
+
 ## [0.10.0] - 2026-12-20
 
 ### Changed
