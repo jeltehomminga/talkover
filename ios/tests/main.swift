@@ -257,7 +257,7 @@ let kinds = """
   button radioButton checkBox disclosureTriangle popUpButton comboBox menuButton toolbarButton slider segmentedControl \
   pickerWheel switch toggle link searchField staticText textField secureTextField textView menuItem stepper tab
   """.components(separatedBy: " ")
-check("every control and text", kinds.allSatisfy { notReached([element($0)]) == ["Save"] })
+check("every control and text", kinds.allSatisfy { notReached([element($0), element($0, "Go", at(20).frame, [at(20)])]) == ["Save", "Go"] })
 check(
   "no image, other, cell or unknown type",
   ["image", "other", "cell", nil].allSatisfy { notReached([element($0)]) == [] })
@@ -272,7 +272,7 @@ check(
   "nothing that sticks out of what scrolls",
   ["table", "collectionView", "scrollView", "webView", "other"].map {
     notReached([element($0, "", CGRect(x: 0, y: 30, width: 200, height: 170), [at(20)])])
-  } == [[], [], [], [], ["Save"]])
+  } == [[], [], [], [], ["Save"]] && notReached([element("table", "", nil, [at(20)])]) == ["Save"])
 check("nothing without the frame of the screen", notReached([at(20)], screen: nil) == [])
 check("above, with 1 point of overlap", notReached([at(41)]) == ["Save"] && notReached([at(41.5), at(130)]) == [])
 check(
@@ -300,18 +300,63 @@ check(
   notReached([at(20)], rings: [ring(CGRect(x: 80, y: 30, width: 20, height: 20))]) == []
     && notReached([at(20)], rings: [ring(CGRect(x: 40, y: 20, width: 40, height: 40))]) == ["Save"])
 check(
-  "not when it was heard, in any case and spacing",
-  notReached([element("button", "Save  my\nWork")], heard: ["Selected save my  work, Button"]) == []
-    && notReached([element("button")], heard: ["Cancel, Button"]) == ["Save"])
+  "not when it was heard, in any case, spacing and punctuation",
+  notReached([element("button", "Save,  my\nWork")], heard: ["Selected save , my  work, Button"]) == []
+    && notReached([element("button"), element("button", "Row 5")], heard: ["Cancel, Button", "Row 6"]) == ["Save", "Row 5"])
+check(
+  "a label without letters is heard as it is",
+  notReached([element("button", "+")], heard: ["+ Button"]) == []
+    && notReached([element("button", "+")], heard: ["Plus Button"]) == ["+"])
 let long = "Save " + String(repeating: "my work ", count: 9)
 for (name, utterance, expected) in [
   ("not when the first part was heard and the rest cut off at 64", String(("Selected " + long).prefix(64)), []),
+  ("the same with an emoji, which counts for two", String(("\u{1F600} " + long).prefix(63)), []),
   ("a first part of less than 64 is another element", "Selected Save my", [long]),
   ("a cut text that only ends in the letter it begins with", String(repeating: "x", count: 63) + "s", [long]),
 ] {
   check(name, notReached([element("staticText", long)], heard: [utterance]) == expected)
 }
 check("nothing at both ends is nil", NotReached(before: [], after: []) == nil)
+
+func tree(_ elements: TreeElement...) -> TreeElement {
+  element("application", "App", screen, [element("other", "", screen, elements)])
+}
+func named(_ label: String, _ y: Double, type: String = "button") -> TreeElement {
+  element(type, label, CGRect(x: 40, y: y, width: 100, height: 40))
+}
+func summary(_ trail: Trail, _ reason: String, _ after: TreeElement) -> [[String]]? {
+  trail.notReached(reason, in: after).map { [$0.before.map(\.label), $0.after.map(\.label)] }
+}
+let (back, title, send) = (named("Back", 10), named("Title", 80), named("Send", 150))
+var trail = Trail()
+trail.start("Title", ring: ring(title.frame!))
+check("no tree: not late", !trail.seemsLate && summary(trail, "stayed", tree(back, title)) == nil)
+trail.before = tree(back, title, send)
+check(
+  "both ends of a walk that was only on the title",
+  summary(trail, "stayed", tree(back, title, send)) == [["Back"], ["Send"]])
+check("nothing below at the limit", summary(trail, "limit", tree(back, title, send)) == [["Back"], []])
+check(
+  "nothing above that went away, scrolled or became something else",
+  [[], [named("Back", 12)], [named("Close", 10)], [named("Back", 10, type: "link")]]
+    .allSatisfy { summary(trail, "stayed", element("application", "App", screen, $0 + [title])) == nil })
+for (name, words, place) in [("words", "Back", nil), ("ring", nil, ring(back.frame!))] as [(String, String?, Ring?)] {
+  var later = trail
+  later.add(words, ring: place)
+  check("not what a later stop was on, by its \(name) alone", summary(later, "limit", tree(back, title)) == nil)
+}
+trail.statusBar = 11
+check("nothing behind the status bar", !trail.seemsLate)
+trail.statusBar = 0
+check("late with an element above", trail.seemsLate)
+trail.start("Back", ring: ring(back.frame!))
+check(
+  "a new start counts, and not what was before it",
+  !trail.seemsLate && summary(trail, "stayed", tree(back, title)) == [[], ["Title"]])
+trail.add("Title", ring: nil)
+check("nothing below when the last stop has no ring", summary(trail, "stayed", tree(back, title, send)) == nil)
+trail.add("Send", ring: ring(send.frame!))
+check("nothing when every element had its stop", summary(trail, "stayed", tree(back, title, send)) == nil)
 
 print("# The lines")
 let file = FileManager.default.temporaryDirectory.appending(path: "talkover-\(getpid()).jsonl")

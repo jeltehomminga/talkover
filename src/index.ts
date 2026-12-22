@@ -59,7 +59,7 @@ export interface Utterance {
 /** An element of the app's tree that VoiceOver was not on. */
 export interface MissedElement {
   /** Apple's name of the kind, such as "button". */
-  type: string | null;
+  type: string;
   label: string;
   identifier: string;
   /** In points. */

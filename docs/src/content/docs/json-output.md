@@ -83,7 +83,7 @@ The walk of Settings has no `stay` line: it ended at its limit before VoiceOver 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `before` | array | Controls and texts with a label that are wholly above the ring of the first stop. From a tree taken before VoiceOver goes on |
+| `before` | array | Controls and texts with a label that are wholly above the ring of the first stop. From a tree taken before VoiceOver goes on, and only when they are still at that place after it is off again |
 | `after` | array | The same, wholly below the ring of the last stop. From a tree taken after VoiceOver is off again. Always empty with the reason `limit` |
 
 Each element has `type`, `label`, `identifier` and `frame`, as in [a tree dump](#a-tree-dump). Here `label` is never empty and `frame` is never `null`.

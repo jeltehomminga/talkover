@@ -509,8 +509,8 @@ FAKE_MODE=no-end walk $A
 [[ $? == 1 ]] && said "ended early"
 check "no end line: exit 1"
 FAKE_MODE=error walk $A
-[[ $? == 1 ]] && printed && said 'The app "x" is not running.'
-check "an end line with an error: its message on stderr, exit 1"
+[[ $? == 1 && $(grep -c "Output of xcodebuild" "$work/err") == 1 ]] && printed && said 'The app "x" is not running.'
+check "an end line with an error: its message on stderr, the log named once, exit 1"
 
 echo "# An audit"
 : > "$FAKE/methods"

@@ -93,7 +93,7 @@
       "type": "object",
       "properties": {
         "before": {
-          "description": "Wholly above the ring of the first stop, in a tree taken before VoiceOver goes on.",
+          "description": "Wholly above the ring of the first stop, in a tree taken before VoiceOver goes on, and still at that place after it is off again.",
           "type": "array",
           "items": { "$ref": "#/$defs/missedElement" }
         },
@@ -110,7 +110,7 @@
       "description": "An element of the app's tree that VoiceOver was not on.",
       "type": "object",
       "properties": {
-        "type": { "description": "Apple's name of the kind, such as \"button\", as in a tree dump.", "type": ["string", "null"] },
+        "type": { "description": "Apple's name of the kind, such as \"button\", as in a tree dump.", "type": "string" },
         "label": { "description": "As XCUITest gives it.", "type": "string", "minLength": 1 },
         "identifier": { "description": "As XCUITest gives it, \"\" when empty.", "type": "string" },
         "frame": { "$ref": "#/$defs/frame" }

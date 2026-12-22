@@ -13,6 +13,11 @@ struct TreeElement: JSONObject {
   var fields: [(String, any Encodable)] {
     [("type", type), ("label", label), ("identifier", identifier), ("frame", frame)]
   }
+
+  /// The same kind, label and place, here or further down.
+  func has(_ other: TreeElement) -> Bool {
+    type == other.type && label == other.label && frame == other.frame || children.contains { $0.has(other) }
+  }
 }
 
 /// The elements above the first stop of a walk and below its last one that VoiceOver was not on. A false alarm is worse
@@ -48,7 +53,7 @@ struct NotReached: JSONObject {
     _ end: End, _ ring: Ring?, in root: TreeElement, statusBar: Double, rings: [Ring], heard: [String]
   ) -> [TreeElement] {
     guard let ring, let screen = root.frame else { return [] }
-    let visible = CGRect(x: screen.minX, y: statusBar, width: screen.width, height: screen.maxY - statusBar)
+    let visible = screen.divided(atDistance: statusBar, from: .minYEdge).remainder
     return candidates(in: root, visible: visible).filter { element in
       guard let frame = element.frame else { return false }
       // Frames and rings are rounded differently.
@@ -56,13 +61,13 @@ struct NotReached: JSONObject {
       let center = CGPoint(x: frame.midX, y: frame.midY)
       return isBeyond
         && !rings.contains { CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height).contains(center) }
-        && !heard.contains { isHeard(plain(element.label), in: $0) }
+        && !heard.contains { isHeard(element.label, in: $0) }
     }
   }
 
   private static func candidates(in element: TreeElement, visible: CGRect) -> [TreeElement] {
     let type = element.type ?? ""
-    let isBlank = plain(element.label).isEmpty
+    let isBlank = element.label.allSatisfy(\.isWhitespace)
     if ignored.contains(type) { return [] }
     if stops.contains(type) {
       return !isBlank && element.frame.map { !$0.isEmpty && visible.contains($0) } == true ? [element] : []
@@ -74,17 +79,57 @@ struct NotReached: JSONObject {
   }
 
   private static func isHeard(_ label: String, in utterance: String) -> Bool {
-    let text = plain(utterance)
+    // VoiceOver can put a space before a comma. A label without any letter or digit counts as it is.
+    let letters = words(label)
+    guard !letters.isEmpty else { return utterance.contains(label) }
+    let (label, text) = (letters.joined(separator: " "), words(utterance).joined(separator: " "))
     if text.contains(label) { return true }
     // VoiceOver's text stops at 64, so the label can begin at any word and be cut off.
     guard utterance.utf16.count == 64 else { return false }
-    let words = text.split(separator: " ")
-    return words.indices.contains { label.hasPrefix(words[$0...].joined(separator: " ")) }
+    let heard = words(utterance)
+    return heard.indices.contains { label.hasPrefix(heard[$0...].joined(separator: " ")) }
   }
 
-  private static func plain(_ text: String) -> String {
-    text.split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased()
+  private static func words(_ text: String) -> [Substring] {
+    text.lowercased().split { !$0.isLetter && !$0.isNumber }
   }
 
   private static func names(_ text: String) -> Set<String> { Set(text.components(separatedBy: " ")) }
+}
+
+/// The stops of a walk, and what they leave out of the app's tree.
+struct Trail {
+  /// The app before VoiceOver was on.
+  var before: TreeElement?
+  /// The height of the status bar.
+  var statusBar = 0.0
+  private var first, last: Ring?
+  private var rings: [Ring] = []
+  private var heard: [String] = []
+
+  mutating func start(_ text: String?, ring: Ring?) {
+    (first, rings, heard) = (ring, [], [])
+    add(text, ring: ring)
+  }
+
+  mutating func add(_ text: String?, ring: Ring?) {
+    last = ring
+    if let ring { rings.append(ring) }
+    if let text { heard.append(text) }
+  }
+
+  /// Whether the tree has something above the first stop.
+  var seemsLate: Bool { before.map { !missed(.before, first, in: $0).isEmpty } ?? false }
+
+  /// `after` is the app when VoiceOver is off again.
+  func notReached(_ reason: String, in after: TreeElement) -> NotReached? {
+    NotReached(
+      // What went away or scrolled in the meantime could not be reached there.
+      before: before.map { missed(.before, first, in: $0).filter(after.has) } ?? [],
+      after: reason == "limit" ? [] : missed(.after, last, in: after))
+  }
+
+  private func missed(_ end: NotReached.End, _ ring: Ring?, in root: TreeElement) -> [TreeElement] {
+    NotReached.elements(end, ring, in: root, statusBar: statusBar, rings: rings, heard: heard)
+  }
 }
