@@ -47,6 +47,7 @@ export default defineConfig({
           label: 'Recipes',
           items: [
             { slug: 'recipes/react-native' },
+            { slug: 'recipes/flutter' },
             { slug: 'recipes/swiftui' },
             { slug: 'recipes/uikit' },
             { slug: 'recipes/ai-agent' },

@@ -26,7 +26,7 @@ by [Jelte Homminga](https://stellar-web.dev)
 
 It is for iOS developers and testers who want to know what VoiceOver says in their app, and in which order, without walking it by hand, and for the scripts, CI jobs and AI agents that check it for them. It reports and does not judge.
 
-It does not depend on how your app is built. TalkOver listens to VoiceOver and looks at the screen, so it needs no source code, no library in your app and no change to it. Tried so far on Apple's Settings and on React Native with Expo; others, such as Flutter, [not yet](https://jeltehomminga.github.io/talkover/faq/#which-frameworks-does-it-work-with).
+It does not depend on how your app is built. TalkOver listens to VoiceOver and looks at the screen, so it needs no source code, no library in your app and no change to it. Tried so far on Apple's Settings, on React Native with Expo and, [with limits](https://jeltehomminga.github.io/talkover/recipes/flutter/#what-is-different-on-flutter), on Flutter; [others not yet](https://jeltehomminga.github.io/talkover/faq/#which-frameworks-does-it-work-with).
 
 Issues and pull requests are welcome. Answers come from 4 January 2027 on.
 
@@ -154,7 +154,7 @@ Other agents that read Agent Skills can use the folder `skills/talkover/`. The [
 - [How it works](https://jeltehomminga.github.io/talkover/how-it-works/): the walk, VoiceOver's ring, the lock
 - [JSON output](https://jeltehomminga.github.io/talkover/json-output/): every line and field
 - [JavaScript API](https://jeltehomminga.github.io/talkover/javascript-api/): `walk()` and `walkAll()` in a test
-- Recipes: [React Native](https://jeltehomminga.github.io/talkover/recipes/react-native/), [SwiftUI](https://jeltehomminga.github.io/talkover/recipes/swiftui/), [UIKit](https://jeltehomminga.github.io/talkover/recipes/uikit/), [an AI agent](https://jeltehomminga.github.io/talkover/recipes/ai-agent/), [CI](https://jeltehomminga.github.io/talkover/recipes/ci/)
+- Recipes: [React Native](https://jeltehomminga.github.io/talkover/recipes/react-native/), [Flutter](https://jeltehomminga.github.io/talkover/recipes/flutter/), [SwiftUI](https://jeltehomminga.github.io/talkover/recipes/swiftui/), [UIKit](https://jeltehomminga.github.io/talkover/recipes/uikit/), [an AI agent](https://jeltehomminga.github.io/talkover/recipes/ai-agent/), [CI](https://jeltehomminga.github.io/talkover/recipes/ci/)
 - [EN 301 549](https://jeltehomminga.github.io/talkover/en-301-549/): what a transcript is evidence for
 - [Limits](https://jeltehomminga.github.io/talkover/limits/), [FAQ](https://jeltehomminga.github.io/talkover/faq/) and [the accessibility of the site](https://jeltehomminga.github.io/talkover/accessibility/)
 

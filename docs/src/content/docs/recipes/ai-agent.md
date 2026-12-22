@@ -18,7 +18,7 @@ The plugin also puts the `talkover` command on the agent's PATH. Other agents th
 
 ## Run the walk
 
-The app runs on a booted simulator with iOS 27.2, on the screen to read. The [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) recipes show how to get there. TalkOver brings the app to the front and does not restart it. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
+The app runs on a booted simulator with iOS 27.2, on the screen to read. The [React Native](/talkover/recipes/react-native/), [Flutter](/talkover/recipes/flutter/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) recipes show how to get there. TalkOver brings the app to the front and does not restart it. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
 set -o pipefail

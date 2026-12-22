@@ -7,7 +7,7 @@ This site should work for everyone who reads it, with or without a screen reader
 
 ## What was tested
 
-- **What:** every page of the built site, the page "not found" included: 17 pages.
+- **What:** every page of the built site, the page "not found" included: 18 pages.
 - **With:** axe-core 4.14.1, through `@axe-core/playwright` 4.14.1, in Google Chrome 159, with the rules for WCAG 2.2 at levels A and AA. In this repo: `npm run check:a11y` in `docs/`. The same run also fails when a page is wider than its window, when a file of a page does not load (each picture of a `srcset` included), or when the table of contents uses `aria-current` (see below).
 - **How:** in five settings: the light theme in a window of 1280 by 720 pixels, the dark theme, 375 pixels wide as on a phone, zoom to 200 percent (a page laid out as 640 by 360), and reduced motion.
 - **When:** 22 December 2026.

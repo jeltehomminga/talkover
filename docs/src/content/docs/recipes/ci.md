@@ -7,7 +7,7 @@ description: Keep the lines of a known-good walk in the app's repo, walk again i
 
 ## Keep a known-good walk
 
-Walk the screen once, on a booted simulator with iOS 27.2, with the app open on the screen, as in the [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) or [UIKit](/talkover/recipes/uikit/) recipe. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
+Walk the screen once, on a booted simulator with iOS 27.2, with the app open on the screen, as in the [React Native](/talkover/recipes/react-native/), [Flutter](/talkover/recipes/flutter/), [SwiftUI](/talkover/recipes/swiftui/) or [UIKit](/talkover/recipes/uikit/) recipe. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
 talkover walk --bundle-id com.example.basket --max-moves 30 > walk.jsonl

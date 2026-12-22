@@ -37,6 +37,7 @@ schema/diff.schema.json    the JSON Schema of the lines of talkover diff
 docs/src/content/docs/     the pages of the site (Astro Starlight)
 examples/settings/         a recorded walk of Apple's Settings app, as text and as sound
 examples/react-native/     a recorded walk of a small Expo app, with its App.js; react-native-problems/ and ended-early/ walk it too
+examples/flutter/          a recorded walk of a small Flutter app, with its main.dart
 skills/talkover/SKILL.md   the Agent Skill for people who use TalkOver
 .claude-plugin/            the Claude Code plugin and marketplace that carry the skill
 .github/workflows/         CI, the nightly walk, the site, and release.yml: a GitHub Release and the npm package from a pushed tag v*.*.*
