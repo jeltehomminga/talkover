@@ -26,7 +26,7 @@ by [Jelte Homminga](https://stellar-web.dev)
 
 It is for iOS developers and testers who want to know what VoiceOver says in their app, and in which order, without walking it by hand, and for the scripts, CI jobs and AI agents that check it for them. It reports and does not judge.
 
-It does not depend on how your app is built. TalkOver listens to VoiceOver and looks at the screen, so it needs no source code, no library in your app and no change to it. Tried so far on Apple's Settings, on React Native with Expo and, [with limits](https://jeltehomminga.github.io/talkover/recipes/flutter/#what-is-different-on-flutter), on Flutter; [others not yet](https://jeltehomminga.github.io/talkover/faq/#which-frameworks-does-it-work-with).
+It does not depend on how your app is built. TalkOver listens to VoiceOver and looks at the screen, so it needs no source code, no library in your app and no change to it. Tried so far on Apple's Settings, on React Native with Expo and on [Flutter](https://jeltehomminga.github.io/talkover/recipes/flutter/#what-is-different-on-flutter); [others not yet](https://jeltehomminga.github.io/talkover/faq/#which-frameworks-does-it-work-with).
 
 Issues and pull requests are welcome. Answers come from 4 January 2027 on.
 

@@ -3,7 +3,7 @@ title: Flutter
 description: Walk a Flutter app with VoiceOver, read what it says at each element, and know what is different on Flutter.
 ---
 
-This recipe takes you from a Flutter app in the iOS Simulator to the words VoiceOver says in it. A walk works on Flutter, with [limits](#what-is-different-on-flutter): TalkOver often cannot tell where an element is on the screen.
+This recipe takes you from a Flutter app in the iOS Simulator to the words VoiceOver says in it. A walk works on Flutter, and a few things are [different there](#what-is-different-on-flutter).
 
 Tried on 22 December 2026 with Flutter 3.50.4, Xcode 27.3 and an iPhone 18 Pro simulator with iOS 27.2, on one small app. Every output on this page was recorded then.
 
@@ -82,7 +82,7 @@ talkover walk --out walk.jsonl
 talkover diff known-good.jsonl walk.jsonl
 ```
 
-In the same basket, without the tooltip of the first remove button, one line changed:
+In the same basket, without the tooltip of the first remove button, one line changed. It was recorded before TalkOver found the rings between two pixels, so `moved` is `null`:
 
 ```json
 {"type":"changed","schemaVersion":1,"before":{"line":4,"type":"step","index":3,"utterance":"Remove milk Button","possiblyTruncated":false,"moved":null},"after":{"line":4,"type":"step","index":3,"utterance":"Button","possiblyTruncated":false,"moved":null}}
@@ -93,7 +93,6 @@ In the same basket, without the tooltip of the first remove button, one line cha
 
 ## What is different on Flutter
 
-- **`ring` is often `null`.** Flutter gives many elements a frame that ends between two pixels, such as a text of 27.84 points wide. iOS then draws a soft edge on VoiceOver's ring there, and TalkOver does not recognise it. In the basket, 6 of the 8 stops had a `ring`. The words are not affected.
-- **Neighbours with the same words can end a walk early.** Without a `ring`, TalkOver cannot see that VoiceOver moved, and the same words count as a repeat. On a screen with three buttons "Edit" in a row, the walk ended at the third with `repeat`, and missed a text and a button after them. With `--max-repeats 5` it reached both. See [Limits](/talkover/limits/#what-voiceover-can-get-wrong).
+- **Frames can end between two pixels.** A text can be 27.84 points wide. TalkOver 0.11.0 and older find no `ring` there, and can end a walk early at neighbours with the same words. Newer versions do find it, rounded to whole pixels: in the basket, all 8 stops had a `ring`, and a walk past three buttons "Edit" in a row went on to the last element. With three or four such sides, `ring` is still `null`. See [Limits](/talkover/limits/).
 - **An image without a `semanticLabel` is no stop.** VoiceOver passes it by, so a walk does not show it. `talkover tree` does, as an `image` with an empty label.
 - **A list was walked to its end.** In a `ListView` of 30 rows with different words, VoiceOver was on every row, in three walks.

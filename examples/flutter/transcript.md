@@ -4,7 +4,7 @@ What VoiceOver said, and what to see in it: [Flutter](https://jeltehomminga.gith
 
 ## How it was made
 
-On 2026-12-22, with TalkOver shortly before 0.11.0 (the runner says 0.10.1), Flutter 3.50.4, Xcode 27.3 and an iPhone 18 Pro simulator with iOS 27.2:
+On 2026-12-22, with TalkOver shortly after 0.11.0 (the runner says 0.11.0), Flutter 3.50.4, Xcode 27.3 and an iPhone 18 Pro simulator with iOS 27.2:
 
 ```sh
 xcrun simctl launch "$UDID" com.example.basket --route=/basket
