@@ -6,6 +6,18 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The `end` line of a walk has `notReached` when the app's tree has controls or texts above the first stop or below the last one that VoiceOver was not on. In a terminal, a sentence names up to three of them. The exit code stays 0. In doubt an element is left out, so a walk without it can still have missed something.
+
+### Changed
+
+- In a terminal, the path of xcodebuild's log is printed only when the runner is built or a run fails. When stderr is not a terminal, nothing changes.
+
+### Fixed
+
+- When the tree shows elements above the first stop, a walk goes back once more before it begins: two lost moves of VoiceOver could look like the start. An app that shows elements late can still make a walk begin after the first element.
+
 ## [0.10.1] - 2026-12-21
 
 ### Fixed

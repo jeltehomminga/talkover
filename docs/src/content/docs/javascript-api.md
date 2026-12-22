@@ -65,7 +65,7 @@ An abort, a `break` out of the loop, or an error thrown inside it stops the walk
 | `pause` | number | Seconds to wait after each stop, from 0 to 10, so that VoiceOver can finish speaking |
 | `pictures` | string | A folder for a screenshot of each stop, relative to the current folder |
 | `signal` | AbortSignal | Stops the walk |
-| `onEnd` | function | Gets the [`end` line](/talkover/json-output/#end-of-a-walk) of the walk, with `reason`, `steps` and, after an error, `message`. Not called after a `break`, or when the walk ended without that line |
+| `onEnd` | function | Gets the [`end` line](/talkover/json-output/#end-of-a-walk) of the walk, with `reason`, `steps` and, after an error, `message`. When the walk missed elements above its first stop or below its last one, it has `notReached` too. Not called after a `break`, or when the walk ended without that line |
 | `verbose` | boolean | Also `run.sh`'s messages and the output of xcodebuild on stderr |
 
 What each `reason` means, and what the limits do: [how a walk ends](/talkover/how-it-works/#how-a-walk-ends). VoiceOver can also [get stuck](/talkover/limits/) in the middle of a screen, and the walk then ends with `stayed` too.
