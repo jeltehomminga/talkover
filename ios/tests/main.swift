@@ -59,6 +59,30 @@ func narrowRing(_ frame: CGRect, dark: Bool = false) -> Drawing {
       (-5, -6, grey(line, alpha: 0.5)),
     ])
 }
+/// The 5-pixel ring of a frame that ends `part` of a pixel further on these sides: VoiceOver draws it at its true place.
+func softRing(
+  _ frame: CGRect, _ part: Double, _ sides: [CGRectEdge] = [.maxXEdge], dark: Bool = false, tint: CGColor? = nil
+) -> Drawing {
+  let shift = part < 0.5 ? part : part - 1
+  let (line, edge) = dark ? (1.0, 0.0) : (0.0, 1.0)
+  let covered = 0.5 + shift
+  let box = pixels(frame)
+  return { context in
+    narrowRing(frame, dark: dark)(context)
+    for side in sides {
+      let isFirst = side == .minXEdge || side == .minYEdge
+      let isUpright = side == .minXEdge || side == .maxXEdge
+      let part = isFirst ? 1 - covered : covered
+      for (away, color) in [
+        (isFirst ? 5.0 : 2.0, tint ?? grey(edge + (line - edge) * part)), (isFirst ? -1 : -4, nil),
+      ] {
+        let area = box.insetBy(dx: isUpright ? -away - 1 : 8, dy: isUpright ? 8 : -away - 1)
+        context.setFillColor(color ?? grey(line, alpha: 1 - part))
+        context.fill([area.divided(atDistance: 1, from: side).slice])
+      }
+    }
+  }
+}
 func border(_ frame: CGRect) -> Drawing { lines(pixels(frame), radius: 8, [(0, -6, black)]) }
 func fill(_ frame: CGRect, _ color: CGColor = black) -> Drawing {
   { context in
@@ -102,6 +126,47 @@ for (name, frame, draw) in [
 let text = (0..<5).map { fill(CGRect(x: 50 + Double($0) * 15, y: button.maxY - 12, width: 3, height: 12)) }
 check("5 pixels, black text touches it", picture(text + [narrowRing(button)]).clearRings == [ring(button)])
 
+let parts = [0.07, 0.3, 0.49, 0.52, 0.7, 0.8, 0.98]
+for (name, sides) in [
+  ("right", [.maxXEdge]), ("left", [.minXEdge]), ("top", [.minYEdge]), ("bottom", [.maxYEdge]),
+  ("left and right", [.minXEdge, .maxXEdge]),
+] as [(String, [CGRectEdge])] {
+  check(
+    "5 pixels, between two pixels: \(name)",
+    parts.allSatisfy { part in
+      [false, true].allSatisfy { dark in
+        let found = picture([softRing(button, part, sides, dark: dark)], on: red, dark: dark).rings()
+        return found.map(\.ring) == [ring(button)] && !found[0].isClear
+      }
+    })
+}
+
+/// Two strips of one pixel along a side of the ring, both from so many to so many pixels from a corner, `away` from its line.
+func strips(_ side: CGRectEdge, away: Double, _ range: ClosedRange<Double>, _ color: CGColor) -> Drawing {
+  let box = pixels(button)
+  let line = CGRect(x: box.minX - 5, y: box.minY - 5, width: box.width + 7, height: box.height + 7)
+  let isUpright = side == .minXEdge || side == .maxXEdge
+  let row = line.insetBy(dx: isUpright ? -away - 1 : 0, dy: isUpright ? 0 : -away - 1)
+    .divided(atDistance: 1, from: side).slice
+  return { context in
+    context.setFillColor(color)
+    for end in isUpright ? [CGRectEdge.minYEdge, .maxYEdge] : [.minXEdge, .maxXEdge] {
+      let rest = row.divided(atDistance: range.lowerBound, from: end).remainder
+      context.fill([rest.divided(atDistance: range.upperBound - range.lowerBound, from: end).slice])
+    }
+  }
+}
+let largeCorners = [strips(.maxXEdge, away: -1, 0...16, grey(0.02)), strips(.maxXEdge, away: 0, 16...30, grey(0.93))]
+check(
+  "5 pixels, between two pixels: large round corners that bend into the side",
+  picture([softRing(button, 0.52)] + largeCorners).rings().map(\.ring) == [ring(button)])
+check(
+  "5 pixels, between two pixels: corners that fill the next pixel",
+  [(.minXEdge, 0.54), (.minYEdge, 0.54), (.maxXEdge, 0.46), (.maxYEdge, 0.46)].allSatisfy { side, part in
+    picture([softRing(button, part, [side]), strips(side, away: 0, 18...19, black)]).rings().map(\.ring)
+      == [ring(button)]
+  })
+
 print("# No ring")
 for (name, drawings) in [
   ("a line with a gap", [border(button), fill(CGRect(x: 70, y: 45, width: 40, height: 10), white)]),
@@ -111,6 +176,30 @@ for (name, drawings) in [
   ("a line around the screen", [lines(pixels(screen), radius: 0, [(0, -6, black)])]),
 ] as [(String, [Drawing])] {
   check(name, picture(drawings).clearRings.isEmpty)
+}
+let hairline = lines(pixels(button), radius: 8, [(1, 0, grey(0.8))])
+for (name, drawings) in [
+  (
+    "a border of 5 pixels with a soft edge",
+    [lines(pixels(button).insetBy(dx: 0.3, dy: 0.3), radius: 8, [(0, -5, black)])]
+  ),
+  ("a black card with a grey line around it", [fill(button), hairline]),
+  (
+    "a black border that ends between two pixels",
+    [lines(pixels(button).divided(atDistance: 299.6, from: .minXEdge).slice, radius: 8, [(0, -6, black)])]
+  ),
+  ("three sides between two pixels", [softRing(button, 0.3, [.minXEdge, .maxXEdge, .minYEdge])]),
+  ("a border with two black dots outside", [border(button), strips(.maxXEdge, away: -2, 35...36, black)]),
+  ("a line of 4 pixels", [lines(pixels(button), radius: 4, [(2, 1, white), (1, 0, grey(128 / 255)), (0, -4, black)])]),
+  ("a pill", [lines(pixels(button), radius: 20, [(2, 1, white), (1, 0, grey(128 / 255)), (0, -5, black)])]),
+  ("a side in almost the grey of the ring", [narrowRing(button), strips(.maxXEdge, away: 0, 30...40, grey(0.55))]),
+  ("a side in a color", [softRing(button, 0.3, tint: CGColor(srgbRed: 0.5, green: 0.6, blue: 0.5, alpha: 1))]),
+  (
+    "a side in two greys",
+    [softRing(button, 0.3), fill(CGRect(x: 140 + 2.0 / 3, y: 60, width: 1.0 / 3, height: 5), grey(0.7))]
+  ),
+] as [(String, [Drawing])] {
+  check(name, picture(drawings).rings().isEmpty)
 }
 
 print("# Which ring is VoiceOver's, and whether it moved")
@@ -141,6 +230,11 @@ check(
   look(inDoubt, after: doubt, sameWords: true).ring == ring(button) && look(inDoubt, after: doubt).ring == nil)
 
 func row(_ frame: CGRect, _ color: CGColor) -> Drawing { fill(frame.insetBy(dx: 10, dy: 10), color) }
+let newRow = [row(button, red), softRing(button, 0.3)]
+check(
+  "a ring between two pixels: only around what was there",
+  look(newRow, after: empty).ring == nil
+    && look(newRow, after: Sight(beforeVoiceOver: picture([row(button, red)]))).ring == ring(button))
 for (name, before, after, expected) in [
   (
     "only the status bar changes", [narrowRing(button)],

@@ -97,14 +97,20 @@ struct Picture {
 
   private func ring(_ shape: Box, count: Int) -> (ring: Ring, isClear: Bool)? {
     guard shape.right - shape.left >= 20, shape.bottom - shape.top >= 20 else { return nil }
-    let sides = [
-      side(shape.top...shape.bottom, cut: shape.left == 0) { (shape.left + $1, $0) },
-      side(shape.left...shape.right, cut: shape.top == 0) { ($0, shape.top + $1) },
-      side(shape.top...shape.bottom, cut: shape.right == width - 1) { (shape.right - $1, $0) },
-      side(shape.left...shape.right, cut: shape.bottom == height - 1) { ($0, shape.bottom - $1) },
-    ]
+    var (shape, sides) = (shape, sides(of: shape))
+    // Where a frame ends between two pixels, the round corners alone can fill the next pixel.
+    let isBulging = sides.map { !$0.cut && !$0.isUnbroken }
+    if isBulging.contains(true) {
+      if isBulging[0] { shape.left += 1 }
+      if isBulging[1] { shape.top += 1 }
+      if isBulging[2] { shape.right -= 1 }
+      if isBulging[3] { shape.bottom -= 1 }
+      sides = self.sides(of: shape)
+    }
     let whole = sides.filter { !$0.cut }
-    guard !whole.isEmpty, whole.allSatisfy(\.isUnbroken) else { return nil }
+    guard !whole.isEmpty, whole.allSatisfy(\.isUnbroken),
+      zip(sides, isBulging).allSatisfy({ !$1 || Self.isNear($0.middle.outside[0], line) })
+    else { return nil }
     // iOS draws two kinds, see docs/src/content/docs/how-it-works.mdx: 6 pixels with an edge on both sides, or 5 with an edge outside only.
     let outside: [Int]
     var isClear = true
@@ -113,14 +119,17 @@ struct Picture {
       count <= 2 * 6 * (shape.right - shape.left + shape.bottom - shape.top + 2 - 2 * 6)
     {
       outside = sides.map { $0.middle.outsideOfWide(line, edge) ?? 0 }
-    } else if whole.allSatisfy({ $0.corners <= 30 }),
-      whole.flatMap(\.straight).allSatisfy({ $0.width >= 5 && $0.hasOutside(Self.grey, edge) })
-    {
+    } else {
+      // iOS draws a side at its true place, and a frame can end between two pixels. The border of an app can too, but it
+      // has no other sides with exactly this grey.
+      let greys = whole.compactMap { $0.greyOutside(edge) }
+      let sharp = greys.count(where: { $0 == Self.grey })
+      guard greys.count == whole.count, sharp * 2 >= whole.count else { return nil }
       outside = [5, 5, 2, 2]
       // Text can touch this line, and it melts into a border or an element of its own color.
-      isClear = isNarrow(whole) || whole.count(where: { !$0.middle.hasOutside(Self.grey, edge, edge) }) >= 2
-    } else {
-      return nil
+      isClear =
+        sharp == whole.count
+        && (isNarrow(whole) || whole.count(where: { !$0.middle.hasOutside(Self.grey, edge, edge) }) >= 2)
     }
     let left = sides[0].cut ? 0 : shape.left + outside[0]
     let top = sides[1].cut ? 0 : shape.top + outside[1]
@@ -129,6 +138,15 @@ struct Picture {
     let points = { (pixels: Int) in Double(pixels) / Double(scale) }
     let ring = Ring(x: points(left), y: points(top), width: points(right - left), height: points(bottom - top))
     return (ring, isClear)
+  }
+
+  private func sides(of shape: Box) -> [Side] {
+    [
+      side(shape.top...shape.bottom, cut: shape.left == 0) { (shape.left + $1, $0) },
+      side(shape.left...shape.right, cut: shape.top == 0) { ($0, shape.top + $1) },
+      side(shape.top...shape.bottom, cut: shape.right == width - 1) { (shape.right - $1, $0) },
+      side(shape.left...shape.right, cut: shape.bottom == height - 1) { ($0, shape.bottom - $1) },
+    ]
   }
 
   private func isNarrow(_ sides: [Side]) -> Bool {
@@ -148,6 +166,20 @@ struct Picture {
       let end = min(10, (places.count - 1) / 2)
       return places[end..<(places.count - end)]
     }
+
+    /// The grey along a line of 5: another one where the frame ends between two pixels. `nil`: it is no such line.
+    func greyOutside(_ edge: UInt32) -> UInt32? {
+      guard let grey = middle.outside.first, grey & 0xFF_FFFF == (grey & 0xFF) * 0x01_0101 else { return nil }
+      let isSharp = grey == Picture.grey
+      // Another grey changes slightly on the way to a round corner.
+      guard corners <= 36,
+        straight.allSatisfy({ place in
+          place.width >= 5 && place.hasOutside(isSharp ? grey : place.outside[0], edge)
+            && Picture.isNear(place.outside[0], grey)
+        })
+      else { return nil }
+      return grey
+    }
   }
 
   /// One place where a shape touches its box.
@@ -162,17 +194,17 @@ struct Picture {
     /// How many pixels of a line of 6 lie outside of the frame. `nil`: it is no such line.
     func outsideOfWide(_ line: UInt32, _ edge: UInt32) -> Int? {
       // At the top of a circle the first pixel is not quite in the color of the line.
-      let isLate = width == 5 && outside.first.map { isNear($0, line) } == true
+      let isLate = width == 5 && outside.first.map { Picture.isNear($0, line) } == true
       let outer = isLate ? outside.dropFirst() : outside[...]
       guard isLate || width == 6, inside.count == 3, inside[1] == edge, outer.dropLast().allSatisfy({ $0 == edge }),
-        (outer + inside).allSatisfy({ isNear($0, edge) })
+        (outer + inside).allSatisfy({ Picture.isNear($0, edge) })
       else { return nil }
       return isLate ? 2 : 3
     }
+  }
 
-    private func isNear(_ pixel: UInt32, _ color: UInt32) -> Bool {
-      [0, 8, 16].allSatisfy { abs(Int(pixel >> $0 & 0xFF) - Int(color >> $0 & 0xFF)) <= 32 }
-    }
+  private static func isNear(_ pixel: UInt32, _ color: UInt32) -> Bool {
+    [0, 8, 16].allSatisfy { abs(Int(pixel >> $0 & 0xFF) - Int(color >> $0 & 0xFF)) <= 32 }
   }
 
   private func side(
@@ -190,9 +222,8 @@ struct Picture {
         width: width, outside: (1...3).compactMap { pixel(along, -$0) },
         inside: (0..<3).compactMap { pixel(along, width + $0) })
     }
-    return Side(
-      cut: cut, isUnbroken: touching.last! - touching[0] < touching.count, corners: range.count - touching.count,
-      places: places)
+    let isUnbroken = touching.first.map { ($0...touching.last!).allSatisfy { pixel($0, 0) == line } } ?? false
+    return Side(cut: cut, isUnbroken: isUnbroken, corners: range.count - touching.count, places: places)
   }
 
   func equals(_ other: Picture, from row: Int) -> Bool {
