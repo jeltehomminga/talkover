@@ -46,7 +46,7 @@ Your options travel as environment variables. `run.sh` sets them with the prefix
 | `TALKOVER_KINDS` | The kinds of an audit, with commas |
 | `TALKOVER_ORIENTATION` | `portrait` or `landscape`, for a turn |
 
-The runner writes each line with a single `write()`, so a reader never sees half a line. Everything xcodebuild prints goes to a log file in a temp folder, and `run.sh` puts its path on stderr.
+The runner writes each line with a single `write()`, so a reader never sees half a line. Everything xcodebuild prints goes to a log file in a temp folder, and `run.sh` puts its path on stderr. In a terminal, it does so only when it builds the runner or when a run fails. When stderr is not a terminal, it does so at every run, because programs read that line.
 
 xcodebuild runs in a session of its own, not as a child of `run.sh`. A caller that kills the process group of `run.sh` would otherwise kill xcodebuild too, and leave VoiceOver on.
 
@@ -56,7 +56,7 @@ Your app has to be running already, on the screen you want to hear. The runner b
 
 Without `--bundle-id`, `run.sh` looks for the app in front: of the running apps that `simctl` lists, the one with the priority that iOS gives to what is on the screen. Right after a switch, the app behind can keep that priority for up to 3 seconds, so `run.sh` then looks again, for about 5 seconds. With no app in front, or two side by side on an iPad, it stops and asks for `--bundle-id`. stderr names the app it found, and so does the `start` line.
 
-Then the runner turns VoiceOver off, also when it was on, and takes a screenshot of the screen as it is. Only then does it turn VoiceOver on. So every walk starts with a fresh VoiceOver, and the runner has a picture without VoiceOver to compare with.
+Then the runner turns VoiceOver off, also when it was on, and takes a screenshot of the screen as it is and a tree of the app. Only then does it turn VoiceOver on. So every walk starts with a fresh VoiceOver, and the runner has a picture without VoiceOver to compare with, and a tree to look for [elements that the walk missed](#elements-that-the-walk-missed).
 
 On a new simulator, VoiceOver can take minutes to load, and until then every move fails. The runner waits for it, for at most 5 minutes.
 
@@ -65,6 +65,8 @@ On a new simulator, VoiceOver can take minutes to load, and until then every mov
 VoiceOver mostly starts on the first element, but an app or iOS can put it elsewhere. Its first words also have the app's name in them, as in "selected MyApp Home Button". So the runner first moves back until VoiceOver stays where it is, by the same rules that end a walk. These moves are not printed.
 
 The last move back becomes step 1. That is why step 1 has `"moved":false` or `"moved":null`, and why its `seconds` is that of a move that stayed: 2.29 in the walk of Settings. When VoiceOver has not stayed after 200 moves back, the walk ends with an error.
+
+When the app's tree still has [elements above that place](#elements-that-the-walk-missed), the runner moves back again until VoiceOver stays, at most two times more. Now and then a walk can [begin after the first element](/talkover/limits/#what-voiceover-can-get-wrong) all the same.
 
 Then the walk goes forward. Before every move, the runner checks that nobody asked it to stop and that your app is still in front. It moves VoiceOver one element, takes a screenshot, finds VoiceOver's ring in it and writes one line.
 
@@ -147,6 +149,12 @@ In a terminal, a sentence says the same, with this word behind it:
 ```text
 The walk ended: it made all the moves it was allowed (limit). The screen may go on.
 ```
+
+### Elements that the walk missed
+
+A walk can begin after the first element or end before the last one. So the runner compares its stops with the app's tree. It looks for controls and texts with a label above the ring of the first stop, in the tree from before VoiceOver came on. It looks for them below the ring of the last stop too, in a tree it takes when VoiceOver is off again, but not after `limit`. After `error` it does not look. An element counts as missed when no stop had its ring around it and no stop said its label.
+
+What it finds is in the `notReached` field of the `end` line, and in a terminal in one more sentence. In doubt it leaves an element out. The field changes neither the `reason` nor the exit code. What it holds and leaves out: [end of a walk](/talkover/json-output/#end-of-a-walk).
 
 ## One run per simulator
 

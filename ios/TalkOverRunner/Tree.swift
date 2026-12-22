@@ -61,3 +61,12 @@ struct Node: JSONObject {
     ]
   }
 }
+
+extension TreeElement {
+  @MainActor
+  init(_ snapshot: any XCUIElementSnapshot) {
+    self.init(
+      type: Element.name(of: snapshot.elementType), label: snapshot.label, identifier: snapshot.identifier,
+      frame: Element.frame(snapshot.frame), children: snapshot.children.map(TreeElement.init))
+  }
+}

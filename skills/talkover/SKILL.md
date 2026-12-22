@@ -68,6 +68,8 @@ jq -c 'select(.type == "end")' "$TMPDIR/talkover-walk.jsonl"
 | `limit` | The walk made `--max-moves` moves. The screen may go on |
 | `error` | The walk broke off. `message` says why |
 
+`notReached` on the `end` line: elements that the app's tree has above the first stop (`before`) or below the last one (`after`) and that VoiceOver was not on. Name them and walk again; the app can also hide them on purpose. Without it, elements can still be missed.
+
 No `end` line and exit 1: the runner ended early. stderr names the log of xcodebuild.
 
 A short view of all lines, without frames, timings and picture names:

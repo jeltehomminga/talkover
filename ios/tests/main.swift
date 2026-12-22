@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 The TalkOver contributors
 // SPDX-License-Identifier: Apache-2.0
-// Checks Ring.swift and Standstill.swift on the Mac; test-run.sh builds and starts this.
+// Checks Ring.swift, Standstill.swift and NotReached.swift on the Mac; test-run.sh builds and starts this.
 import CoreGraphics
 import Foundation
 
@@ -234,6 +234,85 @@ check(
   standstill.checked(false, text: "A", ring: nil) == false && standstill.checked(false, text: "B", ring: nil) == nil
     && standstill.checked(false, text: "B", ring: ring(button)) == false)
 
+print("# What the walk did not reach, above its ring and below it")
+func element(
+  _ type: String?, _ label: String = "Save", _ frame: CGRect? = CGRect(x: 40, y: 20, width: 100, height: 40),
+  _ children: [TreeElement] = []
+) -> TreeElement {
+  TreeElement(type: type, label: label, identifier: "id", frame: frame, children: children)
+}
+func notReached(
+  _ elements: [TreeElement], _ end: NotReached.End = .before,
+  from stop: Ring? = ring(CGRect(x: 0, y: 80, width: 200, height: 40)),
+  statusBar: Double = 0, rings: [Ring] = [], heard: [String] = [], screen: CGRect? = screen
+) -> [String] {
+  NotReached.elements(
+    end, stop, in: element("application", "App", screen, elements), statusBar: statusBar, rings: rings, heard: heard
+  ).map(\.label)
+}
+func at(_ y: Double, x: Double = 40, height: Double = 40) -> TreeElement {
+  element("button", "Save", CGRect(x: x, y: y, width: 100, height: height))
+}
+let kinds = """
+  button radioButton checkBox disclosureTriangle popUpButton comboBox menuButton toolbarButton slider segmentedControl \
+  pickerWheel switch toggle link searchField staticText textField secureTextField textView menuItem stepper tab
+  """.components(separatedBy: " ")
+check("every control and text", kinds.allSatisfy { notReached([element($0)]) == ["Save"] })
+check(
+  "no image, other, cell or unknown type",
+  ["image", "other", "cell", nil].allSatisfy { notReached([element($0)]) == [] })
+check("no blank label", notReached([element("button", " \n")]) == [])
+check("no unknown frame", notReached([element("button", "Save", nil)]) == [])
+check("no empty frame", notReached([at(20, height: 0)]) == [])
+check("no element partly off the screen", notReached([at(-1), at(20, x: 101)]) == [])
+check(
+  "no element that is partly behind the status bar",
+  notReached([at(20)], statusBar: 21) == [] && notReached([at(20)], statusBar: 20) == ["Save"])
+check(
+  "nothing that sticks out of what scrolls",
+  ["table", "collectionView", "scrollView", "webView", "other"].map {
+    notReached([element($0, "", CGRect(x: 0, y: 30, width: 200, height: 170), [at(20)])])
+  } == [[], [], [], [], ["Save"]])
+check("nothing without the frame of the screen", notReached([at(20)], screen: nil) == [])
+check("above, with 1 point of overlap", notReached([at(41)]) == ["Save"] && notReached([at(41.5), at(130)]) == [])
+check(
+  "below, with 1 point of overlap",
+  notReached([at(119)], .after) == ["Save"] && notReached([at(118.5), at(20)], .after) == [])
+check("nothing without a ring", notReached([at(20), at(130)], from: nil) == [])
+for (name, types, label, expected) in [
+  ("nothing inside a control, text or cell", ["button", "staticText", "cell"], "", []),
+  ("nothing inside a labelled other or image", ["other", "image", nil], "Card", []),
+  ("inside an other without a label", ["other", nil], " ", ["Save"]),
+  (
+    "inside a labelled container",
+    [
+      "window", "navigationBar", "toolbar", "tabBar", "table", "collectionView", "scrollView", "webView", "alert",
+      "sheet",
+    ],
+    "Main", ["Save"]
+  ),
+  ("nothing inside the keyboard, status bar or scroll bars", ["keyboard", "statusBar", "scrollBar"], "", []),
+] as [(String, [String?], String, [String])] {
+  check(name, types.allSatisfy { notReached([element($0, label, screen, [element("button")])]) == expected })
+}
+check(
+  "not when a ring was around its center",
+  notReached([at(20)], rings: [ring(CGRect(x: 80, y: 30, width: 20, height: 20))]) == []
+    && notReached([at(20)], rings: [ring(CGRect(x: 40, y: 20, width: 40, height: 40))]) == ["Save"])
+check(
+  "not when it was heard, in any case and spacing",
+  notReached([element("button", "Save  my\nWork")], heard: ["Selected save my  work, Button"]) == []
+    && notReached([element("button")], heard: ["Cancel, Button"]) == ["Save"])
+let long = "Save " + String(repeating: "my work ", count: 9)
+for (name, utterance, expected) in [
+  ("not when the first part was heard and the rest cut off at 64", String(("Selected " + long).prefix(64)), []),
+  ("a first part of less than 64 is another element", "Selected Save my", [long]),
+  ("a cut text that only ends in the letter it begins with", String(repeating: "x", count: 63) + "s", [long]),
+] {
+  check(name, notReached([element("staticText", long)], heard: [utterance]) == expected)
+}
+check("nothing at both ends is nil", NotReached(before: [], after: []) == nil)
+
 print("# The lines")
 let file = FileManager.default.temporaryDirectory.appending(path: "talkover-\(getpid()).jsonl")
 try Data().write(to: file)
@@ -241,12 +320,15 @@ let noRing: Ring? = nil
 try JSONLines(path: file.path).write([
   ("type", "step"), ("ring", Ring(x: 16, y: 170.666, width: 96, height: 0.5)), ("none", noRing),
   ("rings", [ring(button)]), ("text", "a\u{2028}b\u{2029}c"),
+  ("notReached", NotReached(before: [], after: [element(nil, "Save", button)])),
 ])
 check(
   "schemaVersion 1 after type; an object keeps its order and has two decimals, also in a list; no line separators",
   try String(contentsOf: file, encoding: .utf8)
     == #"{"type":"step","schemaVersion":1,"ring":{"x":16,"y":170.67,"width":96,"height":0.5},"none":null,"#
-    + #""rings":[{"x":40,"y":50,"width":100,"height":44}],"text":"a\u2028b\u2029c"}"# + "\n")
+    + #""rings":[{"x":40,"y":50,"width":100,"height":44}],"text":"a\u2028b\u2029c","#
+    + #""notReached":{"before":[],"after":[{"type":null,"label":"Save","identifier":"id","#
+    + #""frame":{"x":40,"y":50,"width":100,"height":44}}]}}"# + "\n")
 try FileManager.default.removeItem(at: file)
 
 exit(failed ? 1 : 0)

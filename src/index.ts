@@ -56,12 +56,24 @@ export interface Utterance {
   timestamp: string;
 }
 
+/** An element of the app's tree that VoiceOver was not on. */
+export interface MissedElement {
+  /** Apple's name of the kind, such as "button". */
+  type: string | null;
+  label: string;
+  identifier: string;
+  /** In points. */
+  frame: Ring;
+}
+
 /** The `end` line of a walk. `limit`: it was cut off at maxSteps, so the screen may go on. */
 export interface End {
   reason: 'stayed' | 'repeat' | 'silent' | 'limit' | 'error';
   steps: number;
   /** Only with `error`. */
   message?: string;
+  /** Only when elements were missed: those above the first stop and below the last one. Without it, some can still be missed. */
+  notReached?: { before: MissedElement[]; after: MissedElement[] };
 }
 
 const flags = (options: WalkOptions) =>

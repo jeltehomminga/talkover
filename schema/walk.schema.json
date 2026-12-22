@@ -80,12 +80,42 @@
           "description": "The number of step lines without repeat. After an error, the number so far.",
           "type": "integer",
           "minimum": 0
-        }
+        },
+        "notReached": { "$ref": "#/$defs/notReached" }
       },
       "required": ["type", "schemaVersion", "reason", "steps"],
       "if": { "properties": { "reason": { "const": "error" } } },
       "then": { "required": ["message"] },
       "else": { "not": { "required": ["message"] } }
+    },
+    "notReached": {
+      "description": "Only when the walk missed elements: controls and texts with a label that the app's tree has and that VoiceOver was not on. In doubt an element is left out, so a walk without this field can still have missed some. It is no judgement: an app can hide an element from VoiceOver on purpose.",
+      "type": "object",
+      "properties": {
+        "before": {
+          "description": "Wholly above the ring of the first stop, in a tree taken before VoiceOver goes on.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/missedElement" }
+        },
+        "after": {
+          "description": "Wholly below the ring of the last stop, in a tree taken after VoiceOver is off again. Empty with the reason limit.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/missedElement" }
+        }
+      },
+      "required": ["before", "after"],
+      "anyOf": [{ "properties": { "before": { "type": "array", "minItems": 1 } } }, { "properties": { "after": { "type": "array", "minItems": 1 } } }]
+    },
+    "missedElement": {
+      "description": "An element of the app's tree that VoiceOver was not on.",
+      "type": "object",
+      "properties": {
+        "type": { "description": "Apple's name of the kind, such as \"button\", as in a tree dump.", "type": ["string", "null"] },
+        "label": { "description": "As XCUITest gives it.", "type": "string", "minLength": 1 },
+        "identifier": { "description": "As XCUITest gives it, \"\" when empty.", "type": "string" },
+        "frame": { "$ref": "#/$defs/frame" }
+      },
+      "required": ["type", "label", "identifier", "frame"]
     },
     "schemaVersion": {
       "description": "The shape of the line. It goes up when a field is renamed, removed, or changes its type or meaning.",

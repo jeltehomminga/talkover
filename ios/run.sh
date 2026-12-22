@@ -335,12 +335,13 @@ fi
 
 run=$(mktemp -d) || exit 1
 log=$run/xcodebuild.log
-say "Output of xcodebuild: $log"
+[[ -t 2 ]] || say "Output of xcodebuild: $log" # programs read this line at every run
 
 mkdir -p "$build" || fail "The folder for the build cannot be made: $build"
 exec 8> "$build/.lock" || exit 1
 lockf -s 8
 if needs_build; then
+  [[ ! -t 2 ]] || say "Output of xcodebuild: $log"
   say "Building the runner first, in $build."
   rm -f "$build/.built" $product
   : > "$build/.started" # becomes the stamp: an edit during the build has to count as newer
@@ -408,8 +409,9 @@ copy() {
   if [[ $text == *$'\n'* ]]; then
     # A stay line counts when its words are new, so the line before comes along. The words come from the app: no
     # control character of them may reach the terminal.
-    print -r -- "$last${text%$'\n'*}" | jq -rs --argjson from $(($#last > 0)) --arg limits "$limits" '. as $all | range($from; length) as $i | $all[$i]
-      | ((.utterance // "(no speech)" | gsub("[[:cntrl:]]"; " ")) + if .possiblyTruncated then " (may be cut off)" else "" end
+    print -r -- "$last${text%$'\n'*}" | jq -rs --argjson from $(($#last > 0)) --arg limits "$limits" 'def clean: gsub("[[:cntrl:]]"; " ");
+      . as $all | range($from; length) as $i | $all[$i]
+      | ((.utterance // "(no speech)" | clean) + if .possiblyTruncated then " (may be cut off)" else "" end
         + if .utterance // "" | test("\\p{Co}") then " (a character of an icon font: VoiceOver says other words here)" else "" end) as $said
       | if .type == "step" then "\(.index). \($said)"
         elif .type == "stay" and .utterance != null and .utterance != $all[$i - 1].utterance then "   In the same place: \($said)"
@@ -421,6 +423,14 @@ copy() {
             limit: "it made all the moves it was allowed"
           }[.reason] + " (\(.reason))." + if .reason == "limit" then " The screen may go on."
           else "\nOn a screen that scrolls, a walk can end before the last element. That is a known limit: \($limits)" end
+          + if .notReached then .notReached as {$before, $after} | ($before + $after) as $missed
+              | "\nThe tree of the app has elements that VoiceOver was not on: " + ([
+                  if $before != [] then "\($before | length) above the first stop" else empty end,
+                  if $after != [] then "\($after | length) below the last stop" else empty end
+                ] | join(" and "))
+                + " (" + ($missed[:3] | map("\"\(.label | clean)\"") | join(", "))
+                + if ($missed | length) > 3 then ", and more" else "" end + ")."
+            else "" end
         else empty end' || stop
     last=${${text%$'\n'*}##*$'\n'}$'\n'
     text=${text##*$'\n'}
@@ -462,6 +472,7 @@ if [[ -z $end ]]; then
   code=1
 elif [[ $(jq -r .reason <<< "$end") == error ]]; then
   say "The $command ended with an error: $(jq -r .message <<< "$end")"
+  [[ ! -t 2 ]] || say "Output of xcodebuild: $log"
   code=1
 elif [[ $(jq -r .reason <<< "$end") == incomplete ]]; then
   say "The $command is incomplete. Each error line names a kind that failed and says why."

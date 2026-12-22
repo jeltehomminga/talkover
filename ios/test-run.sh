@@ -44,7 +44,7 @@ trap cleanup EXIT
 trap 'exit 1' INT TERM HUP
 
 failed=0
-xcrun --sdk macosx swiftc -O -swift-version 6 TalkOverRunner/{JSONLines,Ring,Standstill}.swift tests/main.swift \
+xcrun --sdk macosx swiftc -O -swift-version 6 TalkOverRunner/{JSONLines,NotReached,Ring,Standstill}.swift tests/main.swift \
   -o "$work/checks" && "$work/checks" || failed=1
 
 cat > "$work/bin/getconf" << 'END'
@@ -186,6 +186,14 @@ if [[ $FAKE_MODE == incomplete ]]; then
   say '{"type":"error","schemaVersion":1,"kind":"dynamicType","message":"no such thing"}'
   end='"reason":"incomplete"'
 fi
+element() { printf '{"type":"button","label":"%s","identifier":"","frame":{"x":1,"y":2,"width":3,"height":4}}' "$1"; }
+case $FAKE_MODE in
+  missed-above) end+=",\"notReached\":{\"before\":[$(element 'Ba\u001bck')],\"after\":[]}" ;;
+  missed-below) end+=",\"notReached\":{\"before\":[],\"after\":[$(element Help),$(element Me),$(element Last)]}" ;;
+  missed-both) end+=",\"notReached\":{\"before\":[$(element Back),$(element Top)],\"after\":[$(element Help),$(element Me),$(element Last)]}" ;;
+  missed-limit) end="\"reason\":\"limit\",\"notReached\":{\"before\":[],\"after\":[$(element Help)]}" ;;
+  missed-error) end="\"reason\":\"error\",\"message\":\"x\",\"notReached\":{\"before\":[],\"after\":[$(element Help)]}" ;;
+esac
 [[ $FAKE_MODE != slow-off ]] || sleep 1.5
 echo 0 > "$FAKE/voiceover-$udid"
 [[ $FAKE_MODE == no-end ]] || say "{\"type\":\"end\",\"schemaVersion\":1,$end,\"$count\":$((step - 1))}"
@@ -210,6 +218,11 @@ walk() { # a walk of simulator $1, with further options
 
 audit() { # an audit of simulator $1, with further options
   "$runner/run.sh" audit --bundle-id com.example.app --udid "$@" > "$work/out" 2> "$work/err"
+}
+
+in_terminal() { # a short walk of simulator A with stdout and stderr in a terminal
+  FAKE_STEPS=1 /usr/bin/script -q /dev/null "$runner/run.sh" walk --bundle-id x --udid $A < /dev/null 2> "$work/err" | tr -d '\r' > "$work/out"
+  return ${PIPESTATUS[0]}
 }
 
 walk_on() { # starts a long walk of simulator A with the command in front of it, and waits for VoiceOver
@@ -308,8 +321,8 @@ grep -q "fake xcodebuild build-for-testing" "$log" && grep -q "fake xcodebuild t
 check "the log on stderr holds the output of the build and of the walk"
 [[ $(ls "${log%/*}") == xcodebuild.log && $(cat "$FAKE/methods") == testWalk ]]
 check "only the log stays, and nothing turned VoiceOver off a second time"
-walk $A && printed && builds 1 && ! said "Building"
-check "second walk: no build, also after the folders that xcodebuild makes in the project, and no lock held"
+walk $A && printed && builds 1 && ! said "Building" && said "Output of xcodebuild: "
+check "second walk: no build, the log named all the same, also after the folders that xcodebuild makes in the project, and no lock held"
 
 expected="TALKOVER_BUNDLE_ID=com.example.app
 TALKOVER_KINDS=contrast,elementDetection,hitRegion,sufficientElementDescription,dynamicType,textClipped,trait
@@ -388,6 +401,28 @@ cache=$(cd "$work" && pwd -P)/cache
   [[ -e $cache/.built ]] && (cd "$work" && TALKOVER_BUILD_DIR=cache "$runner/run.sh" doctor > "$work/out") &&
   grep -q -F "\"name\":\"runner\",\"ok\":true,\"detail\":\"Built in $cache," "$work/out"
 check "TALKOVER_BUILD_DIR, relative to the caller: the walk builds there, and doctor looks there"
+in_terminal && ! grep -q "Output of xcodebuild" "$work/out"
+check "a walk in a terminal without a build: no line with the log"
+touch "$runner/TalkOverRunner/VoiceOverTests.swift"
+in_terminal && builds 8 && grep -q "Output of xcodebuild: /" "$work/out"
+check "a walk in a terminal that builds: the line with the log"
+
+echo "# Elements that VoiceOver was not on"
+in_terminal && ! grep -q "The tree of the app" "$work/out"
+check "none in the end line: no word of them in a terminal"
+missed() { # the mode, then the end of the sentence
+  FAKE_MODE=$1 in_terminal && [[ $(tail -1 "$work/out") == "The tree of the app has elements that VoiceOver was not on: $2" ]]
+  check "$1, in a terminal: $2"
+}
+missed missed-above '1 above the first stop ("Ba ck").'
+missed missed-below '3 below the last stop ("Help", "Me", "Last").'
+missed missed-both '2 above the first stop and 3 below the last stop ("Back", "Top", "Help", and more).'
+missed missed-limit '1 below the last stop ("Help").'
+FAKE_MODE=missed-error in_terminal
+[[ $? == 1 ]] && ! grep -q "The tree of the app" "$work/out" && grep -q "Output of xcodebuild: /" "$work/out"
+check "an end with an error: no word of them in a terminal, but the line with the log, exit 1"
+FAKE_MODE=missed-both walk $A && printed && grep -q '"notReached"' "$work/out"
+check "the end line with them, to a pipe: byte for byte, exit 0"
 
 echo "# Every way out"
 for signal in INT TERM HUP; do

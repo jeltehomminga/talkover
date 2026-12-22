@@ -5,7 +5,7 @@ import XCTest
 /// Sees in screenshots where VoiceOver is. With a folder for pictures it also keeps them there as PNG files.
 @MainActor
 final class Screen {
-  private let statusBar: Double
+  let statusBar: Double
   private let isDark = XCUIDevice.shared.appearance == .dark
   private let pictures: URL?
   private var last, before: Sight

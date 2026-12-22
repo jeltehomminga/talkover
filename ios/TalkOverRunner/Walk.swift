@@ -19,6 +19,35 @@ struct Walk {
     var ring: Ring?
   }
 
+  /// What the `end` line tells about the walk.
+  private struct Trail {
+    var steps = 0
+    /// Nil as long as the walk has not come to its end.
+    var reason: String?
+    /// The app before VoiceOver was on.
+    var app: TreeElement?
+    var statusBar = 0.0
+    private(set) var first, last: Ring?
+    /// From the first element on.
+    private var rings: [Ring] = []
+    private var heard: [String] = []
+
+    mutating func start(_ move: Move) {
+      (first, rings, heard) = (move.ring, [], [])
+      add(move)
+    }
+
+    mutating func add(_ move: Move) {
+      last = move.ring
+      if let ring = move.ring { rings.append(ring) }
+      if let text = move.text { heard.append(text) }
+    }
+
+    func missed(_ end: NotReached.End, in app: TreeElement?) -> [TreeElement] {
+      app.map { NotReached.elements(end, end == .before ? first : last, in: $0, statusBar: statusBar, rings: rings, heard: heard) } ?? []
+    }
+  }
+
   private let run: Run
   private let maxRepeats: Int
   private let maxSilent: Int
@@ -38,21 +67,41 @@ struct Walk {
   }
 
   func callAsFunction() throws {
-    var steps = 0
-    try run { try walk(steps: &steps) } results: { [("steps", steps)] }
+    var trail = Trail()
+    try run {
+      let reason = try walk(&trail)
+      trail.reason = reason
+      return reason
+    } results: {
+      var results: [(String, any Encodable)] = [("steps", trail.steps)]
+      // When VoiceOver did not go off, the end line is an error.
+      if let reason = trail.reason, !run.voiceOver.isEnabled,
+        let notReached = NotReached(
+          before: trail.missed(.before, in: trail.app),
+          after: reason == "limit" ? [] : trail.missed(.after, in: tree()))
+      {
+        results.append(("notReached", notReached))
+      }
+      return results
+    }
   }
 
-  private func walk(steps: inout Int) throws -> String {
+  /// Nil when Apple cannot give it: a walk goes on without.
+  private func tree() -> TreeElement? { (try? run.app.snapshot()).map(TreeElement.init) }
+
+  private func walk(_ trail: inout Trail) throws -> String {
     let name = run.app.label
 
     try run.turnOff()
+    trail.app = tree()
     let screen = try Screen(pictures: pictures)
+    trail.statusBar = screen.statusBar
     try run.check()
     try run.voiceOver.enable()
 
-    let first = try moveToFirst(appName: name, on: screen)
+    let first = try moveToFirst(appName: name, on: screen, &trail)
     var index = 1
-    steps = 1
+    trail.steps = 1
     try write(first, on: screen, index: index)
     try pauseAfterLine()
     var standstill = Standstill(heard: first.text)
@@ -70,12 +119,13 @@ struct Walk {
         (move.moved, move.ring) = try screen.look(sameWords: false, again: true)
       }
       place = move.ring
+      trail.add(move)
       standstill.add(move.text, moved: move.moved)
       if move.moved == false {
         try write(move, on: screen)
       } else {
         index += 1
-        if standstill.repeats == 0 { steps += 1 }
+        if standstill.repeats == 0 { trail.steps += 1 }
         try write(move, on: screen, index: index, repeats: standstill.repeats)
       }
       try pauseAfterLine()
@@ -86,15 +136,20 @@ struct Walk {
 
   /// VoiceOver mostly starts on the first element, but an app or iOS can put it elsewhere. So go back until it stands
   /// still, by the same rules as at the end. The first text has the app's name in it, "selected MyApp Home Button"; the
-  /// moves back give the plain text.
-  private func moveToFirst(appName: String, on screen: Screen) throws -> Move {
+  /// moves back give the plain text. When the tree still has elements above, moves were perhaps lost: then it tries again.
+  private func moveToFirst(appName: String, on screen: Screen, _ trail: inout Trail) throws -> Move {
     let limit = 200
+    var tries = 3
     let landing = try move(firstSpeech, on: screen).text?.replacingOccurrences(of: "\(appName) ", with: "")
     var standstill = Standstill(heard: landing)
     for _ in 0..<limit {
       let move = try next(run.voiceOver.moveBackward, after: standstill, on: screen)
       standstill.add(move.text, moved: move.moved)
-      if standstill.end(maxRepeats: maxRepeats, maxSilent: maxSilent) != nil { return move }
+      guard standstill.end(maxRepeats: maxRepeats, maxSilent: maxSilent) != nil else { continue }
+      trail.start(move)
+      tries -= 1
+      if tries == 0 || trail.missed(.before, in: trail.app).isEmpty { return move }
+      standstill = Standstill(heard: move.text)
     }
     throw Failure("VoiceOver did not reach the first element in \(limit) moves.")
   }

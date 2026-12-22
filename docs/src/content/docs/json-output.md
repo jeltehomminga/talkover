@@ -73,6 +73,24 @@ The walk of Settings has no `stay` line: it ended at its limit before VoiceOver 
 | `reason` | string | `"stayed"`, `"repeat"`, `"silent"`, `"limit"` or `"error"`. What each one means: [how a walk ends](/talkover/how-it-works/#how-a-walk-ends) |
 | `message` | string | Only with `"error"`: what went wrong, for instance `"The walk was stopped."` |
 | `steps` | number | The number of `step` lines without `repeat`. After an error, the number so far |
+| `notReached` | object | Only when the walk missed elements: those that the app's tree has above the first stop or below the last one, and that VoiceOver was not on |
+
+`notReached` always has both arrays, and at least one of them is not empty:
+
+```json
+"notReached":{"before":[{"type":"button","label":"Back","identifier":"","frame":{"x":1,"y":2,"width":3,"height":4}}],"after":[]}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `before` | array | Controls and texts with a label that are wholly above the ring of the first stop. From a tree taken before VoiceOver goes on |
+| `after` | array | The same, wholly below the ring of the last stop. From a tree taken after VoiceOver is off again. Always empty with the reason `limit` |
+
+Each element has `type`, `label`, `identifier` and `frame`, as in [a tree dump](#a-tree-dump). Here `label` is never empty and `frame` is never `null`.
+
+- **No `notReached` does not prove that VoiceOver reached everything.** In doubt an element is left out: a cell or a group with a label and what is inside it, the keyboard, an element partly off the screen, and an element whose label was heard. When the `ring` of the first or the last stop is `null`, that side stays empty.
+- **It is no judgement.** It says what the tree has and the walk has not. An app can hide an element from VoiceOver on purpose, or give it another place in the order.
+- With the reason `error` there is no `notReached`. The exit code of any other walk stays 0. In a terminal, a sentence after the end of the walk says how many elements there are, with at most three of their labels.
 
 ## An audit
 
@@ -267,4 +285,4 @@ Exit 0 when the walks are the same, 1 when they differ, and 2 when a file cannot
 
 ## stderr
 
-`run.sh` writes its messages to stderr: the path of xcodebuild's log, `Building the runner first, in <folder>.` when it builds, why a run stopped or failed, and a note when an audit is incomplete.
+`run.sh` writes its messages to stderr: the path of xcodebuild's log (in a terminal only when it builds or a run fails), `Building the runner first, in <folder>.` when it builds, why a run stopped or failed, and a note when an audit is incomplete.
