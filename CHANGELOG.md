@@ -6,6 +6,8 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-22
+
 ### Added
 
 - The `end` line of a walk has `notReached` when the app's tree has controls or texts above the first stop or below the last one that VoiceOver was not on. In a terminal, a sentence names up to three of them. The exit code stays 0. In doubt an element is left out, so a walk without it can still have missed something.
@@ -141,7 +143,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/jeltehomminga/talkover/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/jeltehomminga/talkover/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/jeltehomminga/talkover/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/jeltehomminga/talkover/compare/v0.9.0...v0.9.1
