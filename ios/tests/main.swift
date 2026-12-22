@@ -156,6 +156,10 @@ func strips(_ side: CGRectEdge, away: Double, _ range: ClosedRange<Double>, _ co
     }
   }
 }
+check(
+  "5 pixels, exactly half a pixel off at the top and the bottom: both are 6 wide there",
+  picture([softRing(button, 0.5, [.minYEdge, .maxYEdge])]).rings().map(\.ring)
+    == [Ring(x: 40, y: 149.0 / 3, width: 100, height: 133.0 / 3)])
 let largeCorners = [strips(.maxXEdge, away: -1, 0...18, grey(0.02)), strips(.maxXEdge, away: 0, 18...30, grey(0.93))]
 check(
   "5 pixels, between two pixels: large round corners that bend into the side",

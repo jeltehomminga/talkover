@@ -124,7 +124,7 @@ struct Picture {
       // has no other sides with exactly this grey. A black box can have a grey line at some sides, so there no melting.
       let greys = whole.compactMap { $0.greyOutside(edge) }
       let sharp = greys.count(where: { $0 == Self.grey })
-      guard greys.count == whole.count, sharp == whole.count || sharp * 2 >= whole.count && isNarrow(whole)
+      guard greys.count == whole.count, sharp == whole.count || sharp * 2 >= whole.count && isNarrow(whole, atMost: 6)
       else { return nil }
       outside = [5, 5, 2, 2]
       // Text can touch this line, and it melts into a border or an element of its own color.
@@ -150,9 +150,9 @@ struct Picture {
     ]
   }
 
-  private func isNarrow(_ sides: [Side]) -> Bool {
+  private func isNarrow(_ sides: [Side], atMost width: Int = 5) -> Bool {
     let places = sides.flatMap(\.straight)
-    return places.count(where: { $0.width == 5 }) * 2 >= places.count
+    return places.count(where: { $0.width <= width }) * 2 >= places.count
   }
 
   private struct Side {
