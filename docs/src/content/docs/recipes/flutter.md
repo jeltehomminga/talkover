@@ -82,10 +82,10 @@ talkover walk --out walk.jsonl
 talkover diff known-good.jsonl walk.jsonl
 ```
 
-In the same basket, without the tooltip of the first remove button, one line changed. It was recorded before TalkOver found the rings between two pixels, so `moved` is `null`:
+In the same basket, without the tooltip of the first remove button, one line changed:
 
 ```json
-{"type":"changed","schemaVersion":1,"before":{"line":4,"type":"step","index":3,"utterance":"Remove milk Button","possiblyTruncated":false,"moved":null},"after":{"line":4,"type":"step","index":3,"utterance":"Button","possiblyTruncated":false,"moved":null}}
+{"type":"changed","schemaVersion":1,"before":{"line":4,"type":"step","index":3,"utterance":"Remove milk Button","possiblyTruncated":false,"moved":true},"after":{"line":4,"type":"step","index":3,"utterance":"Button","possiblyTruncated":false,"moved":true}}
 {"type":"different","schemaVersion":1,"added":0,"removed":0,"changed":1,"unchanged":9}
 ```
 
@@ -93,6 +93,6 @@ In the same basket, without the tooltip of the first remove button, one line cha
 
 ## What is different on Flutter
 
-- **Frames can end between two pixels.** A text can be 27.84 points wide. TalkOver 0.11.0 and older find no `ring` there, and can end a walk early at neighbours with the same words. Newer versions do find it, rounded to whole pixels: in the basket, all 8 stops had a `ring`, and a walk past three buttons "Edit" in a row went on to the last element. With three or four such sides, `ring` is still `null`. See [Limits](/talkover/limits/).
+- **Frames can end between two pixels.** A text can be 27.84 points wide. TalkOver finds the `ring` there since 0.11.1, rounded to whole pixels: in the basket, all 8 stops had a `ring`, and a walk past three buttons "Edit" in a row went on to the last element. Older versions often give `null`, and can end a walk early at neighbours with the same words. With three or four such sides, `ring` is still `null`. See [Limits](/talkover/limits/).
 - **An image without a `semanticLabel` is no stop.** VoiceOver passes it by, so a walk does not show it. `talkover tree` does, as an `image` with an empty label.
-- **A list was walked to its end.** In a `ListView` of 30 rows with different words, VoiceOver was on every row, in three walks.
+- **A list was walked to its end.** In a `ListView` of 30 rows with different words, VoiceOver was on every row, in four walks. Only 13 of its 31 stops had a `ring`: at nearly all others, VoiceOver's Caption Panel lay over the element. The words are not affected.
