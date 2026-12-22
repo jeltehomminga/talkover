@@ -6,6 +6,8 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-22
+
 ### Fixed
 
 - `ring` and `moved` are filled in for an element whose frame ends between two pixels, as often on Flutter. Neighbours with the same words, such as three buttons "Edit", no longer end a walk there.
@@ -147,7 +149,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/jeltehomminga/talkover/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/jeltehomminga/talkover/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/jeltehomminga/talkover/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/jeltehomminga/talkover/compare/v0.9.1...v0.10.0

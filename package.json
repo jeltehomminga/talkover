@@ -1,6 +1,6 @@
 {
   "name": "talkover",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Walks an iOS app in the Simulator with real VoiceOver and prints what it says at every stop: a list in the terminal, JSON lines for tests, CI and AI agents. Needs no source code and does not depend on the app's framework: native, React Native, Expo, Flutter or another.",
   "keywords": [
     "voiceover",
