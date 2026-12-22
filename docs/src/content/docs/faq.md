@@ -17,7 +17,9 @@ No. You need the app installed and running in a booted simulator, on the screen 
 
 ## Which frameworks does it work with?
 
-A walk does not look inside your app: it listens to VoiceOver and looks at the screen, so how the app is built should not matter. The tree and the audit read what XCUITest gives of the app. Not every framework has been tried. There are recipes for [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/).
+A walk does not look inside your app: it listens to VoiceOver and looks at the screen, so it does not depend on a framework, and your app needs no library or change for it. What VoiceOver can say does depend on what the framework tells iOS about each element. The tree and the audit, and the check for elements that a walk missed, read what XCUITest gives of the app.
+
+Tried so far: Apple's Settings, and React Native with Expo. Not tried yet: Flutter and other frameworks that draw their own controls. If you walk an app made with one, tell us in [Discussions](https://github.com/jeltehomminga/talkover/discussions) what came out. There are recipes for [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/).
 
 ## Will it tell me whether my app is accessible?
 

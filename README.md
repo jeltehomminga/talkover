@@ -26,6 +26,8 @@ by [Jelte Homminga](https://stellar-web.dev)
 
 It is for iOS developers and testers who want to know what VoiceOver says in their app, and in which order, without walking it by hand, and for the scripts, CI jobs and AI agents that check it for them. It reports and does not judge.
 
+It does not depend on how your app is built. TalkOver listens to VoiceOver and looks at the screen, so it needs no source code, no library in your app and no change to it. Tried so far on Apple's Settings and on React Native with Expo; others, such as Flutter, [not yet](https://jeltehomminga.github.io/talkover/faq/#which-frameworks-does-it-work-with).
+
 Issues and pull requests are welcome. Answers come from 4 January 2027 on.
 
 ## Before you try it
@@ -34,6 +36,7 @@ Issues and pull requests are welcome. Answers come from 4 January 2027 on.
 - **macOS only, with Xcode 27.2 or 27.3 and a simulator with iOS 27.2.** TalkOver was tested with those, on macOS 27.0 and 27.2. For Xcode 27, Apple asks for [macOS Tahoe 26.6 or later](https://developer.apple.com/support/xcode/). TalkOver refuses older versions of Xcode and iOS. Newer ones it accepts, but they were not tried.
 - **Node 24 or later** for `npx talkover` and the JavaScript API. Homebrew, `install.sh` and a clone need no Node.
 - **It plays aloud.** VoiceOver speaks through the Mac's sound during every walk. Muted, the walk gives the same text.
+- **A walk can miss elements.** On a screen that scrolls it can end before the last one, and now and then it begins after the first. The end of the walk names those that TalkOver knows it missed, which is not always all of them.
 
 More, such as text that VoiceOver cuts at 64 characters: [Limits](https://jeltehomminga.github.io/talkover/limits/).
 
@@ -61,7 +64,7 @@ The first line lets Homebrew 7 install this one formula from a tap outside Homeb
 
 When something does not work, run `npx talkover doctor` first. It says what to fix, and changes nothing.
 
-Other ways to install and every command are on the [Quick start page](https://jeltehomminga.github.io/talkover/quick-start/).
+Other ways to install and every command, also Apple's accessibility audit and a dump of the accessibility tree, are on the [Quick start page](https://jeltehomminga.github.io/talkover/quick-start/).
 
 ## What you get
 

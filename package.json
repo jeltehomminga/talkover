@@ -1,7 +1,7 @@
 {
   "name": "talkover",
   "version": "0.11.0",
-  "description": "Drives real VoiceOver in the iOS Simulator and prints what it says, as JSON lines. For React Native, Expo and native iOS apps.",
+  "description": "Walks an iOS app in the Simulator with real VoiceOver and prints what it says at every stop: a list in the terminal, JSON lines for tests, CI and AI agents. Needs no source code and does not depend on the app's framework: native, React Native, Expo or another.",
   "keywords": [
     "voiceover",
     "accessibility",
@@ -11,6 +11,9 @@
     "simulator",
     "react-native",
     "expo",
+    "swiftui",
+    "uikit",
+    "jest",
     "testing"
   ],
   "homepage": "https://jeltehomminga.github.io/talkover/",

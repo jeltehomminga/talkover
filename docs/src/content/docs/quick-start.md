@@ -45,7 +45,7 @@ Open your app in the simulator, on the screen you want to hear, and walk it:
 npx talkover walk
 ```
 
-TalkOver walks the app in front and does not restart it, so it stays on that screen. The end of the list says why the walk ended. `stayed` means that VoiceOver did not move on: mostly at the last element, but on a screen that scrolls it can also [get stuck before it](/talkover/limits/#what-voiceover-can-get-wrong). All reasons are in [how a walk ends](/talkover/how-it-works/#how-a-walk-ends).
+TalkOver walks the app in front and does not restart it, so it stays on that screen. The end of the list says why the walk ended. `stayed` means that VoiceOver did not move on: mostly at the last element, but on a screen that scrolls it can also [get stuck before it](/talkover/limits/#what-voiceover-can-get-wrong). All reasons are in [how a walk ends](/talkover/how-it-works/#how-a-walk-ends). When TalkOver sees that VoiceOver was not on some elements above the first stop or below the last one, one more sentence names them.
 
 The recipes for [React Native](/talkover/recipes/react-native/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) go from your code to what VoiceOver says.
 

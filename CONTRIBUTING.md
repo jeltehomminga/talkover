@@ -26,7 +26,7 @@ ios/test-run.sh
 tests/action-test.sh
 ```
 
-`ios/test-run.sh` takes under a minute. It checks how the ring and the end of a walk are found, on drawn pictures, the form of the JSON lines, and `run.sh` with fakes of Xcode's commands. `tests/action-test.sh` checks the script of the GitHub Action, with a fake `talkover`, in a second. Run both before every pull request, and paste the last lines of `ios/test-run.sh` into the pull request.
+`ios/test-run.sh` takes under a minute. It checks how the ring and the end of a walk are found, on drawn pictures, which elements a walk missed, the form of the JSON lines, and `run.sh` with fakes of Xcode's commands. `tests/action-test.sh` checks the script of the GitHub Action, with a fake `talkover`, in a second. Run both before every pull request, and paste the last lines of `ios/test-run.sh` into the pull request.
 
 The npm package, in `src/`, needs the Node version of `.node-version` (24.24.0). Its tests start a fake `run.sh`, and need no simulator either:
 
@@ -90,7 +90,7 @@ GitHub checks every pull request and every push to `main` ([`ci.yml`](.github/wo
 ## What happens to your pull request
 
 - Within an hour it gets labels for the folders it changes: `runner`, `docs`, `schema` or `ci`.
-- [Gemini Code Assist](https://github.com/apps/gemini-code-assist) reviews it, by the rules in [`.gemini/styleguide.md`](.gemini/styleguide.md): plain words, how JSON lines are written, when `schemaVersion` goes up, the shell habits, and a check for each change. Its comments are advice. Fix what helps, and answer the rest; a comment of the bot alone does not stop a merge.
+- A bot, now GitHub Copilot, may review it. The rules of this repo are in [`.gemini/styleguide.md`](.gemini/styleguide.md): plain words, how JSON lines are written, when `schemaVersion` goes up, the shell habits, and a check for each change. Its comments are advice. Fix what helps, and answer the rest; a comment of the bot alone does not stop a merge.
 - On your first pull request, the checks may wait until a maintainer has read the change and approved them.
 - A maintainer looks at open pull requests once a week, and reviews one when CI is green and every commit is signed off. A pull request with red checks waits until they are green.
 

@@ -59,6 +59,8 @@ For the walk of Apple's Settings app, it prints:
 | `limit` | The walk reached `--max-moves` (200 by default). The screen may go on |
 | `error` | The walk broke off. `message` says why |
 
+`stayed` is mostly the last element, but VoiceOver can also [get stuck](/talkover/limits/#what-voiceover-can-get-wrong) before it. When the line has `notReached`, the app's tree has elements above the first stop (`before`) or below the last one (`after`) that VoiceOver was not on: name them, and walk again. An app can also hide them on purpose. Without `notReached`, elements can still be missed.
+
 No `end` line with exit 1 means that the runner crashed. With exit 128 plus a signal number, a signal ended `run.sh` before the runner started.
 
 ## Read the steps
@@ -104,7 +106,7 @@ Paste this into your agent's instructions file. With npm, write `npx talkover` i
 - Exit 1: the walk could not run or broke off. Tell me what stderr says.
 - Exit 2: the Mac or the simulator is not ready. Tell me the fix that stderr gives, and change nothing yourself. When it lists several booted simulators, ask me which one, and add `--udid <udid>`.
 - Read the lines with `jq -c 'del(.ring, .seconds, .picture)' walk.jsonl`.
-- Read the `end` line first and name its `reason`. `limit`: the screen may go on. `error`: quote its `message`. No `end` line and exit 1: the runner crashed.
+- Read the `end` line first and name its `reason`. `limit`: the screen may go on. `error`: quote its `message`. No `end` line and exit 1: the runner crashed. `notReached`: name the elements in it, and walk again.
 - `"utterance": null` is a stop where VoiceOver said nothing. Name its `index`.
 - `"possiblyTruncated": true`: the text may be cut off at 64 characters. Do not judge its end.
 - A `stay` line with other words than the line before is another element with the same frame, or the same element read again with the hint about its custom actions.

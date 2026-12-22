@@ -87,7 +87,7 @@ One object for each `step` line, with the fields of [the step line](/talkover/js
 | `picture` | string | Only with `pictures`: the file of the screenshot |
 | `timestamp` | string | When your loop got the stop, as an ISO time |
 
-Apple's service gives no element ids, so a stop has none. TypeScript types come with the package: `Utterance`, `End`, `WalkOptions` and `TalkOverError`.
+Apple's service gives no element ids, so a stop has none. TypeScript types come with the package: `Utterance`, `End`, `MissedElement`, `WalkOptions` and `TalkOverError`.
 
 ## Errors
 
