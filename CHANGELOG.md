@@ -6,6 +6,10 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `ring` and `moved` are filled in for an element whose frame ends between two pixels, as often on Flutter. Neighbours with the same words, such as three buttons "Edit", no longer end a walk there.
+
 ## [0.11.0] - 2026-12-22
 
 ### Added

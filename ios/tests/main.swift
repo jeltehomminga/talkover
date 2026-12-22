@@ -156,7 +156,7 @@ func strips(_ side: CGRectEdge, away: Double, _ range: ClosedRange<Double>, _ co
     }
   }
 }
-let largeCorners = [strips(.maxXEdge, away: -1, 0...16, grey(0.02)), strips(.maxXEdge, away: 0, 16...30, grey(0.93))]
+let largeCorners = [strips(.maxXEdge, away: -1, 0...18, grey(0.02)), strips(.maxXEdge, away: 0, 18...30, grey(0.93))]
 check(
   "5 pixels, between two pixels: large round corners that bend into the side",
   picture([softRing(button, 0.52)] + largeCorners).rings().map(\.ring) == [ring(button)])
@@ -191,7 +191,29 @@ for (name, drawings) in [
   ("three sides between two pixels", [softRing(button, 0.3, [.minXEdge, .maxXEdge, .minYEdge])]),
   ("a border with two black dots outside", [border(button), strips(.maxXEdge, away: -2, 35...36, black)]),
   ("a line of 4 pixels", [lines(pixels(button), radius: 4, [(2, 1, white), (1, 0, grey(128 / 255)), (0, -4, black)])]),
+  ("a soft side with larger corners", [softRing(button, 0.52), strips(.maxXEdge, away: -1, 0...25, grey(0.02))]),
   ("a pill", [lines(pixels(button), radius: 20, [(2, 1, white), (1, 0, grey(128 / 255)), (0, -5, black)])]),
+  (
+    "a black bar with a grey line above and below it",
+    [fill(button.insetBy(dx: 0, dy: -1.0 / 3), grey(128 / 255)), fill(button)]
+  ),
+  ("a side without white next to the grey", [softRing(button, 0.3), strips(.maxXEdge, away: 1, 0...151, grey(0.8))]),
+  (
+    "a line whose left side is only in the row that sticks out",
+    [
+      lines(CGRect(x: 1, y: 99, width: 300, height: 102), radius: 0, [(0, -6, black)]),
+      { context in
+        context.setFillColor(grey(0.05))
+        context.fill([CGRect(x: 0, y: 99, width: 301, height: 1)])
+        context.setFillColor(black)
+        context.fill([CGRect(x: 0, y: 99, width: 40, height: 1), CGRect(x: 200, y: 99, width: 30, height: 1)])
+      },
+    ]
+  ),
+  (
+    "a line with four sides in the grey of the ring and larger corners",
+    [narrowRing(button)] + [CGRectEdge.minXEdge, .maxXEdge].map { strips($0, away: -1, 0...18, grey(0.02)) }
+  ),
   ("a side in almost the grey of the ring", [narrowRing(button), strips(.maxXEdge, away: 0, 30...40, grey(0.55))]),
   ("a side in a color", [softRing(button, 0.3, tint: CGColor(srgbRed: 0.5, green: 0.6, blue: 0.5, alpha: 1))]),
   (

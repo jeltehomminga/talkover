@@ -108,7 +108,7 @@ struct Picture {
       sides = self.sides(of: shape)
     }
     let whole = sides.filter { !$0.cut }
-    guard !whole.isEmpty, whole.allSatisfy(\.isUnbroken),
+    guard !whole.isEmpty, whole.allSatisfy(\.isUnbroken), !sides.contains(where: \.places.isEmpty),
       zip(sides, isBulging).allSatisfy({ !$1 || Self.isNear($0.middle.outside[0], line) })
     else { return nil }
     // iOS draws two kinds, see docs/src/content/docs/how-it-works.mdx: 6 pixels with an edge on both sides, or 5 with an edge outside only.
@@ -121,10 +121,11 @@ struct Picture {
       outside = sides.map { $0.middle.outsideOfWide(line, edge) ?? 0 }
     } else {
       // iOS draws a side at its true place, and a frame can end between two pixels. The border of an app can too, but it
-      // has no other sides with exactly this grey.
+      // has no other sides with exactly this grey. A black box can have a grey line at some sides, so there no melting.
       let greys = whole.compactMap { $0.greyOutside(edge) }
       let sharp = greys.count(where: { $0 == Self.grey })
-      guard greys.count == whole.count, sharp * 2 >= whole.count else { return nil }
+      guard greys.count == whole.count, sharp == whole.count || sharp * 2 >= whole.count && isNarrow(whole)
+      else { return nil }
       outside = [5, 5, 2, 2]
       // Text can touch this line, and it melts into a border or an element of its own color.
       isClear =
@@ -172,7 +173,7 @@ struct Picture {
       guard let grey = middle.outside.first, grey & 0xFF_FFFF == (grey & 0xFF) * 0x01_0101 else { return nil }
       let isSharp = grey == Picture.grey
       // Another grey changes slightly on the way to a round corner.
-      guard corners <= 36,
+      guard corners <= (isSharp ? 30 : 36),
         straight.allSatisfy({ place in
           place.width >= 5 && place.hasOutside(isSharp ? grey : place.outside[0], edge)
             && Picture.isNear(place.outside[0], grey)
