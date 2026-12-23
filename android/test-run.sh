@@ -621,6 +621,8 @@ which_run() {
   check "also with a stderr that is closed"
   finds "R5CT1234\tunauthorized\n" walk && [[ $(< "$here/out") == "ios walk" && ! -s $here/err ]]
   check "no simulator, no device: iOS, without a word more"
+  finds "$D\tdevice\n" walk --udid "" && [[ $(< "$here/out") == "ios walk --udid " ]]
+  check "an empty --udid: iOS, which refuses it"
   finds "$D\tdevice\n" audit && [[ $(< "$here/out") == "ios audit" ]]
   check "audit stays on iOS"
 }

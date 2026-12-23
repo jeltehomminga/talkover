@@ -23,7 +23,7 @@ npx talkover walk
 
 When no simulator is booted, both take the one emulator that runs, and name it: `No simulator is booted: using the Android emulator emulator-5554.` TalkOver finds it by itself since 0.13.0; with 0.12.0, add `--udid emulator-5554`.
 
-`doctor` says what is missing and how to put it right. `npx talkover --help` prints the options and the exit codes; without npm, `talkover help --android` does.
+`doctor` says what is missing and how to put it right. When it talks about Xcode or a simulator, TalkOver found no emulator: start one, or run `npx talkover doctor --android`, which checks the SDK too. `npx talkover --help` prints the options and the exit codes; without npm, `talkover help --android` does.
 
 The options `--max-steps`, `--pause`, `--pictures` and `--out` work as on iOS. `--bundle-id` (the package name) does not open your app or bring it to the front: the walk does not start when another app is there. `audit`, `tree` and `turn` do not exist on Android.
 

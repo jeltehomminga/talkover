@@ -104,7 +104,7 @@ When no simulator is booted and one emulator runs, a plain `talkover doctor` or 
 When a simulator is booted too, a plain command is for iOS. Then give every `doctor` and `walk` the option `--udid <serial>`, with the serial that `adb devices` shows. Do the same when several emulators run: without it, the command exits 2 and lists them. TalkOver never takes a phone by itself: that needs its serial, or `--android` when it is the one device connected. A serial that does not start with `emulator-` has to be connected, or needs `--android` too.
 
 1. Ask the user which emulator to use, and whether you may walk it, also when TalkOver finds it by itself. Say what a walk does there: TalkBack is on and speaks aloud (`--silent` leaves the voice out), and a small helper app is installed and is the device's speech engine until the walk ends. Then the settings go back as they were; the helper stays installed, switched off.
-2. `talkover doctor` says what is missing. When an earlier walk was broken off, it also puts the device's settings back.
+2. `talkover doctor` says what is missing. When it talks about Xcode or a simulator, TalkOver found no emulator: `talkover doctor --android` then checks the SDK and the device. When an earlier walk was broken off, it also puts the device's settings back.
 3. Open the app on the screen to read. A walk does not start it.
 4. `talkover walk --max-moves 30 --out "$TMPDIR/talkover-walk.jsonl"`
 
