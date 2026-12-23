@@ -9,7 +9,7 @@ description: Walk a screen on Android with TalkBack, with the same JSON lines as
 
 ## What you need
 
-- A Mac, with the Android SDK (platform tools, build tools and a platform) and a JDK, version 17 or later. TalkOver looks for the SDK in `~/Library/Android/sdk`, or where `ANDROID_HOME` says. When `doctor` finds no JDK, set `JAVA_HOME` to the folder of one. The app in which Android's developers write code brings its own, in `Contents/jbr/Contents/Home` of that app.
+- A Mac, with the Android SDK (platform tools, build tools and a platform) and a JDK, version 17 or later. TalkOver looks for the SDK in `~/Library/Android/sdk`, or where `ANDROID_HOME` says. When `doctor` finds no JDK, set `JAVA_HOME` to the folder of one. Google's own editor for Android apps has one inside, in `Contents/jbr/Contents/Home`.
 - An emulator that `adb devices` shows, with Android 12 or later and Google's TalkBack. Take an image with Google Play: TalkBack is on it. We tried Android 17 only; on an older one, the walk says so and goes on. A phone may work too, but we did not try one.
 - The screen on and unlocked, with your app open on the screen that you want to hear.
 
@@ -52,7 +52,9 @@ Before each swipe, the device checks that TalkBack is still on. When it is not, 
 
 During a walk, the helper is the speech engine of the whole device, and TalkBack is on. TalkBack asks for permission to send notifications when it comes on, over your app; for the time of the walk that question is kept away.
 
-At the end the speech engine, the list of accessibility services, the switch for them and that permission are as they were. TalkBack that was on stays on, and so does any other accessibility service. The part that does this runs on the device, so it also happens after Ctrl-C and when the Mac's side is killed. When the device goes down in the middle, or Android stops everything that came through `adb`, as it can when a cable comes out or USB debugging goes off, the old values are kept in a file on the device, `/data/local/tmp/talkover-before`. When that is gone too, the speech engine goes back to the device's own choice, and TalkBack stays on until you turn it off. Until then TalkBack stays on, and after a restart it has no voice. Run `bin/talkover doctor --udid <serial>`, or walk again: that puts the old values back. What you have set by hand since then stays, but TalkBack goes off unless it was on before the walk.
+At the end the speech engine, the list of accessibility services, the switch for them and that permission are as they were. TalkBack that was on stays on, and so does any other accessibility service. The part that does this runs on the device, so it also happens after Ctrl-C and when the Mac's side is killed.
+
+It does not happen when the device goes down in the middle, or when Android stops everything that came through `adb`, as it can when a cable comes out or USB debugging goes off. TalkBack is then still on, and after a restart it has no voice. Run `bin/talkover doctor --udid <serial>`, or walk again: that puts the old values back, from a file on the device, `/data/local/tmp/talkover-before`. What you have set by hand in the meantime stays, but TalkBack goes off unless it was on before the walk. When that file is gone too, the speech engine goes back to the device's own choice, and you have to turn TalkBack off yourself.
 
 What TalkBack keeps for itself does not go back, such as that it was started before.
 
