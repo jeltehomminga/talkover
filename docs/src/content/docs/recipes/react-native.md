@@ -62,7 +62,7 @@ export function Basket({ onRemoveMilk }: { onRemoveMilk: () => void }) {
 
 `accessibilityRole="header"` makes the text a heading. `accessibilityRole="button"` tells VoiceOver that it can be tapped. `accessibilityLabel` gives the words: "Remove" alone does not say what goes.
 
-The label comes first, then the role word. That is how VoiceOver spoke in Settings: "Settings Heading", "General Button". So the expected shape here, not a recorded one, is "Basket Heading" and "Remove milk Button". Without `accessibilityRole`, a `Pressable` has no role: expect "Remove milk" alone, and nothing that tells the listener it can be tapped.
+The label comes first, then the role word. In [a recorded walk of a small Expo app](/talkover/transcripts/#a-react-native-screen) with this heading and this button, VoiceOver said "Basket Heading" and "Remove milk Button". Without `accessibilityRole`, a `Pressable` has no role: in [the same app with mistakes](/talkover/transcripts/#the-same-screen-with-mistakes), VoiceOver said "Add to basket" alone, and nothing that tells the listener it can be tapped.
 
 ## Read what VoiceOver said
 
