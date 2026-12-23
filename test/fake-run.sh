@@ -1,8 +1,10 @@
 #!/bin/zsh -f
 # SPDX-FileCopyrightText: 2026 The TalkOver contributors
 # SPDX-License-Identifier: Apache-2.0
-# Takes the place of bin/talkover in the tests: keeps its arguments, TALKOVER_BUILD_DIR and pid in $FAKE, and
+# Takes the place of both run.sh in the tests: keeps its platform, arguments, TALKOVER_BUILD_DIR and pid in $FAKE, and
 # plays run.sh as $FAKE_RUN says.
+oldest=27.2
+print -r -- ${0:A:h:t} > $FAKE/platform
 print -r -- "$*" > $FAKE/args
 print -r -- "${TALKOVER_BUILD_DIR-unset}" > $FAKE/build-dir
 print $$ > $FAKE/pid

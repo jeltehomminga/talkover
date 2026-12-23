@@ -10,6 +10,7 @@ beforeEach(() => {
   reset();
   delete process.env.FAKE_RUN;
   delete process.env.FAKE_XCODE;
+  delete process.env.FAKE_DEVICE;
 });
 Object.assign(process.env, env);
 const { walk, walkAll, TalkOverError } = (await import(join(pkg, 'dist', 'index.js'))) as typeof import('../src/index.ts');
@@ -45,6 +46,9 @@ test('Android: without Xcode, with --android and --silent, and the texts of a st
   assert.deepEqual(stop.texts, ['Pay. Button', 'Double-tap to activate']);
   await walkAll({ udid: 'emulator-5554' });
   assert.equal(kept('args'), 'walk --udid emulator-5554');
+  process.env.FAKE_DEVICE = 'emulator-5556';
+  await walkAll();
+  assert.equal(kept('args'), 'walk --udid emulator-5556');
 });
 
 test('onEnd: why the walk ended', async () => {

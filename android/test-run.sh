@@ -29,7 +29,7 @@ END
 
 cat > "$work/bin/adb" << 'END'
 #!/bin/bash
-[[ $1 != devices ]] || { touch "$FAKE/asked"; printf 'List of devices attached\n'; cat "$FAKE/devices"; exit; }
+[[ $1 != devices ]] || { echo asked >> "$FAKE/asked"; printf 'List of devices attached\n'; cat "$FAKE/devices"; exit; }
 [[ $1 != start-server ]] || exit 0
 serial=$2
 shift 2
@@ -48,6 +48,10 @@ case $1 in
     wait $! ;;
 esac
 END
+
+# A Mac with Xcode but without a booted simulator, unless $FAKE says otherwise.
+printf '#!/bin/bash\n[[ ! -e $FAKE/no-xcode ]]\n' > "$work/bin/xcode-select"
+printf '#!/bin/bash\n[[ ! -e $FAKE/no-xcode ]] || touch "$FAKE/window"\n[[ ! -e $FAKE/booted ]] || echo "    iPhone (A) (Booted) "\n' > "$work/bin/xcrun"
 
 printf '#!/bin/bash\n[[ $1 != 0.25 ]] || echo pause >> "$FAKE/pauses"\nexec /bin/sleep "$1"\n' > "$work/bin/sleep"
 
@@ -573,6 +577,7 @@ which_run() {
   }
   fresh
   printf 'R5CT1234\tdevice\n' >> "$FAKE/devices"
+  touch "$FAKE/booted"
   goes ios walk
   goes ios walk --udid AAAAAAAA-0000-0000-0000-00000000000A
   goes ios walk --udid booted
@@ -583,6 +588,33 @@ which_run() {
   goes android doctor --udid R5CT1234
   goes android doctor --udid emulator-5000
   goes android doctor --android
+
+  finds() { # what a call without --udid says and prints, with the devices of adb
+    printf "$1" > "$FAKE/devices"
+    "$talkover" "${@:2}" > "$here/out" 2> "$here/err"
+  }
+  using="No simulator is booted: using the Android emulator $D."
+  fresh
+  finds "$D\tdevice\nR5CT1234\tdevice\nemulator-5000\toffline\n" walk && said "$using" && lines .type | grep -q step
+  check "no simulator, one emulator and a phone: the emulator is walked, and named on stderr"
+  fresh
+  finds "$D\tdevice\n" doctor
+  said "$using"
+  check "doctor chooses the same way"
+  fresh
+  touch "$FAKE/no-xcode"
+  finds "$D\tdevice\n" walk && said "$using" && [[ ! -e $FAKE/window ]]
+  check "without Xcode too, and Apple's install window stays away"
+  fresh
+  finds "$D\tdevice\nemulator-5000\tdevice\n" walk
+  [[ $? == 2 && ! -e $FAKE/swipes ]] && said "Give --udid: adb shows 2 devices: $D, emulator-5000."
+  check "no simulator, two emulators: both are named"
+  finds "R5CT1234\tdevice\n" walk && [[ $(< "$here/out") == "ios walk" ]] && said "add --android to use it."
+  check "no simulator, only a phone: iOS, and how to walk the phone"
+  finds "R5CT1234\tunauthorized\n" walk && [[ $(< "$here/out") == "ios walk" && ! -s $here/err ]]
+  check "no simulator, no device: iOS, without a word more"
+  finds "$D\tdevice\n" audit && [[ $(< "$here/out") == "ios audit" ]]
+  check "audit stays on iOS"
 }
 
 # The groups side by side, each with its own folder, and what they print one after the other.

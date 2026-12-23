@@ -26,6 +26,7 @@ usage="Usage: $0 walk [--udid <udid>] [--bundle-id <id>] [--max-repeats n] [--ma
        $0 doctor [--udid <udid>]
        $0 --version
 Without --udid, a command uses the one booted simulator with iOS $oldest or later; without --bundle-id, the app in front.
+When no simulator is booted, walk and doctor of bin/talkover use the one Android emulator that runs. bin/talkover help --android has the rest.
 The kinds, all by default: ${(j:, :)kinds}.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
 --out writes the JSON lines into that file, made or overwritten, instead of stdout."

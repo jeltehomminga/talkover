@@ -5,7 +5,7 @@
 // with stdin, stdout and stderr passed through, after the guard for the commands that start the runner.
 import { buildEnv, cacheRoot, clearCache } from './cache.js';
 import { start } from './engine.js';
-import { checkEnvironment, docs, maybeAndroid, oldest, TalkOverError, version, xcode } from './environment.js';
+import { checkEnvironment, docs, goesTo, isAndroid, oldest, TalkOverError, version, xcode } from './environment.js';
 
 const help = () => `TalkOver drives real VoiceOver in a booted iOS Simulator and prints what it says.
 In a terminal, walk prints the words of each stop, and doctor a list. Into a file or a pipe they print JSON lines, as
@@ -20,18 +20,20 @@ Usage: talkover walk [--udid <udid>] [--bundle-id <id>] [--max-steps n] [--max-r
        talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>
        talkover cache clear
        talkover --version
-On Android: talkover walk --udid <serial> [--bundle-id <package>] [--max-steps n] [--pause seconds]
+On Android: talkover walk [--udid <serial>] [--bundle-id <package>] [--max-steps n] [--pause seconds]
                           [--pictures folder] [--silent] [--out file]
-            talkover doctor --udid <serial>
+            talkover doctor [--udid <serial>]
 Without --udid, a command uses the one booted simulator with iOS ${oldest()} or later; without --bundle-id, the app in front.
+When no simulator is booted, walk and doctor use the one Android emulator that runs, and never a phone by themselves.
 --verbose, with any command: also xcodebuild's output on stderr, and the stack of an unexpected error.
 The first walk builds the runner, in 5 to 10 seconds, in ~/Library/Caches/talkover; cache clear removes it.
-On Android, --udid takes the serial that adb devices shows, and --android the one device there. --silent leaves
-TalkBack's voice out. It needs the Android SDK and a JDK, and no Xcode: https://jeltehomminga.github.io/talkover/android/
+With a simulator booted too, or for a phone, --udid takes the serial that adb devices shows, and --android the one
+device there. --silent leaves TalkBack's voice out. Android needs its SDK and a JDK, and no Xcode:
+https://jeltehomminga.github.io/talkover/android/
 
 Example, with your app open on a booted iPhone simulator:
   npx talkover walk --max-steps 12
-And on an Android emulator:
+And the same on an Android emulator, with no simulator booted. With one booted:
   npx talkover walk --udid emulator-5554 --max-steps 12
 
 Exit codes:
@@ -67,14 +69,17 @@ async function main(args: string[], verbose: boolean): Promise<number> {
     case 'walk':
     case 'audit':
     case 'tree':
-    case 'turn':
-      env = buildEnv(checkEnvironment(args));
+    case 'turn': {
+      const goes = goesTo(args);
+      env = { TALKOVER_GOES: goes, ...buildEnv(checkEnvironment(goes)) };
       break;
+    }
     case 'doctor': {
       // No guard: doctor says itself what is missing. Without Xcode run.sh looks in its own folder.
-      const android = maybeAndroid(args);
+      const goes = goesTo(args);
+      const android = isAndroid(goes);
       const build = android ? undefined : xcode()?.build;
-      if (android || build) env = buildEnv(build);
+      env = { TALKOVER_GOES: goes, ...(android || build ? buildEnv(build) : {}) };
       break;
     }
   }

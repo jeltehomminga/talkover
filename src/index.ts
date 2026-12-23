@@ -4,14 +4,17 @@
 import { createInterface } from 'node:readline';
 import { buildEnv } from './cache.js';
 import { start } from './engine.js';
-import { checkEnvironment, TalkOverError } from './environment.js';
+import { checkEnvironment, goesTo, TalkOverError } from './environment.js';
 
 export { TalkOverError };
 
 export interface WalkOptions {
   /** A running app, such as com.apple.Preferences; without it, the app in front. On Android the package of the app in front. */
   bundleId?: string;
-  /** The simulator; without it, the one booted simulator with iOS 27.2 or later. Or the serial of an Android emulator. */
+  /**
+   * The simulator, or the serial of an Android emulator. Without it, the one booted simulator with iOS 27.2 or later;
+   * when none is booted, the one Android emulator that runs.
+   */
   udid?: string;
   /** Walk the one Android device that adb shows. Not needed with its serial in `udid`. */
   android?: boolean;
@@ -108,8 +111,9 @@ const flags = (options: WalkOptions) => [
 export async function* walk(options: WalkOptions = {}): AsyncGenerator<Utterance, void, undefined> {
   options.signal?.throwIfAborted();
   const args = ['walk', ...flags(options)];
+  const goes = goesTo(args);
   const run = start(args, {
-    env: buildEnv(checkEnvironment(args)),
+    env: { TALKOVER_GOES: goes, ...buildEnv(checkEnvironment(goes)) },
     stdout: 'pipe',
     verbose: options.verbose,
   });

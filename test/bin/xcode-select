@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 The TalkOver contributors
+# SPDX-License-Identifier: Apache-2.0
+# The fake xcode-select of the tests: only -p, which fails on a Mac without Xcode, as FAKE_XCODE=none.
+[ "$FAKE_XCODE" != none ]

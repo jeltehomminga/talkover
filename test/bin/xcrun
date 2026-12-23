@@ -1,5 +1,10 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 The TalkOver contributors
 # SPDX-License-Identifier: Apache-2.0
-# The fake xcrun of the tests: only simctl list runtimes -j, with one runtime of iOS $FAKE_IOS.
+# The fake xcrun of the tests: simctl list runtimes -j, with one runtime of iOS $FAKE_IOS, and simctl list devices
+# booted, with one simulator unless FAKE_BOOTED is none.
+if [ "$3" = devices ]; then
+  [ "$FAKE_BOOTED" = none ] || echo '    iPhone (AAAAAAAA-0000-0000-0000-00000000000A) (Booted) '
+  exit
+fi
 printf '{"runtimes":[{"platform":"iOS","version":"%s","isAvailable":true}]}\n' "${FAKE_IOS:-27.2}"

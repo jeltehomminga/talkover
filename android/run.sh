@@ -19,7 +19,8 @@ page=https://jeltehomminga.github.io/talkover/android/
 usage="Usage: $0 walk [--udid <serial>] [--bundle-id <package>] [--max-steps n] [--pause seconds] [--pictures folder] [--silent] [--out file]
        $0 doctor [--udid <serial>]
 Without --udid, a command uses the one Android device that adb shows; without --bundle-id, the app in front.
-Through bin/talkover, give --udid or --android: without one of them the command is for iOS.
+Through bin/talkover, without --udid or --android: a booted iOS simulator goes first, then the one emulator that adb
+shows. A phone is used only with one of them.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
 TalkBack is heard; --silent leaves the voice out. The walk does not wait for the voice: --pause gives it time.
 --out writes the JSON lines into that file, made or overwritten, instead of stdout."

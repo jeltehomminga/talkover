@@ -16,7 +16,7 @@ TalkOver drives real VoiceOver in the iOS Simulator and prints what it says, as 
 ## Layout
 
 ```
-bin/talkover               the command; hands diff to lib/diff.zsh, a call for an Android device to android/run.sh, the rest to ios/run.sh
+bin/talkover               the command; decides between iOS and Android; hands diff to lib/diff.zsh, the rest to ios/run.sh or android/run.sh
 lib/diff.zsh               talkover diff: compares two walks, with zsh and jq only, nothing of iOS
 action.yml                 the GitHub Action, which walks and compares; its steps are lib/action.sh
 lib/action.sh              the steps of the action: doctor, the walk, talkover diff, the job summary (bash)
@@ -38,7 +38,7 @@ src/                       the npm package (TypeScript): cli.ts the command, ind
                            engine.ts starts bin/talkover, environment.ts the guard for iOS, cache.ts the build folder,
                            root.cts the package folder (CommonJS, so that both builds can load it)
 tsconfig.cjs.json          the CommonJS build of the library in dist/cjs, next to the ES module one in dist/
-test/                      node:test checks of the npm package, with fake-talkover in place of run.sh
+test/                      node:test checks of the npm package, with fake-run.sh in place of both run.sh
 examples/jest/             a Jest test that walks Settings through the npm package; not packed
 schema/walk.schema.json    the JSON Schema of a walk's lines
 schema/diff.schema.json    the JSON Schema of the lines of talkover diff
@@ -56,7 +56,7 @@ RELEASING.md               the steps of a release, in order
 
 ## Rules
 
-- `ios/run.sh` and `android/run.sh` stay the only engines. The npm package only checks the Mac (for Android only that it is one; `run.sh` does the rest), sets `TALKOVER_BUILD_DIR` and starts `bin/talkover`; a new option goes into `run.sh`. The package has no runtime dependency and no install script.
+- `ios/run.sh` and `android/run.sh` stay the only engines. Only `bin/talkover` decides between iOS and Android. The npm package asks it, with `TALKOVER_GOES`, checks the Mac (for Android only that it is one; `run.sh` does the rest), sets `TALKOVER_BUILD_DIR` and starts `bin/talkover`; a new option goes into `run.sh`. The package has no runtime dependency and no install script.
 - `run.sh` is zsh on purpose: bash cannot trap a signal that was ignored at its start. Use only what macOS ships (zsh, bash 3.2, jq, lockf, perl). Add no dependencies. `android/run.sh` also needs the Android SDK and a JDK, and nothing more.
 - stdout carries only JSON lines, except the text of `--help` and `--version`, and the words of a walk and the list of `doctor` when stdout is a terminal; every message goes to stderr.
 - Every line starts with `type`, then `schemaVersion`, then its fields in the order of `json-output.md`. Raise `schemaVersion` when a field is renamed or removed, or changes its type or meaning; a new field does not raise it.

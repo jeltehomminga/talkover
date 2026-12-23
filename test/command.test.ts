@@ -50,7 +50,7 @@ test("run.sh's exit code, and 128+n for a signal", () => {
 test('doctor and diff need no guard', () => {
   for (const command of ['doctor', 'diff']) {
     assert.equal(talkover([command], { FAKE_XCODE: '26.4' }).status, 0);
-    assert.equal(kept('args'), command);
+    assert.equal(kept('args'), command === 'diff' ? '' : command);
   }
 });
 
@@ -74,6 +74,7 @@ test('the guard: one line, exit 2, no stack trace, nothing started; Xcode and iO
 test('Android needs no Xcode, and builds in a folder by the version; the UDID of a simulator does need it', () => {
   for (const args of [['walk', '--udid', 'emulator-5554', '--silent'], ['walk', '--android'], ['doctor', '--udid', 'emulator-5554']]) {
     assert.equal(talkover(args, { FAKE_XCODE: 'none' }).status, 0);
+    assert.equal(kept('platform'), 'android');
     assert.equal(kept('args'), args.join(' '));
     assert.equal(kept('build-dir'), join(home, 'Library', 'Caches', 'talkover', version));
   }
@@ -85,6 +86,30 @@ test('Android needs no Xcode, and builds in a folder by the version; the UDID of
     assert.equal(talkover(['walk', '--udid', udid], { FAKE_XCODE: 'none' }).status, 2);
     assert.equal(kept('args'), undefined);
   }
+});
+
+test('no simulator is booted: the emulator, with Xcode and without; a booted simulator goes first', () => {
+  const emulator = { FAKE_DEVICE: 'emulator-5554', FAKE_BOOTED: 'none' };
+  for (const extra of [{ FAKE_XCODE: 'none' }, {}]) {
+    for (const command of ['walk', 'doctor']) {
+      const run = talkover([command], { ...emulator, ...extra });
+      assert.equal(run.status, 0);
+      assert.equal(run.stderr, 'No simulator is booted: using the Android emulator emulator-5554.\n');
+      assert.equal(kept('platform'), 'android');
+      assert.equal(kept('args'), `${command} --udid emulator-5554`);
+      assert.equal(kept('build-dir'), join(home, 'Library', 'Caches', 'talkover', version));
+    }
+  }
+  assert.equal(talkover(['walk'], { FAKE_DEVICE: 'emulator-5554' }).stderr, '');
+  assert.equal(kept('platform'), 'ios');
+  assert.equal(kept('args'), 'walk');
+});
+
+test('only a phone, and no Xcode: the guard, and how to walk the phone', () => {
+  const run = talkover(['walk'], { FAKE_DEVICE: 'R5CT1234', FAKE_XCODE: 'none' });
+  assert.equal(run.status, 2);
+  assert.match(run.stderr, /^adb shows a phone\. .* add --android .*\nTalkOver needs Xcode 27\.2 or later/);
+  assert.equal(kept('args'), undefined);
 });
 
 test('the oldest version comes from run.sh', () => {

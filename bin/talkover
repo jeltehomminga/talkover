@@ -3,16 +3,44 @@
 # SPDX-License-Identifier: Apache-2.0
 # The talkover command: talkover diff goes to lib/diff.zsh, which needs no iOS; talkover walk …, talkover doctor
 # and the others go to ios/run.sh, also through a symlink, or to android/run.sh with --android or the serial of an
-# Android device.
+# Android device. A walk and doctor without them also go to Android when no simulator is booted and an emulator is.
 # exec, so that run.sh has the caller as its parent and gets its signals.
 root=${0:A:h:h}
 [[ $1 == diff ]] && exec "$root/lib/diff.zsh" "${@:2}"
 udid=${argv[$argv[(ie)--udid]+1]}
+to=ios serial= note=
+
+# With any iOS: ios/run.sh says so when it is too old. Without developer tools xcrun opens Apple's install window, and
+# xcode-select does not.
+booted() {
+  xcode-select -p &> /dev/null && [[ $(xcrun simctl list devices booted 2> /dev/null) == *'(Booted)'* ]]
+}
+
+# npm's talkover asks with TALKOVER_GOES=ask where a call goes, and gives the answer back with the call.
+if [[ -n $TALKOVER_GOES && $TALKOVER_GOES != ask ]]; then
+  { read -r to serial; read -r note; } <<< "$TALKOVER_GOES"
 # The UDID of a simulator goes to iOS at once, so that a walk there never waits for adb.
-if [[ -e $root/android && (-n ${argv[(r)--android]} || -n $udid && ! $udid =~ '^(booted|[0-9A-Fa-f-]{36})$') ]]; then
+elif [[ -e $root/android && ! $udid =~ '^(booted|[0-9A-Fa-f-]{36})$' ]]; then
   source "$root/android/adb.zsh"
-  # A serial can look like anything, so adb has to know it. An emulator that is not running yet has a sure name.
-  [[ -n ${argv[(r)--android]} || $udid == emulator-<-> ||
-    -n $adb && -n $("$adb" devices 2> /dev/null | cut -f 1 | grep -F -x -e "$udid") ]] && exec "$root/android/run.sh" "$@"
+  if [[ -n ${argv[(r)--android]} || $udid == emulator-<-> ]]; then
+    to=android # an emulator that is not running yet has a sure name
+  elif [[ -n $udid && -n $adb ]]; then
+    # Any other serial can look like anything, so adb has to know it.
+    "$adb" devices 2> /dev/null | cut -f 1 | grep -q -F -x -e "$udid" && to=android
+  elif [[ $1 == (walk|doctor) && -z ${argv[(r)--udid]} && -n $adb ]] && ! booted; then
+    devices=(${(f)"$("$adb" devices 2> /dev/null | sed -n $'s/\tdevice$//p')"})
+    emulators=(${(M)devices:#emulator-<->})
+    if (($#emulators)); then
+      to=android
+      (($#emulators > 1)) || serial=$emulators[1] note="No simulator is booted: using the Android emulator $emulators[1]."
+    elif (($#devices)); then
+      note="adb shows a phone. TalkOver never takes one by itself: add --android to use it."
+    fi
+  fi
 fi
-exec "$root/ios/run.sh" "$@"
+if [[ $TALKOVER_GOES == ask ]]; then
+  print -r -- "$to $serial"$'\n'"$note"
+  exit
+fi
+[[ -z $note ]] || print -r -u 2 -- "$note"
+exec "$root/$to/run.sh" "$@" ${serial:+--udid} $serial
