@@ -21,15 +21,15 @@ npx talkover doctor --udid emulator-5554
 npx talkover walk --udid emulator-5554
 ```
 
-`doctor` says what is missing and how to put it right. `npx talkover --help` prints the options and the exit codes.
+`doctor` says what is missing and how to put it right. `npx talkover --help` prints the options and the exit codes; without npm, `talkover help --android` does.
 
-`--udid` takes the serial that `adb devices` shows. With one device connected, `--android` does it too. The options `--max-steps`, `--pause`, `--pictures` and `--out` work as on iOS. `--bundle-id` (the package name) does not open your app or bring it to the front: the walk does not start when another app is there. `audit`, `tree` and `turn` do not exist on Android.
+`--udid` takes the serial that `adb devices` shows. With one device connected, `--android` does it too. A serial that does not look like `emulator-5554` has to be connected: otherwise TalkOver takes it for a simulator, unless you add `--android`. The options `--max-steps`, `--pause`, `--pictures` and `--out` work as on iOS. `--bundle-id` (the package name) does not open your app or bring it to the front: the walk does not start when another app is there. `audit`, `tree` and `turn` do not exist on Android.
 
-The first walk builds a small helper app in a few seconds and installs it on the device. It stays there, switched off. `adb -s <serial> uninstall dev.talkover.helper` takes it away. On the Mac, npm's `talkover` keeps the build in `~/Library/Caches/talkover/<TalkOver version>/android/`, and `npx talkover cache clear` removes it.
+The first walk builds a small helper app in a few seconds and installs it on the device. It stays there, switched off. `adb -s <serial> uninstall dev.talkover.helper` takes it away. On the Mac, npm's `talkover` keeps the build in `~/Library/Caches/talkover/<TalkOver version>/android/`, and `npx talkover cache clear` removes it. Another install keeps it in a folder under `$(getconf DARWIN_USER_CACHE_DIR)talkover`.
 
 You hear TalkBack during the walk, with the voice of the device. The walk does not wait for the voice, so a move cuts it off, as your own swipe would. `--pause 3` gives it three seconds more at each element. At the first element the voice can still be cut off, because the walk swipes back once more there, to be sure that it is the first. `--silent` leaves the voice out. The lines are the same each way.
 
-A walk of a small [React Native basket](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/App.js), without the lines in the middle:
+A walk of a small [React Native basket](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/App.js), without the lines in the middle. It was recorded shortly before the release of 0.12.0, so `runner` still says 0.11.1:
 
 ```json
 {"type":"start","schemaVersion":1,"runner":"0.11.1","platform":"android","android":"17","talkback":"17.0.0.889642762","bundleId":"com.example.basket"}

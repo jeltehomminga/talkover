@@ -17,7 +17,7 @@ Read the lines, for instance with `jq -r 'select(.type == "step") | "\(.index)  
 
 ## Walk and compare with GitHub Actions
 
-TalkOver's repo is a GitHub Action too. Your workflow makes the simulator, builds and installs the app, and opens it on the screen to walk. The action then checks the runner with `doctor`, walks, compares with the known-good walk and writes a summary of both on the job's page. This workflow is for GitHub's hosted macOS runners and an app called Basket. On those runners the action is for iOS only: an Android emulator needs nested virtualization, which [GitHub's Apple silicon Macs do not have](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), and TalkOver does not run on Linux.
+TalkOver's repo is a GitHub Action too. Your workflow makes the simulator, builds and installs the app, and opens it on the screen to walk. The action then checks the runner with `doctor`, walks, compares with the known-good walk and writes a summary of both on the job's page. This workflow is for GitHub's hosted macOS runners and an app called Basket. There the action is for iOS only: an Android emulator needs nested virtualization, which GitHub's Apple silicon Macs, such as `xcode-27`, [do not have](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), and TalkOver does not run on Linux.
 
 ```yaml
 name: VoiceOver

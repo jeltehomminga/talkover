@@ -28,7 +28,7 @@ export interface StartOptions {
 
 export function start(args: string[], options: StartOptions): Run {
   const piped = options.stdout === 'pipe';
-  // /bin/zsh -f, so that bin/talkover needs no executable bit; npm keeps that of ios/run.sh and lib/diff.zsh.
+  // /bin/zsh -f, so that bin/talkover needs no executable bit; npm keeps that of both run.sh and lib/diff.zsh.
   const child = spawn('/bin/zsh', ['-f', join(root, 'bin', 'talkover'), ...args], {
     env: { ...process.env, ...options.env },
     stdio: [piped ? 'ignore' : 'inherit', options.stdout, piped || options.verbose ? 'pipe' : 'inherit'],

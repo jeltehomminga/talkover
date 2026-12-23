@@ -49,7 +49,7 @@ VoiceOver is off after every command, also when it was on before. What stays:
 - the app `dev.talkover.runner.xctrunner` on the simulator;
 - the log of xcodebuild, in a temp folder. Its path is on stderr at every run when stderr is not a terminal, and in a terminal only when the runner is built, a run fails or VoiceOver stays on;
 - an empty lock file per simulator, in the folder that `getconf DARWIN_USER_CACHE_DIR` names;
-- the build of the runner: in a clone in `ios/build/`, which is not in git; in an install (Homebrew, `install.sh`) in a folder under `$(getconf DARWIN_USER_CACHE_DIR)talkover`, one for each install, about 60 MB; delete the folder of a version you removed; with npm in `~/Library/Caches/talkover`, one folder for each Xcode and TalkOver version, and one for Android's helper, which `npx talkover cache clear` removes;
+- the build of the runner: in a clone in `ios/build/`, which is not in git; in an install (Homebrew, `install.sh`) in a folder under `$(getconf DARWIN_USER_CACHE_DIR)talkover`, one for each install, about 60 MB, and a small one for Android's helper; delete the folder of a version you removed; with npm in `~/Library/Caches/talkover`, one folder for each Xcode and TalkOver version, and one for Android's helper for each TalkOver version, which `npx talkover cache clear` removes;
 - with `--pictures`, the pictures;
 - after an audit, two models of Apple on the simulator, 42 MB;
 - after a turn, the simulator stays turned.

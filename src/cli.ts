@@ -48,7 +48,6 @@ The lines, the commands and every option: https://jeltehomminga.github.io/talkov
 
 async function main(args: string[], verbose: boolean): Promise<number> {
   let env: Record<string, string> = {};
-  const android = maybeAndroid(args);
   switch (args[0]) {
     case undefined:
     case 'help':
@@ -69,10 +68,11 @@ async function main(args: string[], verbose: boolean): Promise<number> {
     case 'audit':
     case 'tree':
     case 'turn':
-      env = buildEnv(android ? undefined : checkEnvironment());
+      env = buildEnv(checkEnvironment(args));
       break;
     case 'doctor': {
       // No guard: doctor says itself what is missing. Without Xcode run.sh looks in its own folder.
+      const android = maybeAndroid(args);
       const build = android ? undefined : xcode()?.build;
       if (android || build) env = buildEnv(build);
       break;

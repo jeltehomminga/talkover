@@ -23,13 +23,14 @@ class Talkover < Formula
       xcode-select, and a simulator runtime of iOS 27.2 or later. Tried on Xcode 27.2 and 27.3,
       with iOS 27.2. To check them, and a booted simulator:
         talkover doctor
-      The first walk builds TalkOver's runner in a folder under:
-        $(getconf DARWIN_USER_CACHE_DIR)talkover
 
       For Android, which is early, it needs no Xcode, but the Android SDK (platform tools, build
       tools and a platform), a JDK 17 or later, and an emulator with TalkBack. To check them:
         talkover doctor --udid emulator-5554
       More: https://jeltehomminga.github.io/talkover/android/
+
+      The first walk on each builds what TalkOver needs there, in a folder under:
+        $(getconf DARWIN_USER_CACHE_DIR)talkover
     EOS
   end
 

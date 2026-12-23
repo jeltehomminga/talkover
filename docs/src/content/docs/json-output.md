@@ -220,7 +220,7 @@ The checks, in this order ([on Android](#doctor-on-android) there are others):
 
 ### doctor on Android
 
-With `--android` or the serial of a device, `doctor` checks that device. When an earlier run was broken off and left its settings on the device, `doctor` puts them back.
+With `--android` or the serial of a device, `doctor` checks that device. A serial that does not look like `emulator-5554` has to be connected, or needs `--android` too: otherwise it is taken for a simulator's. When an earlier run was broken off and left its settings on the device, `doctor` puts them back.
 
 | `name` | Checks |
 |---|---|

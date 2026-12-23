@@ -27,7 +27,7 @@ Take the first that works, and call it `talkover` below:
 
 If none works, ask the user where their clone is, or whether to clone https://github.com/jeltehomminga/talkover. Install nothing else.
 
-`talkover --help` prints every command and option, examples and the exit codes.
+`talkover --help` prints every command and option, examples and the exit codes. For Android, `talkover help --android` does, and with npm `npx talkover --help`.
 
 ## Before a walk
 
@@ -99,7 +99,7 @@ In GitHub Actions, TalkOver's repo is also an action that walks and compares wit
 
 Early: it walks an Android emulator with real TalkBack, and was tried on Android 17 only. It needs TalkOver 0.12.0 or later (`talkover --version`), the Android SDK and a JDK 17 or later, and no Xcode.
 
-Give every `doctor` and `walk` the option `--udid <serial>`, with the serial that `adb devices` shows, or `--android` when one device is connected. Without one of them, the command is for iOS.
+Give every `doctor` and `walk` the option `--udid <serial>`, with the serial that `adb devices` shows, or `--android` when one device is connected. Without one of them, the command is for iOS. A serial that does not start with `emulator-` has to be connected, or needs `--android` too.
 
 1. Ask the user which emulator to use, and whether you may walk it. Say what a walk does there: TalkBack is on and speaks aloud (`--silent` leaves the voice out), and a small helper app is installed and is the device's speech engine until the walk ends. Then the settings go back as they were; the helper stays installed, switched off.
 2. `talkover doctor --udid emulator-5554` says what is missing. When an earlier walk was broken off, it also puts the device's settings back.

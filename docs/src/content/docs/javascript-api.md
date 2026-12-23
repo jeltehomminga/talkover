@@ -59,7 +59,7 @@ An abort, a `break` out of the loop, or an error thrown inside it stops the walk
 
 | Option | Type | Meaning |
 |---|---|---|
-| `bundleId` | string | The app, such as `com.apple.Preferences`, which has to be running. Without it, the app in front; with none or several in front, the walk throws. In a test, name the app |
+| `bundleId` | string | The app, such as `com.apple.Preferences`, which has to be running. Without it, the app in front; with none or several in front, the walk throws. In a test, name the app. On Android its package, and it has to be in front |
 | `udid` | string | The simulator. Without it, the one booted simulator with iOS 27.2 or later; with none or several, the walk throws. Or the serial of an Android emulator, as `adb devices` shows it |
 | `android` | boolean | `true` walks the one Android device that `adb` shows. Not needed with its serial in `udid` |
 | `silent` | boolean | Only on Android: `true` leaves TalkBack's voice out |
@@ -88,7 +88,7 @@ One object for each `step` line, with the fields of [the step line](/talkover/js
 | `repeat` | number | Only when the same text came again after a move that the screen could not show |
 | `moved` | boolean or null | Whether VoiceOver went to another place; `null` when the screen cannot show it |
 | `ring` | object or null | The frame of VoiceOver's ring around the element, in points, on Android in dp: `x`, `y`, `width`, `height` |
-| `seconds` | number | How long Apple's call took |
+| `seconds` | number | How long Apple's call took; on Android from the start of the swipe until TalkBack was done |
 | `picture` | string | Only with `pictures`: the file of the screenshot |
 | `timestamp` | string | When your loop got the stop, as an ISO time |
 

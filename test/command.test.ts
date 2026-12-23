@@ -78,6 +78,9 @@ test('Android needs no Xcode, and builds in a folder by the version; the UDID of
     assert.equal(kept('build-dir'), join(home, 'Library', 'Caches', 'talkover', version));
   }
   reset();
+  const linux = ['--import', 'data:text/javascript,Object.defineProperty(process,"platform",{value:"linux"})'];
+  assert.equal(talkover(['walk', '--android'], {}, linux).status, 2);
+  assert.equal(kept('args'), undefined);
   for (const udid of ['booted', 'AAAAAAAA-0000-0000-0000-00000000000A']) {
     assert.equal(talkover(['walk', '--udid', udid], { FAKE_XCODE: 'none' }).status, 2);
     assert.equal(kept('args'), undefined);

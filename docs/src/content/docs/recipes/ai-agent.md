@@ -14,7 +14,7 @@ TalkOver comes with an [Agent Skill](https://agentskills.io), `skills/talkover/S
 /plugin install talkover@talkover
 ```
 
-The plugin also puts the `talkover` command on the agent's PATH. Other agents that read Agent Skills can use the folder `skills/talkover/` from a clone. `bin/talkover --help` prints every command, three examples and the exit codes.
+The plugin also puts the `talkover` command on the agent's PATH. Other agents that read Agent Skills can use the folder `skills/talkover/` from a clone. `bin/talkover --help` prints every command, three examples and the exit codes, and `bin/talkover help --android` those for Android.
 
 ## Run the walk
 

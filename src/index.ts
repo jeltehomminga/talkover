@@ -4,7 +4,7 @@
 import { createInterface } from 'node:readline';
 import { buildEnv } from './cache.js';
 import { start } from './engine.js';
-import { checkEnvironment, maybeAndroid, TalkOverError } from './environment.js';
+import { checkEnvironment, TalkOverError } from './environment.js';
 
 export { TalkOverError };
 
@@ -109,7 +109,7 @@ export async function* walk(options: WalkOptions = {}): AsyncGenerator<Utterance
   options.signal?.throwIfAborted();
   const args = ['walk', ...flags(options)];
   const run = start(args, {
-    env: buildEnv(maybeAndroid(args) ? undefined : checkEnvironment()),
+    env: buildEnv(checkEnvironment(args)),
     stdout: 'pipe',
     verbose: options.verbose,
   });

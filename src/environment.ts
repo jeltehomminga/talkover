@@ -64,11 +64,18 @@ export function maybeAndroid(args: string[]): boolean {
   return args.includes('--android') || (udid !== '' && !/^(booted|[0-9A-Fa-f-]{36})$/.test(udid));
 }
 
-/** Checks macOS, Xcode and an iOS runtime. Returns Xcode's build version; throws a TalkOverError with exit 2. */
-export function checkEnvironment(): string {
+/**
+ * Checks macOS and, unless the call can be for Android, Xcode and an iOS runtime. Returns Xcode's build version, for
+ * Android undefined; throws a TalkOverError with exit 2.
+ */
+export function checkEnvironment(args: string[]): string | undefined {
+  const android = maybeAndroid(args);
   const need = oldest();
   const notReady = (sentence: string) => new TalkOverError(sentence, 2);
-  if (process.platform !== 'darwin') throw notReady('TalkOver runs only on macOS: Xcode and the iOS Simulator need a Mac.');
+  if (process.platform !== 'darwin') {
+    throw notReady(android ? 'TalkOver runs only on macOS, also for Android.' : 'TalkOver runs only on macOS: Xcode and the iOS Simulator need a Mac.');
+  }
+  if (android) return undefined;
   const found = xcode();
   if (!found) throw notReady(`TalkOver needs Xcode ${need} or later, and xcodebuild -version does not run on this Mac: npx talkover doctor shows why.`);
   if (!recent(found.name.replace(/^Xcode /, ''), need)) {

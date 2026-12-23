@@ -56,7 +56,7 @@ RELEASING.md               the steps of a release, in order
 
 ## Rules
 
-- `ios/run.sh` and `android/run.sh` stay the only engines. The npm package only checks the Mac (for Android, `run.sh` does that), sets `TALKOVER_BUILD_DIR` and starts `bin/talkover`; a new option goes into `run.sh`. The package has no runtime dependency and no install script.
+- `ios/run.sh` and `android/run.sh` stay the only engines. The npm package only checks the Mac (for Android only that it is one; `run.sh` does the rest), sets `TALKOVER_BUILD_DIR` and starts `bin/talkover`; a new option goes into `run.sh`. The package has no runtime dependency and no install script.
 - `run.sh` is zsh on purpose: bash cannot trap a signal that was ignored at its start. Use only what macOS ships (zsh, bash 3.2, jq, lockf, perl). Add no dependencies. `android/run.sh` also needs the Android SDK and a JDK, and nothing more.
 - stdout carries only JSON lines, except the text of `--help` and `--version`, and the words of a walk and the list of `doctor` when stdout is a terminal; every message goes to stderr.
 - Every line starts with `type`, then `schemaVersion`, then its fields in the order of `json-output.md`. Raise `schemaVersion` when a field is renamed or removed, or changes its type or meaning; a new field does not raise it.
