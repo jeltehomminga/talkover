@@ -5,16 +5,18 @@ TalkOver drives real VoiceOver in the iOS Simulator and prints what it says, as 
 ## Commands
 
 - `ios/test-run.sh`: the checks, without a simulator, in under a minute. Run it before every commit. It exits 0 when every check says `ok`; a `FAIL` line shows the stderr of what failed.
+- `android/test-run.sh`: the checks of Android, without a device, in under a minute. Run it before every commit that changes `android/` or `bin/talkover`.
 - `tests/action-test.sh`: the checks of the GitHub Action's script, with a fake talkover, in a second. Run it next to `ios/test-run.sh` before every commit.
 - `npm ci`, `npm run build` and `npm test`, with the Node version of `.node-version`: the npm package and its tests, with a fake `run.sh`, in a few seconds. Run them when `src/`, `test/`, `bin/talkover` or the options of `run.sh` change.
 - `bin/talkover doctor`: whether this Mac can run a real walk. It changes nothing.
 - The site, in `docs/`, with the Node version of `docs/.node-version`: `npm ci`, `npm run build`, `npm run check:a11y`, `npm run check:schema`.
+- A real walk on Android needs a device that the user names. `--silent` keeps it quiet.
 - A real walk needs a booted simulator with iOS 27.2 or later, and VoiceOver speaks aloud on the Mac. Ask the user before you run one, and use only a simulator they name. `npm run test:e2e` and `examples/jest/` are real walks of Settings, only with `TALKOVER_E2E=1` and `TALKOVER_UDID`.
 
 ## Layout
 
 ```
-bin/talkover               the command; hands diff to lib/diff.zsh, the rest to ios/run.sh
+bin/talkover               the command; hands diff to lib/diff.zsh, a call for an Android device to android/run.sh, the rest to ios/run.sh
 lib/diff.zsh               talkover diff: compares two walks, with zsh and jq only, nothing of iOS
 action.yml                 the GitHub Action, which walks and compares; its steps are lib/action.sh
 lib/action.sh              the steps of the action: doctor, the walk, talkover diff, the job summary (bash)
@@ -25,6 +27,12 @@ tests/diff/                the lines test-run.sh expects of diff, also checked b
 tests/action-test.sh       the checks of lib/action.sh, with a fake talkover
 ios/TalkOver.xcodeproj     the UI-test bundle dev.talkover.runner
 ios/TalkOverRunner/        the Swift UI-test runner that drives VoiceOver
+android/run.sh             walk and doctor on Android: the Mac's side, with the options and exit codes of ios/run.sh (zsh)
+android/device.sh          the device's side, run by Android's own shell: TalkBack on, the swipes, everything back
+android/helper/            the helper app (Java, no library, built without Gradle): the speech engine that takes
+                           TalkBack's words, and the accessibility service that sees where it goes
+android/adb.zsh            finds adb and the SDK, for run.sh and bin/talkover
+android/test-run.sh        the checks, with a fake adb that runs the real device.sh (bash)
 package.json               the npm package talkover; its version is Run.swift's, and "files" says what is packed
 src/                       the npm package (TypeScript): cli.ts the command, index.ts walk() and walkAll(),
                            engine.ts starts bin/talkover, environment.ts the guard, cache.ts the build folder,
@@ -54,7 +62,7 @@ RELEASING.md               the steps of a release, in order
 - Every line starts with `type`, then `schemaVersion`, then its fields in the order of `json-output.md`. Raise `schemaVersion` when a field is renamed or removed, or changes its type or meaning; a new field does not raise it.
 - A change to the lines also changes `docs/src/content/docs/json-output.md`, and `schema/walk.schema.json` for a walk's lines or `schema/diff.schema.json` for those of `diff`. A change to what a command prints also goes into the docs and under `[Unreleased]` in `CHANGELOG.md`.
 - Xcode 27.2 or later and iOS 27.2 or later, compared as numbers (27.10 is later than 27.9); a later major version passes too. The oldest is one variable at the top of `ios/run.sh`; the npm package reads it from there. Tried on Xcode 27.2 and 27.3, with iOS 27.2; iOS 27.3 not yet. The recorded walks of Settings in `examples/` and `docs/src/data/` ran on Xcode 27.2, those of the Expo app on 27.3: keep them as they were recorded.
-- Android TalkBack is on the roadmap, for later, with the same JSON lines. Where a name or a field can be neutral, keep it free of iOS.
+- Android is early, with the same JSON lines (`docs/src/content/docs/android.md`). Where a name or a field can be neutral, keep it free of iOS. On the device, whatever `device.sh` changes it writes down first and puts back: a new setting goes the same way, with a check in `android/test-run.sh`.
 - Every source file starts with the two SPDX lines of its neighbours.
 - Sign off every commit: `git commit -s` (see `CONTRIBUTING.md`).
 - TalkOver reports and does not judge. No text may say that an app "is accessible" or "conforms".

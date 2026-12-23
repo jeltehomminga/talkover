@@ -1,6 +1,6 @@
-# Checks every push to main and every pull request: the runner builds with Xcode 27.2, ios/test-run.sh and
-# tests/action-test.sh pass, the npm package builds, passes its tests and packs (the job "npm package"), and
-# the docs site builds and passes its checks. On a pull request, every commit must be signed off.
+# Checks every push to main and every pull request: the runner builds with Xcode 27.2, ios/test-run.sh,
+# android/test-run.sh and tests/action-test.sh pass, the npm package builds, passes its tests and packs (the job
+# "npm package"), and the docs site builds and passes its checks. On a pull request, every commit must be signed off.
 # Each action is pinned to a full commit SHA, with its version in the comment.
 name: CI
 
@@ -41,6 +41,7 @@ jobs:
           xcodebuild build-for-testing -project TalkOver.xcodeproj -scheme TalkOverRunner
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build
       - run: bash ios/test-run.sh
+      - run: bash android/test-run.sh
       - run: bash tests/action-test.sh
 
   npm:

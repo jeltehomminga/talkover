@@ -6,6 +6,10 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Early, and from a clone only: `talkover walk` and `talkover doctor` on Android, with real TalkBack on an emulator, with `--udid <serial>` or `--android`. A walk prints the lines of a walk on iOS. New in `start`: `platform`, `android` and `talkback`, and without `xcode` and `ios`. New in `step` and `stay`: `texts`, when TalkBack said more than one text. `schemaVersion` stays 1, and the lines on iOS are as they were.
+
 ## [0.11.1] - 2026-12-22
 
 ### Fixed

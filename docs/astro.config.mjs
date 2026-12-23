@@ -43,6 +43,7 @@ export default defineConfig({
         { slug: 'how-it-works' },
         { slug: 'json-output' },
         { slug: 'javascript-api' },
+        { slug: 'android' },
         {
           label: 'Recipes',
           items: [

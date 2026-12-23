@@ -7,7 +7,8 @@ TalkOver prints JSON lines: one JSON object per line, on stdout. Only in a termi
 
 - Every line has a `type`, and right after it a `schemaVersion`. The keys come in the same order every time: `type`, `schemaVersion`, then the order of the tables below, which leave `schemaVersion` out.
 - `schemaVersion` is the number `1`. It goes up when a field is renamed or removed, or changes its type or meaning. A new field can come without it, so skip the keys you do not know.
-- Frames and seconds are numbers with at most two decimals. A frame is in points, from the top left of the screen: `{"x":16,"y":168,"width":370,"height":90.33}`.
+- A walk [on Android](/talkover/android/) prints the same lines. Where a field means something else there, the tables say so.
+- Frames and seconds are numbers with at most two decimals. A frame is in points, on Android in dp, from the top left of the screen: `{"x":16,"y":168,"width":370,"height":90.33}`.
 - The lines arrive one by one while the command runs, and each one arrives whole.
 - Every command writes a `start` line first and an `end` line last. When there is a `start` line and no `end` line, the runner or xcodebuild ended early, and the exit code is 1. `doctor` and `diff` are the exceptions: they start no runner, and write no `start` line. `diff` ends with a `same` or `different` line.
 
@@ -23,9 +24,12 @@ The lines of a walk are also described as a JSON Schema (draft 2020-12), in `sch
 |---|---|---|
 | `type` | string | `"start"` |
 | `runner` | string | The version of the runner |
-| `xcode` | string | The version of Xcode that `run.sh` found. It accepts 27.2 or later |
-| `ios` | string | The version of iOS in the simulator, as the runner reads it |
-| `bundleId` | string | The app, also when `run.sh` found it without `--bundle-id`. Not on a turn, which needs no app |
+| `xcode` | string | Only on iOS: the version of Xcode that `run.sh` found. It accepts 27.2 or later |
+| `ios` | string | Only on iOS: the version of iOS in the simulator, as the runner reads it |
+| `platform` | string | Only on Android: `"android"`. A line without it is from iOS |
+| `android` | string | Only on Android: the version of Android |
+| `talkback` | string | Only on Android: the version of TalkBack |
+| `bundleId` | string | The app, on Android its package name, also when `run.sh` found it without `--bundle-id`. Not on a turn, which needs no app |
 
 ## A walk
 
@@ -48,13 +52,14 @@ One for the first element, then one for every move forward after which VoiceOver
 |---|---|---|
 | `type` | string | `"step"` |
 | `index` | number | Counts the `step` lines, from 1 |
-| `utterance` | string or null | What VoiceOver said, unchanged. `null` when it said nothing |
-| `possiblyTruncated` | boolean | Only when `utterance` is a string. `true` when the text is exactly 64 UTF-16 units long: VoiceOver sometimes cuts a text off there |
+| `utterance` | string or null | What VoiceOver said, unchanged. `null` when it said nothing. On Android the texts of TalkBack at this stop, with `. ` between them |
+| `possiblyTruncated` | boolean | Only when `utterance` is a string. On Android always `false`. `true` when the text is exactly 64 UTF-16 units long: VoiceOver sometimes cuts a text off there |
 | `error` | string | Only when `utterance` is `null`: `"noSpeech"`, Apple's name for silence |
+| `texts` | array | Only on Android, and only when TalkBack said more than one text at this stop, such as the element and a hint: each text on its own, in order |
 | `repeat` | number | Only when `moved` is `null` and the text is the same as on the line before: 1 the first time, then 2, and so on |
-| `moved` | boolean or null | `true`: VoiceOver is in another place. `false`: the ring and the screen are the same. `null`: the screen cannot show it, for instance after a scroll. On step 1 it is `false` or `null`, because step 1 comes from the last move back |
-| `ring` | object or null | The frame of the element that VoiceOver's ring is around. `null` when there is no ring, when it is not clear which shape is VoiceOver's, when the Caption Panel covers its lower side, or on a screen that is not 3 pixels per point or is turned |
-| `seconds` | number | How long Apple's call took. For information only: nothing is decided with it |
+| `moved` | boolean or null | `true`: VoiceOver is in another place. `false`: the ring and the screen are the same. `null`: the screen cannot show it, for instance after a scroll. On step 1 it is `false` or `null`, because step 1 comes from the last move back. On Android never `null` |
+| `ring` | object or null | The frame of the element that VoiceOver's ring is around. `null` when there is no ring, when it is not clear which shape is VoiceOver's, when the Caption Panel covers its lower side, or on a screen that is not 3 pixels per point or is turned. On Android the frame of the element as Android gives it |
+| `seconds` | number | How long Apple's call took. For information only: nothing is decided with it. On Android from the finger going down until TalkBack was done; on step 1 it can be `0` |
 | `picture` | string | Only with `--pictures`: the file with the screenshot after this move, `"001.png"`, `"002.png"` and so on. The folder also gets `before.png`, the screen before VoiceOver came on |
 
 A line has either `possiblyTruncated` or `error`, never both. How `moved` and `ring` are found is on [How it works](/talkover/how-it-works/).
@@ -198,7 +203,7 @@ For an orientation it does not know, the runner writes `"error"` with a `message
 | `detail` | string | What it found |
 | `fix` | string | Only when `ok` is `false`: what to do, in plain words |
 
-The checks, in this order:
+The checks, in this order ([on Android](#doctor-on-android) there are others):
 
 | `name` | Checks |
 |---|---|
@@ -211,6 +216,22 @@ The checks, in this order:
 | `voiceover` | Whether VoiceOver is on in that simulator. Information only: a walk and an audit turn it off first |
 | `runner` | Whether the runner is built for these sources, or the next run builds it first. Information only |
 | `sound` | Whether the Mac's sound is muted. Information only: a muted Mac still gives every text, and VoiceOver is only not heard |
+
+### doctor on Android
+
+With `--android` or the serial of a device, `doctor` checks that device. When an earlier run was broken off and left its settings on the device, `doctor` puts them back.
+
+| `name` | Checks |
+|---|---|
+| `jq`, `lockf`, `perl` | That `run.sh` finds them |
+| `sdk` | That the build tools and a platform of the Android SDK are there, and a JDK |
+| `device` | Only without `--udid`: that `adb` shows one device |
+| `android` | That `adb` can use the device, and that it has Android 12 or later |
+| `talkback` | That Google's TalkBack is on it, and which version |
+| `screen` | That the screen is on and unlocked |
+| `lock` | That no run holds the lock of the device |
+| `settings` | That nothing of an earlier run is left on the device, or that it was put back now |
+| `helper` | Whether the helper app is built for these sources. Information only |
 
 ### end of doctor
 
@@ -278,7 +299,7 @@ Exit 0 when the walks are the same, 1 when they differ, and 2 when a file cannot
 |---|---|
 | `0` | The command ran and was not stopped, its lines were written, and the `end` line has another reason than `"error"`. That includes a walk that ended at a limit, and an audit that is `"incomplete"`. `doctor`: every check passed. `--help`, `help` and `-h`, which print the usage, three examples and these codes on stdout |
 | `1` | It could not start: a wrong option, a lock that stayed taken for 5 seconds, a folder for `--pictures` or a file for `--out` that cannot be made, or a build that failed. Or the `end` line says `"error"`. Or it was stopped, or a line could not be written, whatever the `end` line says. Or there is no `end` line. Or VoiceOver was still on after `run.sh` tried to turn it off |
-| `2` | Not ready: no macOS, an Xcode older than 27.2, a simulator that is not booted, not found or has an iOS older than 27.2, or, without `--udid`, none or several booted simulators with iOS 27.2 or later, or, without `--bundle-id`, none or several apps in front. npm's `talkover` also gives 2 when no iOS runtime of 27.2 or later is installed. `doctor`: a check failed |
+| `2` | Not ready: no macOS, an Xcode older than 27.2, a simulator that is not booted, not found or has an iOS older than 27.2, or, without `--udid`, none or several booted simulators with iOS 27.2 or later, or, without `--bundle-id`, none or several apps in front. On Android: a device that `adb` cannot use, with an Android older than 12, without Google's TalkBack, with its screen off or locked, or with another app in front than `--bundle-id` says. npm's `talkover` also gives 2 when no iOS runtime of 27.2 or later is installed. `doctor`: a check failed |
 | `128` + n | Signal n came during the checks or the build, before the runner started. `130` for SIGINT |
 
 `diff` has its own: 0 the same, 1 different, 2 a file that cannot be read or holds no walk, lines that cannot be written, or a wrong option. See [A diff](#a-diff).
