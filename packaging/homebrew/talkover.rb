@@ -3,9 +3,9 @@
 # The source of Formula/talkover.rb in the tap jeltehomminga/homebrew-tap. For each release, url and sha256
 # change there, as RELEASING.md says; keep this copy in step. The sha256 below is a placeholder.
 class Talkover < Formula
-  desc "Walks an iOS app in the Simulator with real VoiceOver and prints what it says"
+  desc "Prints what VoiceOver says in an iOS app, and TalkBack in an Android app"
   homepage "https://github.com/jeltehomminga/talkover"
-  url "https://github.com/jeltehomminga/talkover/releases/download/v0.11.1/talkover-0.11.1.tar.gz"
+  url "https://github.com/jeltehomminga/talkover/releases/download/v0.12.0/talkover-0.12.0.tar.gz"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license "Apache-2.0"
 
@@ -19,12 +19,17 @@ class Talkover < Formula
 
   def caveats
     <<~EOS
-      TalkOver also needs what Homebrew cannot install: Xcode 27.2 or later, selected with
+      For iOS, TalkOver also needs what Homebrew cannot install: Xcode 27.2 or later, selected with
       xcode-select, and a simulator runtime of iOS 27.2 or later. Tried on Xcode 27.2 and 27.3,
       with iOS 27.2. To check them, and a booted simulator:
         talkover doctor
       The first walk builds TalkOver's runner in a folder under:
         $(getconf DARWIN_USER_CACHE_DIR)talkover
+
+      For Android, which is early, it needs no Xcode, but the Android SDK (platform tools, build
+      tools and a platform), a JDK 17 or later, and an emulator with TalkBack. To check them:
+        talkover doctor --udid emulator-5554
+      More: https://jeltehomminga.github.io/talkover/android/
     EOS
   end
 

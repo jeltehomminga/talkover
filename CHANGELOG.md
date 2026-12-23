@@ -6,9 +6,12 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-23
+
 ### Added
 
-- Early, and not in the npm package: `talkover walk` and `talkover doctor` on Android, with real TalkBack on an emulator, with `--udid <serial>` or `--android`, and `--silent` for a walk without the voice. A walk prints the lines of a walk on iOS. New in `start`: `platform`, `android` and `talkback`, and without `xcode` and `ios`. New in `step` and `stay`: `texts`, when TalkBack said more than one text. `schemaVersion` stays 1, and the lines on iOS are as they were.
+- Early: `talkover walk` and `talkover doctor` on Android, with real TalkBack on an emulator, with `--udid <serial>` or `--android`, and `--silent` for a walk without the voice. A walk prints the lines of a walk on iOS. New in `start`: `platform`, `android` and `talkback`, and without `xcode` and `ios`. New in `step` and `stay`: `texts`, when TalkBack said more than one text. `schemaVersion` stays 1, and the lines on iOS are as they were. It needs the Android SDK and a JDK 17 or later, and no Xcode.
+- The options `android` and `silent` of `walk()` and `walkAll()`, the serial of an emulator as `udid`, and `texts` in a stop.
 
 ## [0.11.1] - 2026-12-22
 
@@ -153,7 +156,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/jeltehomminga/talkover/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/jeltehomminga/talkover/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/jeltehomminga/talkover/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/jeltehomminga/talkover/compare/v0.10.0...v0.10.1
