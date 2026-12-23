@@ -5,13 +5,13 @@ TalkOver drives real VoiceOver in the iOS Simulator and prints what it says, as 
 ## Commands
 
 - `ios/test-run.sh`: the checks, without a simulator, in under a minute. Run it before every commit. It exits 0 when every check says `ok`; a `FAIL` line shows the stderr of what failed.
-- `android/test-run.sh`: the checks of Android, without a device, in under a minute. Run it before every commit that changes `android/` or `bin/talkover`.
+- `android/test-run.sh`: the checks of Android, without a device, in about a minute. Run it before every commit that changes `android/` or `bin/talkover`.
 - `tests/action-test.sh`: the checks of the GitHub Action's script, with a fake talkover, in a second. Run it next to `ios/test-run.sh` before every commit.
 - `npm ci`, `npm run build` and `npm test`, with the Node version of `.node-version`: the npm package and its tests, with a fake `run.sh`, in a few seconds. Run them when `src/`, `test/`, `bin/talkover` or the options of `run.sh` change.
-- `bin/talkover doctor`: whether this Mac can run a real walk. It changes nothing.
+- `bin/talkover doctor`: whether this Mac can run a real walk. It changes nothing, except that on Android it puts back what a broken-off run left.
 - The site, in `docs/`, with the Node version of `docs/.node-version`: `npm ci`, `npm run build`, `npm run check:a11y`, `npm run check:schema`.
-- A real walk on Android needs a device that the user names. `--silent` keeps it quiet.
-- A real walk needs a booted simulator with iOS 27.2 or later, and VoiceOver speaks aloud on the Mac. Ask the user before you run one, and use only a simulator they name. `npm run test:e2e` and `examples/jest/` are real walks of Settings, only with `TALKOVER_E2E=1` and `TALKOVER_UDID`.
+- A real walk on Android installs the helper app and turns TalkBack on. Ask the user before you run one, and use only a device they name. `--silent` leaves the voice out.
+- A real walk on iOS needs a booted simulator with iOS 27.2 or later, and VoiceOver speaks aloud on the Mac. Ask the user before you run one, and use only a simulator they name. `npm run test:e2e` and `examples/jest/` are real walks of Settings, only with `TALKOVER_E2E=1` and `TALKOVER_UDID`.
 
 ## Layout
 

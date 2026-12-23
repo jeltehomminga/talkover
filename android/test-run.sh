@@ -50,7 +50,7 @@ cat > "$work/android-bin/settings" << 'END'
 #!/bin/bash
 file=$FAKE/settings/$3
 [[ $1 == get || -e $FAKE/data/talkover-before ]] || touch "$FAKE/unsafe" # a change before the old values are written
-if [[ $FAKE_MODE == get-fails && $1 == get && ! -e $FAKE/failed ]]; then touch "$FAKE/failed"; exit 1; fi
+if [[ $FAKE_MODE == get-fails && "$1 $3" == "get enabled_accessibility_services" && ! -e $FAKE/failed ]]; then touch "$FAKE/failed"; exit 1; fi
 case $1 in
   get) if [[ -e $file ]]; then cat "$file"; else echo null; fi ;;
   delete) [[ ! -e $file ]] || mv "$file" "$FAKE/deleted" ;;
@@ -112,17 +112,26 @@ while read -r line; do
   [[ $FAKE_MODE != touch ]] || note 500 '"type":"explore"'
   [[ $FAKE_MODE != late-start || $(grep -c . "$FAKE/swipes") != 1 ]] || note 500 '"type":"speech","text":"Remove milk"'
   echo false > "$FAKE/round"
-  if forward; then
+  forward && to=$((at + 1)) || to=$((at - 1))
+  if ((to > at)); then
     if [[ $FAKE_MODE == slow-scroll && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
     elif [[ $FAKE_MODE == late-move && $at == 2 && ! -e $FAKE/slow ]]; then
       touch "$FAKE/slow"
       notes=$FAKE/later; go 3; notes=$FAKE/notes
-    elif ((at < last)); then go $((at + 1)); edge=
+    elif ((to <= last)); then
+      go $to; edge=
+      [[ $FAKE_MODE != focus-twice ]] || go $to
+      [[ $FAKE_MODE != says-again ]] || { notes=$FAKE/later; go $to; notes=$FAKE/notes; }
     elif [[ -z $edge ]]; then edge=1
     else echo true > "$FAKE/round"; go 1; edge=
     fi
   elif [[ $FAKE_MODE == slow-back && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
-  elif ((at > 1)); then go $((at - 1))
+  elif [[ $FAKE_MODE == late-back && $at == 2 && $(grep -c . "$FAKE/swipes") -le 3 ]]; then notes=$FAKE/later; go 1; notes=$FAKE/notes
+  elif ((to >= 1)); then
+    go $to; edge=
+    [[ $FAKE_MODE != focus-twice ]] || go $to
+  elif [[ -z $edge ]]; then edge=1
+  else go $last; edge=
   fi
   note 800 '"type":"up"'
 done
@@ -149,7 +158,7 @@ case $1 in
       wait | round)
         if [[ $6 == start && ! -s $FAKE/notes ]]; then
           at=1
-          [[ $FAKE_MODE != late-start ]] || at=2
+          [[ $FAKE_MODE != late-start && $FAKE_MODE != late-back ]] || at=2
           [[ $FAKE_MODE != slow-back ]] || at=3
           echo $at > "$FAKE/at"
           IFS='|' read -r top words hint <<< "$(sed -n ${at}p "$FAKE/app")"
@@ -164,6 +173,7 @@ case $1 in
         done
         echo "$new"
         [[ $FAKE_MODE != slow ]] || sleep 0.3
+        if [[ $FAKE_MODE == cut-off && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"; exit; fi
         round=false
         [[ $4 == wait ]] || round=$(cat "$FAKE/round")
         [[ $FAKE_MODE != turns || $(grep -c . "$FAKE/swipes") -lt 5 ]] || echo 1 > "$FAKE/rotation"
@@ -228,6 +238,8 @@ break_off() { # the device goes down in the middle of a walk: device.sh is gone,
   [[ -e $FAKE/data/talkover-before ]] && ! as_before
 }
 
+doctor() { "$talkover" doctor --udid $D > "$here/out" 2> "$here/err" && [[ ! -e $FAKE/data/talkover-before ]]; }
+
 goes_back() {
   fresh
   walk && as_before && [[ ! -e $FAKE/unsafe ]]
@@ -243,7 +255,6 @@ goes_back() {
 }
 
 old_values() {
-  doctor() { "$talkover" doctor --udid $D > "$here/out" 2> "$here/err" && [[ ! -e $FAKE/data/talkover-before ]]; }
   break_off && : > "$FAKE/data/talkover-before" && doctor &&
     [[ ! -e $FAKE/settings/tts_default_synth && $(setting enabled_accessibility_services) == com.example/.Other:com.google* ]]
   check "from a file that is not whole only the helper goes, and other services stay"
@@ -254,6 +265,25 @@ old_values() {
     break_off && echo com.new/.Service > "$FAKE/settings/enabled_accessibility_services" && doctor && [[
       $(setting tts_default_synth) == com.google.android.tts && $(setting enabled_accessibility_services) == com.new/.Service ]]
   check "not what a person has set by hand since"
+}
+
+by_hand() {
+  reader=dev.talkover.helper/.Reader talkback=com.google.android.marvin.talkback/.TalkBackService
+  break_off && echo com.example/.Other:$talkback > "$FAKE/settings/enabled_accessibility_services" && doctor && as_before
+  check "TalkBack goes off, also when the helper was taken off the device"
+  break_off && echo com.example/.Other:$reader:$talkback:com.new/.Service > "$FAKE/settings/enabled_accessibility_services" &&
+    doctor && [[ $(setting enabled_accessibility_services) == com.example/.Other:com.new/.Service ]]
+  check "a service that a person has added since stays on"
+  break_off && { echo com.example/.Other:$talkback; echo 1; echo com.google.android.tts; echo no; } > "$FAKE/data/talkover-before" &&
+    echo com.example/.Other:$reader > "$FAKE/settings/enabled_accessibility_services" && doctor &&
+    [[ $(setting enabled_accessibility_services) == com.example/.Other ]]
+  check "TalkBack that a person has turned off since stays off"
+  break_off && mv "$FAKE/data/talkover-before" "$FAKE/lost" && doctor &&
+    grep -q "put back now" "$here/out" && [[ ! -e $FAKE/settings/tts_default_synth && $(setting enabled_accessibility_services) != *helper* ]]
+  check "doctor sees a broken run also when the old values are lost"
+  fresh
+  start_walk && mv "$FAKE/data/talkover-before" "$FAKE/lost" && wait $pid && as_before
+  check "the old values are known until the end of a walk, also when their file is lost"
   break_off && mv "$FAKE/data/talkover-before" "$FAKE/lost" && walk &&
     [[ ! -e $FAKE/settings/tts_default_synth && $(setting enabled_accessibility_services) != *helper* ]]
   check "when the old values are lost, the helper is not taken for one"
@@ -267,8 +297,12 @@ old_values() {
   other=$!
   sleep 0.5
   walk
-  [[ $? == 1 ]] && as_before && said "A run from another Mac or another user is up on this device."
-  check "exit 1: a run from another Mac is up"
+  [[ $? == 1 ]] && as_before && said "A run from another Mac or another user is up on this device." && [[ ! -e $FAKE/installed.apk ]]
+  check "exit 1: a run from another Mac is up, and its helper is not replaced"
+  cp "$TALKOVER_BUILD_DIR/android/helper.apk" "$FAKE/installed.apk"
+  walk
+  [[ $? == 1 ]] && as_before && said "A run from another Mac or another user is up" && ! said "did not go back"
+  check "exit 1: the same, with the right helper on the device"
   kill $other
 }
 
@@ -333,6 +367,23 @@ END
   FAKE_MODE=late-move walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 stay 3 stay end " ]]
   check "an element that TalkBack comes to late is not left out"
   fresh
+  printf '100|A\n200|\n300|C\n400|\n500|E\n' > "$FAKE/app"
+  FAKE_MODE=late-move walk --pictures "$here/late" &&
+    [[ $(lines -r '"\(.index // .type)\(if .picture then "p" else "" end)"' | tr '\n' ' ') == "start 1p 2p stayp 3 4p 5p stayp end " ]]
+  check "such an element has no picture"
+  fresh
+  FAKE_MODE=late-back walk && [[ $(lines -r '.utterance // .type' | cut -c1-6 | tr '\n' ' ') == "start Basket Remove Pay. B stay end " ]]
+  check "also when it is the first one, on the way back"
+  fresh
+  FAKE_MODE=focus-twice walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+  check "an element that Android names twice in one move is one step"
+  fresh
+  FAKE_MODE=says-again walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+  check "an element that TalkBack says once more is one step"
+  fresh
+  FAKE_MODE=cut-off walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+  check "an answer that was cut off is asked for again"
+  fresh
   FAKE_MODE=slow-back walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "a move back that comes to nothing does not make a later element the first"
   fresh
@@ -374,9 +425,9 @@ more_lines() {
   walk --max-steps 1 && [[ $(lines -r 'select(.type == "end") | "\(.reason) \(.steps)"') == "limit 2" ]]
   check "--max-steps"
   fresh
-  printf '100|A\n200|\n300|\n400|B\n' > "$FAKE/app"
-  walk --max-silent 2 && [[ $(lines -r 'select(.type == "end") | "\(.reason) \(.steps)"') == "silent 3" ]]
-  check "--max-silent"
+  printf '100|A\n200|\n300|\n400|\n' > "$FAKE/app"
+  walk && [[ $(lines -r '.index // .reason // .type' | tr '\n' ' ') == "start 1 2 3 4 stay stayed " ]]
+  check "elements without a word do not end the walk"
   fresh
   printf '100|A\n200|B\n300|Back||com.android.systemui\n' > "$FAKE/app"
   walk && [[ $(lines -r '.index // .reason // .type' | tr '\n' ' ') == "start 1 2 stayed " ]]
@@ -406,6 +457,8 @@ more_lines() {
   echo 34 > "$FAKE/sdk" && echo 14 > "$FAKE/release"
   walk && said "TalkOver was tried on Android 17 only. $D has Android 14."
   check "an Android that was not tried is walked, and that is said"
+  "$talkover" walk --udid $D > "$here/out" 2>&- && [[ $(lines -r 'select(.type == "end") | .reason') == stayed ]]
+  check "also with a stderr that is closed"
   fresh
   /usr/bin/script -q /dev/null "$talkover" walk --udid $D < /dev/null 2> "$here/err" | tr -d '\r' > "$here/out"
   grep -q '2\. Remove milk\. Button\. Double-tap to activate$' "$here/out" && grep -q "^The walk ended: TalkBack did not go on" "$here/out" &&
@@ -422,6 +475,7 @@ refusals() {
   fresh
   refused 1 "audit works on iOS only." audit --udid $D
   refused 1 "Unknown option on Android: --max-repeats" walk --udid $D --max-repeats 2
+  refused 1 "Unknown option on Android: --max-silent" walk --udid $D --max-silent 2
   refused 1 "--max-steps has to be a whole number from 1, not 0." walk --udid $D --max-steps 0
   refused 2 "adb cannot use the device emulator-5000" walk --udid emulator-5000
   refused 2 "com.example.other is not in front on $D. com.example.app is." walk --udid $D --bundle-id com.example.other
@@ -460,9 +514,11 @@ the_build() {
   fi
   export TALKOVER_BUILD_DIR=$here/build ANDROID_HOME=$sdk
   fresh
-  mkdir -p "$here/jdk/bin"
-  printf '#!/bin/bash\n[[ $1 == -version ]] && echo "javac 17.0.1"\n' > "$here/jdk/bin/javac" && chmod +x "$here/jdk/bin/javac"
-  JAVA_HOME=$here/jdk walk
+  # The real SDK but for d8. Every step after it would work, and make a helper without code.
+  tools=("$sdk"/build-tools/*)
+  mkdir -p "$here/sdk/build-tools/1" && ln -s "${tools[${#tools[@]} - 1]}"/* "$here/sdk/build-tools/1/" && ln -s "$sdk/platforms" "$here/sdk/"
+  ln -sf /usr/bin/false "$here/sdk/build-tools/1/d8"
+  ANDROID_HOME=$here/sdk walk
   [[ $? == 1 && ! -e $here/build/android/helper.apk ]] && as_before && said "The build failed."
   check "a build that fails leaves no helper behind"
   walk && /usr/bin/unzip -l "$here/build/android/helper.apk" | grep -q classes.dex
@@ -491,7 +547,7 @@ which_run() {
 }
 
 # The groups side by side, each with its own folder, and what they print one after the other.
-groups=(goes_back broken_off old_values the_lines the_screen more_lines refusals the_build which_run)
+groups=(goes_back broken_off old_values by_hand the_lines the_screen more_lines refusals the_build which_run)
 for group in "${groups[@]}"; do
   mkdir "$work/$group"
   (trap - EXIT; here=$work/$group; : > "$here/err"; $group; exit $failed) > "$work/$group.log" 2>&1 &

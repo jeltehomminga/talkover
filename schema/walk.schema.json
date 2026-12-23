@@ -101,12 +101,12 @@
       "type": "object",
       "properties": {
         "before": {
-          "description": "Wholly above the ring of the first stop, in a tree taken before VoiceOver goes on, and still at that place after it is off again.",
+          "description": "Wholly above the ring of the first stop, in a tree taken before VoiceOver goes on, and still at that place after it is off again. On Android in a tree taken at the first stop.",
           "type": "array",
           "items": { "$ref": "#/$defs/missedElement" }
         },
         "after": {
-          "description": "Wholly below the ring of the last stop, in a tree taken after VoiceOver is off again. Empty with the reason limit.",
+          "description": "Wholly below the ring of the last stop, in a tree taken after VoiceOver is off again, on Android before TalkBack goes off. Empty with the reason limit.",
           "type": "array",
           "items": { "$ref": "#/$defs/missedElement" }
         }

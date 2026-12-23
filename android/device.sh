@@ -16,38 +16,41 @@ put() {
 }
 ask() { dumpsys activity service $helper/.Reader "$@" < /dev/null; }
 
-without_helper() { # a list of services; the helper is in it only when the file with the old values was lost
-  case $1 in
-    *$helper/*)
-      list=$(echo "$1" | tr : '\n' | grep -v "^$helper/" | tr '\n' :)
-      list=${list%:}
-      echo "${list:-null}" ;;
-    *) echo "$1" ;;
-  esac
+without() { # a list of services, and what to leave out of it
+  list=$(echo "$1" | tr : '\n' | grep -E -v "$2" | tr '\n' :)
+  list=${list%:}
+  echo "${list:-null}"
 }
 
-# Only what is still ours: after a broken run, a person can have set the engine or the services by hand.
+# Takes away only what a run brought: after a broken one, a person can have set the engine or a service by hand.
 put_back() {
-  [ -e $old ] || return 0
+  # Something can have emptied the folder: then the engine still tells that a run was here.
+  [ -e $old ] || [ "$(get tts_default_synth)" = $helper ] || return 0
   services= enabled= engine= asks= ours=
-  { read -r services; read -r enabled; read -r engine; read -r asks; } < $old
+  [ ! -e $old ] || { read -r services; read -r enabled; read -r engine; read -r asks; } < $old
   case $asks in
     yes | no) ;;
-    *) # not whole: the device went down while it was written, before anything was changed
-      services=$(without_helper "$(get enabled_accessibility_services)")
+    *) # lost, or not whole: only what is surely ours can go
+      services=$(without "$(get enabled_accessibility_services)" "^$helper/")
       enabled=$(get accessibility_enabled) engine=null ;;
+  esac
+  brought="^$helper/|^$talkback/.*TalkBackService\$"
+  case :$services: in
+    *:$talkback/.TalkBackService:* | *:$talkback/$talkback.TalkBackService:*) brought="^$helper/" ;;
   esac
   for try in 1 2 3 4 5 6; do # Android can write its own list once more, a moment later
     if list=$(get enabled_accessibility_services) && now=$(get tts_default_synth); then
-      case $list in
-        *$helper/*) ours=yes ;;
-        "$services") [ "$now" != $helper ] || ours=yes ;; # an earlier try came this far
-      esac
       case $list$now in
-        *$helper*) ;;
+        *$helper*) # in one of the two, also when the helper was taken off the device
+          rest=$(without "$list" "$brought")
+          [ "$rest" != null ] || [ -n "$services" ] || rest=
+          put enabled_accessibility_services "$rest"
+          case $rest in
+            "$services") ours=yes ;;
+            null) ours=yes enabled=0 ;; # the others are gone since
+          esac ;;
         *) [ -z "$ours" ] || [ "$(get accessibility_enabled)" = "$enabled" ] && break ;;
       esac
-      case $list in *$helper/*) put enabled_accessibility_services "$services" ;; esac
       [ -z "$ours" ] || put accessibility_enabled "$enabled"
       sleep 1 # TalkBack says that it goes off: to the silent engine, so before the engine changes
       [ "$now" != $helper ] || put tts_default_synth "$engine"
@@ -56,9 +59,9 @@ put_back() {
     fi
     [ $try != 6 ] || return 1
   done
-  # Without TalkBack on the device there is no flag any more.
+  # Without TalkBack on the device there is no flag any more, but a device that goes down knows no app at all.
   [ "$asks" != yes ] || pm clear-permission-flags $dialog < /dev/null ||
-    ! pm path $talkback < /dev/null > /dev/null || return 1
+    { pm path android && ! pm path $talkback; } < /dev/null > /dev/null || return 1
   rm -f $old
 }
 
@@ -78,7 +81,8 @@ fi
 put_back || exit 1 # what a run that was killed left behind
 services=$(get enabled_accessibility_services) && enabled=$(get accessibility_enabled) &&
   engine=$(get tts_default_synth) || exit 1
-services=$(without_helper "$services")
+# The helper is in them only when the file with the old values was lost.
+case $services in *$helper/*) services=$(without "$services" "^$helper/") ;; esac
 [ "$engine" != $helper ] || engine=null
 # TalkBack asks for the permission to send notifications when it comes on, over the app. Not when it was refused for good.
 asks=no
@@ -87,7 +91,8 @@ case $(dumpsys package $talkback < /dev/null | grep -m 1 'POST_NOTIFICATIONS: gr
   *granted=false*) asks=yes ;;
 esac
 # On the disk before anything changes: the power can go at any moment.
-printf '%s\n' "$services" "$enabled" "$engine" $asks > $old.new && mv $old.new $old && sync || exit 1
+save() { printf '%s\n' "$services" "$enabled" "$engine" $asks > $old.new && mv $old.new $old && sync; }
+save || exit 1
 [ $asks = no ] || pm set-permission-flags $dialog < /dev/null
 put tts_default_synth $helper
 list=$helper/$helper.Reader
@@ -135,4 +140,5 @@ exec 3>&1
   if [ $question = off ]; then echo '{"type":"off"}' >&3; else ask $question $n $touch $most >&3; fi
   echo . >&3
 done; } | uinput - > /dev/null
+[ -e $old ] || save # something emptied the folder during the walk
 put_back && echo back

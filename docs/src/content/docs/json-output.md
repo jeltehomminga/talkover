@@ -60,7 +60,7 @@ One for the first element, then one for every move forward after which VoiceOver
 | `moved` | boolean or null | `true`: VoiceOver is in another place. `false`: the ring and the screen are the same. `null`: the screen cannot show it, for instance after a scroll. On step 1 it is `false` or `null`, because step 1 comes from the last move back. On Android never `null` |
 | `ring` | object or null | The frame of the element that VoiceOver's ring is around. `null` when there is no ring, when it is not clear which shape is VoiceOver's, when the Caption Panel covers its lower side, or on a screen that is not 3 pixels per point or is turned. On Android the frame of the element as Android gives it |
 | `seconds` | number | How long Apple's call took. For information only: nothing is decided with it. On Android from the finger going down until TalkBack was done; `0` when TalkBack came there only after that |
-| `picture` | string | Only with `--pictures`: the file with the screenshot after this move, `"001.png"`, `"002.png"` and so on. The folder also gets `before.png`, the screen before VoiceOver came on |
+| `picture` | string | Only with `--pictures`: the file with the screenshot after this move, `"001.png"`, `"002.png"` and so on. Not when TalkBack came to the element late, because the screen shows the next one by then. The folder also gets `before.png`, the screen before VoiceOver came on |
 
 A line has either `possiblyTruncated` or `error`, never both. How `moved` and `ring` are found is on [How it works](/talkover/how-it-works/).
 
@@ -94,6 +94,7 @@ The walk of Settings has no `stay` line: it ended at its limit before VoiceOver 
 Each element has `type`, `label`, `identifier` and `frame`, as in [a tree dump](#a-tree-dump). Here `label` is never empty and `frame` is never `null`.
 
 - **No `notReached` does not prove that VoiceOver reached everything.** In doubt an element is left out: a cell or a group with a label and what is inside it, the keyboard, an element partly off the screen, and an element whose label was heard. When the `ring` of the first or the last stop is `null`, that side stays empty.
+- **On Android the list can be longer.** Both trees are taken while TalkBack is on, and less is left out: a group with a label, what is inside it, and an element partly off the screen can be in it. There `type` is the last part of the class, such as `Button`, and `identifier` is the resource ID.
 - **It is no judgement.** It says what the tree has and the walk has not. An app can hide an element from VoiceOver on purpose, or give it another place in the order.
 - With the reason `error` there is no `notReached`. The exit code of any other walk stays 0. In a terminal, a sentence after the end of the walk says how many elements there are, with at most three of their labels.
 
@@ -185,7 +186,7 @@ For an orientation it does not know, the runner writes `"error"` with a `message
 
 ## doctor
 
-`bin/talkover doctor [--udid <udid>]`, the same as `ios/run.sh doctor`, checks whether this Mac can walk, in a second or two. It changes nothing, starts no runner and does not hold the lock. It writes one `check` line per check, then an `end` line. In a terminal, it lists what passed and what failed instead. The lines:
+`bin/talkover doctor [--udid <udid>]`, the same as `ios/run.sh doctor`, checks whether this Mac can walk, in a second or two. It changes nothing, except that on Android it puts back what a broken-off run left. It starts no runner and does not hold the lock. It writes one `check` line per check, then an `end` line. In a terminal, it lists what passed and what failed instead. The lines:
 
 ```json
 {"type":"check","schemaVersion":1,"name":"xcode","ok":true,"detail":"Xcode 27.3"}
@@ -230,8 +231,10 @@ With `--android` or the serial of a device, `doctor` checks that device. When an
 | `talkback` | That Google's TalkBack is on it, and which version |
 | `screen` | That the screen is on and unlocked |
 | `lock` | That no run holds the lock of the device |
-| `settings` | That nothing of an earlier run is left on the device, or that it was put back now. Not when a run from another Mac is up |
+| `settings` | That nothing of an earlier run is left on the device, or that it was put back now. Fails when a run from another Mac is up. Left out when `lock` fails |
 | `helper` | Whether the helper app is built for these sources. Information only |
+
+When `android` fails, the four checks after it are left out.
 
 ### end of doctor
 
@@ -298,8 +301,8 @@ Exit 0 when the walks are the same, 1 when they differ, and 2 when a file cannot
 | Code | When |
 |---|---|
 | `0` | The command ran and was not stopped, its lines were written, and the `end` line has another reason than `"error"`. That includes a walk that ended at a limit, and an audit that is `"incomplete"`. `doctor`: every check passed. `--help`, `help` and `-h`, which print the usage, three examples and these codes on stdout |
-| `1` | It could not start: a wrong option, a lock that stayed taken for 5 seconds, a folder for `--pictures` or a file for `--out` that cannot be made, or a build that failed. Or the `end` line says `"error"`. Or it was stopped, or a line could not be written, whatever the `end` line says. Or there is no `end` line. Or VoiceOver was still on after `run.sh` tried to turn it off |
-| `2` | Not ready: no macOS, an Xcode older than 27.2, a simulator that is not booted, not found or has an iOS older than 27.2, or, without `--udid`, none or several booted simulators with iOS 27.2 or later, or, without `--bundle-id`, none or several apps in front. On Android: a device that `adb` cannot use, with an Android older than 12, without Google's TalkBack, with its screen off or locked, or with another app in front than `--bundle-id` says. npm's `talkover` also gives 2 when no iOS runtime of 27.2 or later is installed. `doctor`: a check failed |
+| `1` | It could not start: a wrong option, a lock that stayed taken for 5 seconds, a folder for `--pictures` or a file for `--out` that cannot be made, or a build that failed. Or the `end` line says `"error"`. Or it was stopped, or a line could not be written, whatever the `end` line says. Or there is no `end` line. Or VoiceOver was still on after `run.sh` tried to turn it off, or on Android the settings of the device did not go back |
+| `2` | Not ready: no macOS, an Xcode older than 27.2, a simulator that is not booted, not found or has an iOS older than 27.2, or, without `--udid`, none or several booted simulators with iOS 27.2 or later, or, without `--bundle-id`, none or several apps in front. On Android: no `adb`; no SDK or JDK when the helper has to be built; no device, or several without `--udid`; a device that `adb` cannot use, with an Android older than 12, without Google's TalkBack, or with its screen off or locked; no app in front, or another one than `--bundle-id` says. npm's `talkover` also gives 2 when no iOS runtime of 27.2 or later is installed. `doctor`: a check failed |
 | `128` + n | Signal n came during the checks or the build, before the runner started. `130` for SIGINT |
 
 `diff` has its own: 0 the same, 1 different, 2 a file that cannot be read or holds no walk, lines that cannot be written, or a wrong option. See [A diff](#a-diff).

@@ -44,6 +44,7 @@ public final class Reader extends AccessibilityService {
   private volatile AccessibilityNodeInfo before;
   private volatile AccessibilityNodeInfo here;
   private volatile AccessibilityNodeInfo start;
+  private volatile String startWords;
 
   @Override
   protected void onServiceConnected() {
@@ -96,12 +97,16 @@ public final class Reader extends AccessibilityService {
     return new JSONObject().put("x", r.left).put("y", r.top).put("width", r.width()).put("height", r.height());
   }
 
-  /** Whether TalkBack is where it started. The label too, because a list uses a view again for another row. */
+  /** Whether TalkBack is where it started. The words too, because a list uses a view again for another row. */
   private boolean atStart() {
-    AccessibilityNodeInfo a = start;
-    AccessibilityNodeInfo b = here;
-    return a != null && a.equals(b) && String.valueOf(a.getText()).equals(String.valueOf(b.getText()))
-        && String.valueOf(a.getContentDescription()).equals(String.valueOf(b.getContentDescription()));
+    return start != null && start.equals(here) && words(here).equals(startWords);
+  }
+
+  private static String words(AccessibilityNodeInfo node) {
+    if (node == null) return "";
+    StringBuilder words = new StringBuilder(node.getText() + "\n" + node.getContentDescription() + "\n");
+    for (int i = 0; i < node.getChildCount(); i++) words.append(words(node.getChild(i)));
+    return words.toString();
   }
 
   /**
@@ -163,12 +168,13 @@ public final class Reader extends AccessibilityService {
         Notes.settle(n, args[2].equals("touch"), Long.parseLong(args[3]));
         ArrayList<JSONObject> notes = Notes.after(n);
         for (JSONObject note : notes) out.println(note);
-        out.println(new JSONObject().put("type", "now").put("at", SystemClock.uptimeMillis()).put("n", n + notes.size())
+        out.println(new JSONObject().put("type", "now").put("at", SystemClock.uptimeMillis()).put("n", Math.min(n, Notes.count()) + notes.size())
             .put("round", args[0].equals("round") && (atStart() || wentBack())).put("rotation", rotation())
             .put("front", front()));
       }
       case "tree" -> {
         start = here;
+        startWords = words(here);
         for (AccessibilityWindowInfo window : getWindows()) {
           AccessibilityNodeInfo root = window.getRoot();
           if (window.isActive() && root != null && args[1].equals(String.valueOf(root.getPackageName()))) labels(root, out);

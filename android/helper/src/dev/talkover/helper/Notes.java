@@ -40,6 +40,10 @@ final class Notes {
       int texts = 0;
       for (JSONObject note : after(n)) {
         String type = note.getString("type");
+        if (touch && type.equals("down")) { // what came before the finger belongs to the element before
+          moved = false;
+          texts = 0;
+        }
         up |= type.equals("up");
         moved |= type.equals("focus");
         if (type.equals("speech")) texts++;
