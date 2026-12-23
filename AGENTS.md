@@ -35,7 +35,7 @@ android/adb.zsh            finds adb and the SDK, for run.sh and bin/talkover
 android/test-run.sh        the checks, with a fake adb that runs the real device.sh (bash)
 package.json               the npm package talkover; its version is Run.swift's, and "files" says what is packed
 src/                       the npm package (TypeScript): cli.ts the command, index.ts walk() and walkAll(),
-                           engine.ts starts bin/talkover, environment.ts the guard, cache.ts the build folder,
+                           engine.ts starts bin/talkover, environment.ts the guard for iOS, cache.ts the build folder,
                            root.cts the package folder (CommonJS, so that both builds can load it)
 tsconfig.cjs.json          the CommonJS build of the library in dist/cjs, next to the ES module one in dist/
 test/                      node:test checks of the npm package, with fake-talkover in place of run.sh
@@ -56,7 +56,7 @@ RELEASING.md               the steps of a release, in order
 
 ## Rules
 
-- `ios/run.sh` and `android/run.sh` stay the only engines. The npm package only checks the Mac, sets `TALKOVER_BUILD_DIR` and starts `bin/talkover`; a new option goes into `run.sh`. The package has no runtime dependency and no install script.
+- `ios/run.sh` and `android/run.sh` stay the only engines. The npm package only checks the Mac (for Android, `run.sh` does that), sets `TALKOVER_BUILD_DIR` and starts `bin/talkover`; a new option goes into `run.sh`. The package has no runtime dependency and no install script.
 - `run.sh` is zsh on purpose: bash cannot trap a signal that was ignored at its start. Use only what macOS ships (zsh, bash 3.2, jq, lockf, perl). Add no dependencies. `android/run.sh` also needs the Android SDK and a JDK, and nothing more.
 - stdout carries only JSON lines, except the text of `--help` and `--version`, and the words of a walk and the list of `doctor` when stdout is a terminal; every message goes to stderr.
 - Every line starts with `type`, then `schemaVersion`, then its fields in the order of `json-output.md`. Raise `schemaVersion` when a field is renamed or removed, or changes its type or meaning; a new field does not raise it.

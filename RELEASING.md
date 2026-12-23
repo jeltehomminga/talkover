@@ -22,7 +22,7 @@ Every command and click on this page is for the maintainer alone: each one chang
 
    The first release links to its own page: `0.6.0` was never tagged, and a compare link needs a tag or a commit at both ends, so `[0.6.0]` stays without a link. From the second release on, a version compares with the one before it: `[0.8.0]: https://github.com/jeltehomminga/talkover/compare/v0.7.0...v0.8.0`.
 3. **The versions**: `static let version` in `ios/TalkOverRunner/Run.swift`, which every `start` line prints, and the version of the npm package in `package.json` and `package-lock.json`, which `npm version 0.7.0 --no-git-tag-version` sets. Raise it in `examples/jest/package-lock.json` too, and in the `url` of `packaging/homebrew/talkover.rb`. The workflow stops when one of them differs from the tag, and `npm test` checks that `package.json` and `Run.swift` agree. Raise it in the line `uses: jeltehomminga/talkover@v…` of `README.md` too: `npm test` checks that one as well.
-4. **Commit and push**: `git commit -s -m "TalkOver 0.7.0"`, merge it into `main` with a pull request, and wait until CI passes on `main`: the workflow stops without it. The merge also publishes the docs, so tag soon after.
+4. **Commit and push**: first the checks, `ios/test-run.sh`, `android/test-run.sh`, `tests/action-test.sh` and `npm test`, and what CI cannot do: one walk on an Android emulator from the packed file. `npm pack`, `npm install` that file in an empty folder, and there `npx talkover doctor --udid emulator-5554` and `npx talkover walk --udid emulator-5554 --silent --max-steps 8`, with Settings open. Then `git commit -s -m "TalkOver 0.7.0"`, merge it into `main` with a pull request, and wait until CI passes on `main`: the workflow stops without it. The merge also publishes the docs, so tag soon after.
 5. **Tag and push the tag**:
 
    ```sh
@@ -47,7 +47,7 @@ The tap is updated by hand for now: two lines a release, and `brew test` runs be
 
 ## npm
 
-The npm package `talkover` holds `dist/`, `bin/talkover`, `lib/diff.zsh`, `ios/run.sh`, the runner's sources and the schemas: the `files` of `package.json`. The job `pack` of `release.yml` packs it, and the job `npm` publishes that file with trusted publishing: npm takes GitHub's OpenID Connect token of that job instead of an npm token, and adds provenance by itself. The job `npm` checks out nothing, so that no code of the project or its dependencies runs where that token can be had. npm sets a trusted publisher up only for a package that is on npm already, and a new trusted publisher has to publish within 2 days. So 0.8.0 goes up once by hand, from the maintainer's Mac, and CI publishes from 0.9.0 on.
+The npm package `talkover` holds `dist/`, `bin/talkover`, `lib/diff.zsh`, `ios/run.sh`, the runner's sources, `android/run.sh` with `device.sh`, `adb.zsh` and the helper's sources, and the schemas: the `files` of `package.json`. The job `pack` of `release.yml` packs it, and the job `npm` publishes that file with trusted publishing: npm takes GitHub's OpenID Connect token of that job instead of an npm token, and adds provenance by itself. The job `npm` checks out nothing, so that no code of the project or its dependencies runs where that token can be had. npm sets a trusted publisher up only for a package that is on npm already, and a new trusted publisher has to publish within 2 days. So 0.8.0 goes up once by hand, from the maintainer's Mac, and CI publishes from 0.9.0 on.
 
 ### 0.8.0: the first publish, by hand
 

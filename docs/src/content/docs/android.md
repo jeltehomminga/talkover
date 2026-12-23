@@ -1,31 +1,31 @@
 ---
 title: Android
-description: Walk a screen on Android with TalkBack, with the same JSON lines as on iOS. Early, and not in the npm package.
+description: Walk a screen on Android with TalkBack, with the same JSON lines as on iOS. Early.
 ---
 
 `talkover walk` also walks an Android screen, with TalkBack as Google ships it. You get what TalkBack said at each element, where it was, and whether it moved, in [the lines of a walk on iOS](/talkover/json-output/). Your app stays as it is, and so does TalkBack.
 
-**This is early.** Use it from a clone of the repo. The npm package does not have it.
+**This is early.** It is in TalkOver 0.12.0 and later.
 
 ## What you need
 
-- A Mac, with the Android SDK (platform tools, build tools and a platform) and a JDK, version 17 or later. TalkOver looks for the SDK in `~/Library/Android/sdk`, or where `ANDROID_HOME` says. When your shell does not find `adb`, it is in the folder `platform-tools` there. When `doctor` finds no JDK, set `JAVA_HOME` to the folder of one. Google's own editor for Android apps has one inside, in `Contents/jbr/Contents/Home`.
+- A Mac, with Node 24 or later for `npx`, or TalkOver [installed another way](/talkover/quick-start/#other-ways-to-install). Android needs no Xcode.
+- The Android SDK (platform tools, build tools and a platform) and a JDK, version 17 or later. TalkOver looks for the SDK in `~/Library/Android/sdk`, or where `ANDROID_HOME` says. When your shell does not find `adb`, it is in the folder `platform-tools` there. When `doctor` finds no JDK, set `JAVA_HOME` to the folder of one. Google's own editor for Android apps has one inside, in `Contents/jbr/Contents/Home`.
 - An emulator that `adb devices` shows, with Android 12 or later and Google's TalkBack. Take an image with Google Play: TalkBack is on it. We tried Android 17 only; on an older one, the walk says so and goes on. A phone may work too, but we did not try one.
 - The screen on and unlocked, with your app open on the screen that you want to hear.
 
 ## Walk the screen
 
 ```sh
-git clone https://github.com/jeltehomminga/talkover && cd talkover
-bin/talkover doctor --udid emulator-5554
-bin/talkover walk --udid emulator-5554
+npx talkover doctor --udid emulator-5554
+npx talkover walk --udid emulator-5554
 ```
 
-`doctor` says what is missing and how to put it right. `bin/talkover help --android` prints every option and the exit codes.
+`doctor` says what is missing and how to put it right. `npx talkover --help` prints the options and the exit codes.
 
 `--udid` takes the serial that `adb devices` shows. With one device connected, `--android` does it too. The options `--max-steps`, `--pause`, `--pictures` and `--out` work as on iOS. `--bundle-id` (the package name) does not open your app or bring it to the front: the walk does not start when another app is there. `audit`, `tree` and `turn` do not exist on Android.
 
-The first walk builds a small helper app in a few seconds and installs it on the device. It stays there, switched off. `adb -s <serial> uninstall dev.talkover.helper` takes it away.
+The first walk builds a small helper app in a few seconds and installs it on the device. It stays there, switched off. `adb -s <serial> uninstall dev.talkover.helper` takes it away. On the Mac, npm's `talkover` keeps the build in `~/Library/Caches/talkover/<TalkOver version>/android/`, and `npx talkover cache clear` removes it.
 
 You hear TalkBack during the walk, with the voice of the device. The walk does not wait for the voice, so a move cuts it off, as your own swipe would. `--pause 3` gives it three seconds more at each element. At the first element the voice can still be cut off, because the walk swipes back once more there, to be sure that it is the first. `--silent` leaves the voice out. The lines are the same each way.
 
@@ -36,6 +36,14 @@ A walk of a small [React Native basket](https://github.com/jeltehomminga/talkove
 {"type":"step","schemaVersion":1,"index":1,"utterance":"Basket. Heading","possiblyTruncated":false,"moved":false,"ring":{"x":16,"y":72,"width":379.43,"height":38.1},"seconds":1.3}
 {"type":"step","schemaVersion":1,"index":3,"utterance":"Remove milk. Button. Double-tap to activate","possiblyTruncated":false,"texts":["Remove milk. Button","Double-tap to activate"],"moved":true,"ring":{"x":309.71,"y":126.1,"width":85.71,"height":48},"seconds":1.23}
 {"type":"end","schemaVersion":1,"reason":"stayed","steps":9}
+```
+
+In a test, [`walk()` and `walkAll()`](/talkover/javascript-api/) take the same serial:
+
+```js
+import { walkAll } from 'talkover';
+
+const stops = await walkAll({ udid: 'emulator-5554', silent: true });
 ```
 
 ## How it works
@@ -54,7 +62,7 @@ During a walk, the helper is the speech engine of the whole device, and TalkBack
 
 At the end the speech engine, the list of accessibility services, the switch for them and that permission are as they were. TalkBack that was on stays on, and so does any other accessibility service. The part that does this runs on the device, so it also happens after Ctrl-C and when the Mac's side is killed.
 
-It does not happen when the device goes down in the middle, or when Android stops everything that came through `adb`, as it can when a cable comes out or USB debugging goes off. TalkBack is then still on, and after a restart it has no voice. Run `bin/talkover doctor --udid <serial>`, or walk again: that puts the old values back, from a file on the device, `/data/local/tmp/talkover-before`. What you have set by hand in the meantime stays, but TalkBack goes off unless it was on before the walk. When that file is gone too, the speech engine goes back to the device's own choice, and you have to turn TalkBack off yourself. TalkBack may then also never ask for its permission to send notifications: `adb -s <serial> shell pm clear-permission-flags com.google.android.marvin.talkback android.permission.POST_NOTIFICATIONS user-fixed` lets it ask again.
+It does not happen when the device goes down in the middle, or when Android stops everything that came through `adb`, as it can when a cable comes out or USB debugging goes off. TalkBack is then still on, and after a restart it has no voice. Run `npx talkover doctor --udid <serial>`, or walk again: that puts the old values back, from a file on the device, `/data/local/tmp/talkover-before`. What you have set by hand in the meantime stays, but TalkBack goes off unless it was on before the walk. When that file is gone too, the speech engine goes back to the device's own choice, and you have to turn TalkBack off yourself. TalkBack may then also never ask for its permission to send notifications: `adb -s <serial> shell pm clear-permission-flags com.google.android.marvin.talkback android.permission.POST_NOTIFICATIONS user-fixed` lets it ask again.
 
 What TalkBack keeps for itself does not go back, such as that it was started before.
 

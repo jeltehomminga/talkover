@@ -8,8 +8,8 @@ TalkOver is young. This page says plainly what it cannot do, what has not been t
 ## Where it runs
 
 - **The iOS Simulator.** Not a real iPhone or iPad.
-- **An Android emulator, early.** With real TalkBack, from a clone of the repo; the npm package does not have it. Tried on Android 17 only, and on no phone. The rest of this page is about iOS: [the page on Android](/talkover/android/) has its own limits.
-- **macOS only**, because it needs Xcode.
+- **An Android emulator, early.** With real TalkBack. Tried on Android 17 only, and on no phone. The rest of this page is about iOS: [the page on Android](/talkover/android/) has its own limits.
+- **macOS only.** A walk on iOS needs Xcode, and the script for Android uses tools of macOS.
 - **Xcode 27.2 or later, and a simulator with iOS 27.2 or later.** `run.sh` refuses older versions: on iOS 27.0, VoiceOver breaks after it was turned off and on, and every walk does that; 27.1 was never tried. Tried on Xcode 27.2 and 27.3, with iOS 27.2, on macOS 27.0 and 27.2; iOS 27.3 not yet. The oldest version is one variable at the top of `ios/run.sh`.
 - **Tried on the iPhone 18 Pro simulator only, upright.**
 - **The ring is found only at 3 pixels per point.** On a screen with another scale, or on a turned screen, `ring` and `moved` are always `null`. The walk then goes by the words alone.
@@ -49,7 +49,7 @@ VoiceOver is off after every command, also when it was on before. What stays:
 - the app `dev.talkover.runner.xctrunner` on the simulator;
 - the log of xcodebuild, in a temp folder. Its path is on stderr at every run when stderr is not a terminal, and in a terminal only when the runner is built, a run fails or VoiceOver stays on;
 - an empty lock file per simulator, in the folder that `getconf DARWIN_USER_CACHE_DIR` names;
-- the build of the runner: in a clone in `ios/build/`, which is not in git; in an install (Homebrew, `install.sh`) in a folder under `$(getconf DARWIN_USER_CACHE_DIR)talkover`, one for each install, about 60 MB; delete the folder of a version you removed; with npm in `~/Library/Caches/talkover`, one folder for each Xcode and TalkOver version, which `npx talkover cache clear` removes;
+- the build of the runner: in a clone in `ios/build/`, which is not in git; in an install (Homebrew, `install.sh`) in a folder under `$(getconf DARWIN_USER_CACHE_DIR)talkover`, one for each install, about 60 MB; delete the folder of a version you removed; with npm in `~/Library/Caches/talkover`, one folder for each Xcode and TalkOver version, and one for Android's helper, which `npx talkover cache clear` removes;
 - with `--pictures`, the pictures;
 - after an audit, two models of Apple on the simulator, 42 MB;
 - after a turn, the simulator stays turned.

@@ -9,7 +9,7 @@ No. On iOS, TalkOver runs in the Simulator only.
 
 ## Does it work on Android?
 
-Yes, but it is early. TalkOver walks an Android emulator with real TalkBack, from a clone of the repo. We tried Android 17 only, and no phone. The npm package does not have it. [How to walk on Android](/talkover/android/).
+Yes, but it is early. TalkOver walks an Android emulator with real TalkBack, and needs no Xcode for that. We tried Android 17 only, and no phone. [How to walk on Android](/talkover/android/).
 
 ## Do I need the source code of my app?
 

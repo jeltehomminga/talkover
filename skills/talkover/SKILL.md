@@ -1,8 +1,8 @@
 ---
 name: talkover
-description: Walks an iOS app in the iOS Simulator with real VoiceOver, using TalkOver, and reads what VoiceOver said at each stop from the JSON lines it prints. Use when someone wants to know what VoiceOver says in their app and in which order, which elements it reads without words, or wants that as evidence for an accessibility review. Needs a Mac with Xcode 27.2 or later and a booted simulator with iOS 27.2 or later. Early, and from a clone only, it also walks an Android emulator with real TalkBack.
+description: Walks an iOS app in the iOS Simulator with real VoiceOver, using TalkOver, and reads what VoiceOver said at each stop from the JSON lines it prints. Use when someone wants to know what VoiceOver says in their app and in which order, which elements it reads without words, or wants that as evidence for an accessibility review. Needs a Mac with Xcode 27.2 or later and a booted simulator with iOS 27.2 or later. Early, it also walks an Android emulator with real TalkBack, which needs the Android SDK and a JDK 17 or later instead of Xcode.
 license: Apache-2.0
-compatibility: macOS with Xcode 27.2 or later, a booted simulator with iOS 27.2 or later (tried on Xcode 27.2 and 27.3, with iOS 27.2), and TalkOver (npm, Homebrew or a clone of https://github.com/jeltehomminga/talkover). zsh, jq, lockf and perl come with macOS.
+compatibility: macOS with Xcode 27.2 or later, a booted simulator with iOS 27.2 or later (tried on Xcode 27.2 and 27.3, with iOS 27.2), and TalkOver (npm, Homebrew or a clone of https://github.com/jeltehomminga/talkover). zsh, jq, lockf and perl come with macOS. For Android, no Xcode, but the Android SDK, a JDK 17 or later and an emulator with TalkBack.
 ---
 
 # TalkOver: what VoiceOver says
@@ -97,14 +97,14 @@ In GitHub Actions, TalkOver's repo is also an action that walks and compares wit
 
 ## On Android
 
-Early: it walks an Android emulator with real TalkBack, and was tried on Android 17 only. It works with `bin/talkover` in a clone of TalkOver. The npm package does not have it.
+Early: it walks an Android emulator with real TalkBack, and was tried on Android 17 only. It needs TalkOver 0.12.0 or later (`talkover --version`), the Android SDK and a JDK 17 or later, and no Xcode.
 
 Give every `doctor` and `walk` the option `--udid <serial>`, with the serial that `adb devices` shows, or `--android` when one device is connected. Without one of them, the command is for iOS.
 
-1. Ask the user which emulator to use, and whether you may walk it. Say what a walk does there: TalkBack is on and speaks aloud (`--silent` leaves the voice out), and a small helper app is installed and is the device's speech engine until the walk ends. Then the settings go back as they were; the helper stays installed, switched off. Without a clone of TalkOver, ask where one is, or whether to make one.
-2. `bin/talkover doctor --udid emulator-5554` says what is missing. When an earlier walk was broken off, it also puts the device's settings back.
+1. Ask the user which emulator to use, and whether you may walk it. Say what a walk does there: TalkBack is on and speaks aloud (`--silent` leaves the voice out), and a small helper app is installed and is the device's speech engine until the walk ends. Then the settings go back as they were; the helper stays installed, switched off.
+2. `talkover doctor --udid emulator-5554` says what is missing. When an earlier walk was broken off, it also puts the device's settings back.
 3. Open the app on the screen to read. A walk does not start it.
-4. `bin/talkover walk --udid emulator-5554 --max-moves 30 --out "$TMPDIR/talkover-walk.jsonl"`
+4. `talkover walk --udid emulator-5554 --max-moves 30 --out "$TMPDIR/talkover-walk.jsonl"`
 
 The lines and the exit codes are as on iOS, except:
 

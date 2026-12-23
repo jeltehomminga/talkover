@@ -1,9 +1,9 @@
 ---
 title: JavaScript API
-description: Walk a screen with VoiceOver from a Node.js script or test, with walk() and walkAll() of the npm package talkover.
+description: Walk a screen with VoiceOver, or with TalkBack on Android, from a Node.js script or test, with walk() and walkAll() of the npm package talkover.
 ---
 
-The npm package `talkover` has a JavaScript API next to its command. It starts the same `run.sh` as the command, and gives you the `step` lines of a walk as objects. It needs Node 24 or later, and a Mac that can run a walk: Xcode 27.2 or later and a booted iPhone simulator with iOS 27.2 or later, with your app open on the screen to walk.
+The npm package `talkover` has a JavaScript API next to its command. It starts the same `run.sh` as the command, and gives you the `step` lines of a walk as objects. It needs Node 24 or later, and a Mac that can run a walk: Xcode 27.2 or later and a booted iPhone simulator with iOS 27.2 or later, with your app open on the screen to walk. Early: it also walks [an Android emulator](/talkover/android/), which needs no Xcode.
 
 ```sh
 npm install --save-dev talkover
@@ -51,6 +51,8 @@ for await (const stop of walk({ bundleId: 'com.apple.Preferences', signal: contr
 }
 ```
 
+With `udid: 'emulator-5554'`, both walk that Android emulator with TalkBack. What this page says about VoiceOver then goes for TalkBack, except [what is different from iOS](/talkover/android/#what-is-different-from-ios).
+
 An abort, a `break` out of the loop, or an error thrown inside it stops the walk as Ctrl+C does: `run.sh` gets SIGINT, the runner turns VoiceOver off, and only then does the loop end. After an abort, the loop yields no more stops, and throws the signal's reason: an `AbortError` for `abort()` without a reason, a `TimeoutError` for `AbortSignal.timeout()`. An abort while the runner is still being built ends the walk when that build is done. Ctrl+C in a terminal stops the walk the same way. When the Node process is killed outright, `run.sh` sees its caller go and stops by itself.
 
 ## Options
@@ -58,10 +60,12 @@ An abort, a `break` out of the loop, or an error thrown inside it stops the walk
 | Option | Type | Meaning |
 |---|---|---|
 | `bundleId` | string | The app, such as `com.apple.Preferences`, which has to be running. Without it, the app in front; with none or several in front, the walk throws. In a test, name the app |
-| `udid` | string | The simulator. Without it, the one booted simulator with iOS 27.2 or later; with none or several, the walk throws |
+| `udid` | string | The simulator. Without it, the one booted simulator with iOS 27.2 or later; with none or several, the walk throws. Or the serial of an Android emulator, as `adb devices` shows it |
+| `android` | boolean | `true` walks the one Android device that `adb` shows. Not needed with its serial in `udid` |
+| `silent` | boolean | Only on Android: `true` leaves TalkBack's voice out |
 | `maxSteps` | number | The walk stops after this many moves of VoiceOver. 200 by default |
-| `maxRepeats` | number | `--max-repeats` of the command |
-| `maxSilent` | number | `--max-silent` of the command |
+| `maxRepeats` | number | `--max-repeats` of the command. On Android the walk throws |
+| `maxSilent` | number | `--max-silent` of the command. On Android the walk throws |
 | `pause` | number | Seconds to wait after each stop, from 0 to 10, so that VoiceOver can finish speaking |
 | `pictures` | string | A folder for a screenshot of each stop, relative to the current folder |
 | `signal` | AbortSignal | Stops the walk |
@@ -78,11 +82,12 @@ One object for each `step` line, with the fields of [the step line](/talkover/js
 |---|---|---|
 | `index` | number | Counts the stops, from 1 |
 | `utterance` | string or null | What VoiceOver said, unchanged. `null` when it said nothing |
+| `texts` | array | Only on Android, when TalkBack said more than one text at this stop: each text on its own |
 | `possiblyTruncated` | boolean | Only with a text: `true` when it is exactly 64 UTF-16 units long, where VoiceOver sometimes cuts a text off |
 | `error` | string | Only without a text: `"noSpeech"` |
 | `repeat` | number | Only when the same text came again after a move that the screen could not show |
 | `moved` | boolean or null | Whether VoiceOver went to another place; `null` when the screen cannot show it |
-| `ring` | object or null | The frame of VoiceOver's ring around the element, in points: `x`, `y`, `width`, `height` |
+| `ring` | object or null | The frame of VoiceOver's ring around the element, in points, on Android in dp: `x`, `y`, `width`, `height` |
 | `seconds` | number | How long Apple's call took |
 | `picture` | string | Only with `pictures`: the file of the screenshot |
 | `timestamp` | string | When your loop got the stop, as an ISO time |
@@ -91,7 +96,7 @@ Apple's service gives no element ids, so a stop has none. TypeScript types come 
 
 ## Errors
 
-The loop throws a `TalkOverError` when the walk cannot run, ends with an error, or ends without an `end` line. Its `message` is what `run.sh` said on stderr, and its `exitCode` is that of `run.sh`: 1 when it could not run or failed, 2 when this Mac or the simulator is not ready (macOS, Xcode or iOS older than 27.2, or the simulator not booted or not found), 128 plus n after signal n.
+The loop throws a `TalkOverError` when the walk cannot run, ends with an error, or ends without an `end` line. Its `message` is what `run.sh` said on stderr, and its `exitCode` is that of `run.sh`: 1 when it could not run or failed, 2 when this Mac or the simulator is not ready (macOS, Xcode or iOS older than 27.2, or the simulator not booted or not found; on Android the SDK, the JDK or the device), 128 plus n after signal n.
 
 ```js
 import { walkAll, TalkOverError } from 'talkover';
@@ -125,4 +130,4 @@ Jest does not stop a walk when a test runs out of time. The `signal` does, so ke
 
 ## The build
 
-The first walk builds TalkOver's runner, in 5 to 10 seconds, in `~/Library/Caches/talkover/<Xcode build>/<TalkOver version>/`. A new Xcode or a new TalkOver builds once more, in a folder of its own. `npx talkover cache clear` removes them all. When you set `TALKOVER_BUILD_DIR`, the runner is built in that folder instead.
+The first walk builds TalkOver's runner, in 5 to 10 seconds, in `~/Library/Caches/talkover/<Xcode build>/<TalkOver version>/`. A new Xcode or a new TalkOver builds once more, in a folder of its own. For Android, the first walk builds a helper app in `~/Library/Caches/talkover/<TalkOver version>/android/`. `npx talkover cache clear` removes them all. When you set `TALKOVER_BUILD_DIR`, the build goes into that folder instead.

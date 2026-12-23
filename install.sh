@@ -5,7 +5,7 @@
 # checks it against the release's sha256, unpacks it in ~/.local/share/talkover/<version> and links
 # ~/.local/bin/talkover to it. It asks for no sudo and changes nothing outside those two folders; another
 # version stays where it is. TalkOver also needs Xcode 27.2 or later and a simulator runtime of iOS 27.2 or
-# later: talkover doctor checks them.
+# later: talkover doctor checks them. For Android it needs no Xcode, but the Android SDK and a JDK 17 or later.
 #
 #   bash install.sh                     the latest release
 #   bash install.sh --version v0.7.0    another one

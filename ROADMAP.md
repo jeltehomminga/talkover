@@ -4,7 +4,7 @@ What may come to TalkOver, without dates. Ideas and help are welcome: open an is
 
 ## Later, maybe
 
-- Android: a walk with real TalkBack in the emulator, with the same JSON lines, works from a clone. Still to come: the npm package, phones and other versions of TalkBack.
+- Android: a walk with real TalkBack in the emulator, with the same JSON lines, is there, and early. Still to come: phones and other versions of TalkBack.
 - An MCP server of TalkOver's own.
 - The rotor, and adjustable controls.
 - Walks on real devices.
