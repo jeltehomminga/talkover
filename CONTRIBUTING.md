@@ -19,14 +19,17 @@ Write on the issue that you take it, so that nobody else starts on it. If you st
 
 ## Build and test
 
-You need macOS with Xcode 27.2 or later. The checks need no simulator:
+You need macOS with Xcode 27.2 or later. The checks need no simulator and no Android device:
 
 ```sh
 ios/test-run.sh
+android/test-run.sh
 tests/action-test.sh
 ```
 
-`ios/test-run.sh` takes under a minute. It checks how the ring and the end of a walk are found, on drawn pictures, which elements a walk missed, the form of the JSON lines, and `run.sh` with fakes of Xcode's commands. `tests/action-test.sh` checks the script of the GitHub Action, with a fake `talkover`, in a second. Run both before every pull request, and paste the last lines of `ios/test-run.sh` into the pull request.
+`ios/test-run.sh` takes under a minute. It checks how the ring and the end of a walk are found, on drawn pictures, which elements a walk missed, the form of the JSON lines, and `run.sh` with fakes of Xcode's commands. `tests/action-test.sh` checks the script of the GitHub Action, with a fake `talkover`, in a second. Run both before every pull request.
+
+`android/test-run.sh` takes about a minute. It checks a walk on Android with a fake `adb`. Without the Android SDK and a JDK it leaves out the check of the build, and says so. Run it when you change `android/` or `bin/talkover`.
 
 The npm package, in `src/`, needs the Node version of `.node-version` (24.24.0). Its tests start a fake `run.sh`, and need no simulator either:
 
@@ -85,7 +88,7 @@ npm run check:schema
 
 ## What CI checks
 
-GitHub checks every pull request and every push to `main` ([`ci.yml`](.github/workflows/ci.yml)): the runner builds with Xcode 27.2, `ios/test-run.sh` and `tests/action-test.sh` pass, the npm package builds, passes `npm test` and packs, and the docs site builds, its recorded walks fit the schema, and axe finds no problems on its pages. On a pull request it also checks that every commit is signed off. A pull request is merged only when these checks are green. A real walk of Settings with VoiceOver runs every night, and when a maintainer starts it ([`walk.yml`](.github/workflows/walk.yml)).
+GitHub checks every pull request and every push to `main` ([`ci.yml`](.github/workflows/ci.yml)): the runner builds with Xcode 27.2, `ios/test-run.sh`, `android/test-run.sh` and `tests/action-test.sh` pass, the npm package builds, passes `npm test` and packs, and the docs site builds, its recorded walks fit the schema, and axe finds no problems on its pages. On a pull request it also checks that every commit is signed off. A pull request is merged only when these checks are green. A real walk of Settings with VoiceOver runs every night, and when a maintainer starts it ([`walk.yml`](.github/workflows/walk.yml)).
 
 ## What happens to your pull request
 
@@ -96,6 +99,6 @@ GitHub checks every pull request and every push to `main` ([`ci.yml`](.github/wo
 
 ## Pull requests
 
-Keep a pull request to one change. Say what changed and why, paste the last lines of `ios/test-run.sh`, and sign off every commit. If the pull request changes what a command prints, update the docs and [CHANGELOG.md](CHANGELOG.md) too.
+Keep a pull request to one change. Say what changed and why, paste the last lines of `ios/test-run.sh` or `android/test-run.sh`, whichever platform you changed, and sign off every commit. If the pull request changes what a command prints, update the docs and [CHANGELOG.md](CHANGELOG.md) too.
 
 Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md). Security problems go through [SECURITY.md](SECURITY.md), not through an issue.

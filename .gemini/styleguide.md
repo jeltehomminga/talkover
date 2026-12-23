@@ -51,4 +51,4 @@ Every commit needs a `Signed-off-by:` line (the Developer Certificate of Origin,
 ## Private data and later platforms
 
 - No private data from a real app in examples, tests or issues: names, labels, screenshots. Flag what looks like real people's data.
-- Android TalkBack comes later, with the same JSON lines. Where a name or a field can be neutral, it stays free of iOS.
+- Android is early: real TalkBack on an emulator, with the same JSON lines. Where a name or a field can be neutral, it stays free of iOS.
