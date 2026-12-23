@@ -175,7 +175,7 @@
       "required": ["x", "y", "width", "height"]
     },
     "seconds": {
-      "description": "How long Apple's call took, with at most two decimals; on Android, from the finger going down until TalkBack was done, and on step 1 it can be 0. For information only.",
+      "description": "How long Apple's call took, with at most two decimals; on Android, from the finger going down until TalkBack was done, and 0 when TalkBack came there only after that. For information only.",
       "type": "number",
       "minimum": 0
     },

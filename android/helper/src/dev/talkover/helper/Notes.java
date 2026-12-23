@@ -46,9 +46,9 @@ final class Notes {
       }
       long until = end;
       if (up && count() > n) {
-        // A hint follows its words after about 450 ms, more on a busy device. No word and no move can also mean
-        // that the app is still scrolling.
-        long quiet = texts > 1 ? 600 : texts == 1 ? 1000 : moved ? 1500 : 2500;
+        // A hint follows its words after about 450 ms, more on a busy device. Without a move the app can still be
+        // scrolling, and without a word TalkBack can be slow.
+        long quiet = !moved || texts == 0 ? 2500 : texts == 1 ? 1000 : 600;
         until = Math.min(end, notes.get(notes.size() - 1).getLong("at") + quiet);
       }
       long left = until - SystemClock.uptimeMillis();

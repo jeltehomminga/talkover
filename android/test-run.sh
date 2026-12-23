@@ -29,7 +29,7 @@ END
 
 cat > "$work/bin/adb" << 'END'
 #!/bin/bash
-[[ $1 != devices ]] || { printf 'List of devices attached\n'; cat "$FAKE/devices"; exit; }
+[[ $1 != devices ]] || { touch "$FAKE/asked"; printf 'List of devices attached\n'; cat "$FAKE/devices"; exit; }
 [[ $1 != start-server ]] || exit 0
 serial=$2
 shift 2
@@ -49,6 +49,8 @@ END
 cat > "$work/android-bin/settings" << 'END'
 #!/bin/bash
 file=$FAKE/settings/$3
+[[ $1 == get || -e $FAKE/data/talkover-before ]] || touch "$FAKE/unsafe" # a change before the old values are written
+if [[ $FAKE_MODE == get-fails && $1 == get && ! -e $FAKE/failed ]]; then touch "$FAKE/failed"; exit 1; fi
 case $1 in
   get) if [[ -e $file ]]; then cat "$file"; else echo null; fi ;;
   delete) [[ ! -e $file ]] || mv "$file" "$FAKE/deleted" ;;
@@ -56,6 +58,8 @@ case $1 in
     # Android writes the list once more, over the first try to put it back.
     if [[ $FAKE_MODE == writes-late && -e $FAKE/swipes && ! -e $FAKE/late && $3 == enabled_accessibility_services ]]; then
       touch "$FAKE/late"
+    elif [[ $FAKE_MODE == uninstalled ]]; then
+      echo "${4/com.example\/.Other/}" > "$file"
     else
       echo "$4" > "$file"
     fi ;;
@@ -72,33 +76,52 @@ esac
 END
 
 printf '#!/bin/bash\nif [[ -e $1 ]]; then /sbin/md5 -r "$1"; fi\n' > "$work/android-bin/md5sum"
-printf '#!/bin/bash\ncase $1 in *sdk) cat "$FAKE/sdk" ;; *) echo 17 ;; esac\n' > "$work/android-bin/getprop"
+printf '#!/bin/bash\ncase $1 in *sdk) cat "$FAKE/sdk" ;; *) cat "$FAKE/release" ;; esac\n' > "$work/android-bin/getprop"
+printf '#!/bin/bash\nexec /usr/bin/lockf -s -t 0 "$2"\n' > "$work/android-bin/flock"
+printf '#!/bin/bash\n' > "$work/android-bin/sync"
 
 # The app: a line per element with its top, its words, its hint and its package. $FAKE/at is where TalkBack is.
 cat > "$work/android-bin/uinput" << 'END'
 #!/bin/bash
-note() { echo "{\"at\":$1,$2}" >> "$FAKE/notes"; }
+notes=$FAKE/notes
+note() { echo "{\"at\":$1,$2}" >> "$notes"; }
 go() { # to an element
   IFS='|' read -r top words hint app <<< "$(sed -n "$1p" "$FAKE/app")"
+  [[ $1 == "$(cat "$FAKE/at")" ]] && same=true || same=false
   echo $1 > "$FAKE/at"
-  note 600 "\"type\":\"focus\",\"package\":\"${app:-com.example.app}\",\"same\":false,\"frame\":{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}"
+  note 600 "\"type\":\"focus\",\"package\":\"${app:-com.example.app}\",\"same\":$same,\"frame\":{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}"
   [[ -z $words ]] || note 600 "\"type\":\"speech\",\"text\":\"$words\""
   [[ -z $hint ]] || note 900 "\"type\":\"speech\",\"text\":\"$hint\""
+}
+forward() { # as the screen is turned, and as it reads
+  local way
+  case $(cat "$FAKE/rotation") in
+    0) way='3,53,2500,3,54,5500' ;;
+    1) way='3,53,4500,3,54,2500' ;;
+    3) way='3,53,5500,3,54,7499' ;;
+  esac
+  if [[ -e $FAKE/rtl ]]; then [[ $line != *"3,57,1,$way"* ]]; else [[ $line == *"3,57,1,$way"* ]]; fi
 }
 edge=
 while read -r line; do
   [[ $line == *'"events":[3,47'* ]] || continue
   echo swipe >> "$FAKE/swipes"
   at=$(cat "$FAKE/at") last=$(grep -c . "$FAKE/app")
+  [[ ! -e $FAKE/later ]] || { cat "$FAKE/later" >> "$notes"; mv "$FAKE/later" "$FAKE/was-later"; }
   note 500 '"type":"down"'
   [[ $FAKE_MODE != touch ]] || note 500 '"type":"explore"'
+  [[ $FAKE_MODE != late-start || $(grep -c . "$FAKE/swipes") != 1 ]] || note 500 '"type":"speech","text":"Remove milk"'
   echo false > "$FAKE/round"
-  if [[ $line == *'"events":[3,47,0,3,57,1,3,53,2500'* ]]; then
+  if forward; then
     if [[ $FAKE_MODE == slow-scroll && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
+    elif [[ $FAKE_MODE == late-move && $at == 2 && ! -e $FAKE/slow ]]; then
+      touch "$FAKE/slow"
+      notes=$FAKE/later; go 3; notes=$FAKE/notes
     elif ((at < last)); then go $((at + 1)); edge=
     elif [[ -z $edge ]]; then edge=1
     else echo true > "$FAKE/round"; go 1; edge=
     fi
+  elif [[ $FAKE_MODE == slow-back && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
   elif ((at > 1)); then go $((at - 1))
   fi
   note 800 '"type":"up"'
@@ -117,14 +140,19 @@ case $1 in
     [[ $(settings get secure enabled_accessibility_services) == *dev.talkover.helper* ]] || { echo "No services match"; exit; }
     echo "SERVICE dev.talkover.helper/.Reader"
     case $4 in
-      about) echo '    {"android":"17","talkback":"17.0","density":2,"rotation":0,"n":0}' ;;
+      about)
+        [[ -e $FAKE/rtl ]] && rtl=true || rtl=false
+        echo "    {\"android\":\"17\",\"talkback\":\"17.0\",\"density\":2,\"rotation\":$(cat "$FAKE/rotation"),\"rtl\":$rtl,\"n\":0}" ;;
       on) [[ $FAKE_MODE == goes-off && $(grep -c . "$FAKE/swipes") -ge 3 ]] && echo '{"on":false}' || echo '{"on":true}' ;;
       voice) echo "$5" > "$FAKE/voice" ;;
       tree) cat "$FAKE/tree" 2> /dev/null ;;
       wait | round)
         if [[ $6 == start && ! -s $FAKE/notes ]]; then
-          echo 1 > "$FAKE/at"
-          IFS='|' read -r top words hint <<< "$(sed -n 1p "$FAKE/app")"
+          at=1
+          [[ $FAKE_MODE != late-start ]] || at=2
+          [[ $FAKE_MODE != slow-back ]] || at=3
+          echo $at > "$FAKE/at"
+          IFS='|' read -r top words hint <<< "$(sed -n ${at}p "$FAKE/app")"
           printf '%s\n' '{"at":1,"type":"speech","text":"TalkBack on"}' \
             "{\"at\":1,\"type\":\"focus\",\"package\":\"com.example.app\",\"same\":false,\"frame\":{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}}" \
             "{\"at\":2,\"type\":\"speech\",\"text\":\"$words\"}" > "$FAKE/notes"
@@ -138,7 +166,8 @@ case $1 in
         [[ $FAKE_MODE != slow ]] || sleep 0.3
         round=false
         [[ $4 == wait ]] || round=$(cat "$FAKE/round")
-        echo "{\"type\":\"now\",\"at\":2000,\"n\":$(grep -c . "$FAKE/notes"),\"round\":$round}" ;;
+        [[ $FAKE_MODE != turns || $(grep -c . "$FAKE/swipes") -lt 5 ]] || echo 1 > "$FAKE/rotation"
+        echo "{\"type\":\"now\",\"at\":2000,\"n\":$(grep -c . "$FAKE/notes"),\"round\":$round,\"rotation\":$(cat "$FAKE/rotation"),\"front\":\"$(cat "$FAKE/front")\"}" ;;
     esac ;;
 esac
 exit 0
@@ -165,6 +194,9 @@ fresh() { # a new device with another service on, and an app of three elements
   echo 1 > "$FAKE/settings/accessibility_enabled"
   echo USER_SENSITIVE > "$FAKE/flags"
   echo 37 > "$FAKE/sdk"
+  echo 17 > "$FAKE/release"
+  echo 0 > "$FAKE/rotation"
+  echo com.example.app > "$FAKE/front"
   printf '%s\tdevice\n' $D > "$FAKE/devices"
   printf '%s\n' '100|Basket. Heading' '220|Remove milk. Button|Double-tap to activate' '340|Pay. Button|Double-tap to activate' > "$FAKE/app"
   remember
@@ -189,14 +221,55 @@ start_walk() { # a slow walk, in a process group of its own; waits until it is u
   wait_for started
 }
 
+break_off() { # the device goes down in the middle of a walk: device.sh is gone, and the old values are still there
+  fresh
+  start_walk && kill -9 $pid $(cat "$FAKE/adb-pids")
+  wait $pid 2> /dev/null
+  [[ -e $FAKE/data/talkover-before ]] && ! as_before
+}
+
 goes_back() {
   fresh
-  walk && as_before
-  check "after a walk"
+  walk && as_before && [[ ! -e $FAKE/unsafe ]]
+  check "after a walk, and the old values were written before anything changed"
   fresh
   mv "$FAKE/settings" "$FAKE/not-set" && mkdir "$FAKE/settings" && remember
   walk && as_before
   check "after a walk, on a device where none of it was ever set"
+  fresh
+  FAKE_MODE=get-fails walk
+  [[ $? == 1 ]] && as_before && [[ ! -e $FAKE/swipes ]]
+  check "when an old value cannot be read: nothing is changed, exit 1"
+}
+
+old_values() {
+  doctor() { "$talkover" doctor --udid $D > "$here/out" 2> "$here/err" && [[ ! -e $FAKE/data/talkover-before ]]; }
+  break_off && : > "$FAKE/data/talkover-before" && doctor &&
+    [[ ! -e $FAKE/settings/tts_default_synth && $(setting enabled_accessibility_services) == com.example/.Other:com.google* ]]
+  check "from a file that is not whole only the helper goes, and other services stay"
+  break_off && FAKE_MODE=uninstalled doctor && [[ $(setting tts_default_synth) == com.google.android.tts ]]
+  check "also when a service of the old list is gone from the device"
+  break_off && echo com.new.voice > "$FAKE/settings/tts_default_synth" && doctor &&
+    [[ $(setting tts_default_synth) == com.new.voice && $(setting enabled_accessibility_services) == com.example/.Other ]] &&
+    break_off && echo com.new/.Service > "$FAKE/settings/enabled_accessibility_services" && doctor && [[
+      $(setting tts_default_synth) == com.google.android.tts && $(setting enabled_accessibility_services) == com.new/.Service ]]
+  check "not what a person has set by hand since"
+  break_off && mv "$FAKE/data/talkover-before" "$FAKE/lost" && walk &&
+    [[ ! -e $FAKE/settings/tts_default_synth && $(setting enabled_accessibility_services) != *helper* ]]
+  check "when the old values are lost, the helper is not taken for one"
+  fresh
+  echo com.google.android.marvin.talkback/.SelectToSpeakService > "$FAKE/settings/enabled_accessibility_services" && remember
+  start_walk && list=$(setting enabled_accessibility_services)
+  wait $pid && as_before && [[ $list == *:com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService ]]
+  check "Select to Speak is not taken for TalkBack"
+  fresh
+  /usr/bin/perl -e 'open F, "<", shift; flock F, 2; sleep 60' "$FAKE/data" &
+  other=$!
+  sleep 0.5
+  walk
+  [[ $? == 1 ]] && as_before && said "A run from another Mac or another user is up on this device."
+  check "exit 1: a run from another Mac is up"
+  kill $other
 }
 
 broken_off() {
@@ -206,16 +279,10 @@ broken_off() {
   [[ $? == 1 ]] && as_before && [[ $(lines -r 'select(.type == "end") | .message') == "The walk was stopped." ]]
   check "after a Ctrl-C, which reaches the whole group: with an end line, exit 1"
   fresh
-  start_walk && ! as_before && kill -9 $pid && killed=yes
+  start_walk && ! as_before && kill -9 $pid && kill -TERM "$(cut -d ' ' -f 2 "$FAKE/adb-pids")" && killed=yes
   wait $pid 2> /dev/null
   [[ ${killed-} == yes ]] && wait_for as_before
-  check "after kill -9: device.sh does it by itself"
-  break_off() { # the device goes down in the middle of a walk: device.sh is gone, and the old values are still there
-    fresh
-    start_walk && kill -9 $pid $(cat "$FAKE/adb-pids")
-    wait $pid 2> /dev/null
-    [[ -e $FAKE/data/talkover-before ]] && ! as_before
-  }
+  check "after kill -9: device.sh does it by itself, also when its shell is told to stop"
   break_off && "$talkover" doctor --udid $D > "$here/out" 2> "$here/err"
   as_before && lines -r 'select(.name == "settings") | .detail' | grep -q "put back now"
   check "by doctor, when the device went down in the middle"
@@ -249,7 +316,7 @@ the_lines() {
   fresh
   walk && cat > "$here/expected" << 'END' && diff "$here/out" "$here/expected"
 {"type":"start","schemaVersion":1,"runner":"9.9.9","platform":"android","android":"17","talkback":"17.0","bundleId":"com.example.app"}
-{"type":"step","schemaVersion":1,"index":1,"utterance":"Basket. Heading","possiblyTruncated":false,"moved":false,"ring":{"x":10.5,"y":50,"width":105,"height":50},"seconds":0}
+{"type":"step","schemaVersion":1,"index":1,"utterance":"Basket. Heading","possiblyTruncated":false,"moved":false,"ring":{"x":10.5,"y":50,"width":105,"height":50},"seconds":1.5}
 {"type":"step","schemaVersion":1,"index":2,"utterance":"Remove milk. Button. Double-tap to activate","possiblyTruncated":false,"texts":["Remove milk. Button","Double-tap to activate"],"moved":true,"ring":{"x":10.5,"y":110,"width":105,"height":50},"seconds":1.5}
 {"type":"step","schemaVersion":1,"index":3,"utterance":"Pay. Button. Double-tap to activate","possiblyTruncated":false,"texts":["Pay. Button","Double-tap to activate"],"moved":true,"ring":{"x":10.5,"y":170,"width":105,"height":50},"seconds":1.5}
 {"type":"stay","schemaVersion":1,"utterance":null,"error":"noSpeech","moved":false,"ring":{"x":10.5,"y":170,"width":105,"height":50},"seconds":1.5}
@@ -259,6 +326,50 @@ END
   fresh
   FAKE_MODE=slow-scroll walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 stay 3 stay end " ]]
   check "a move that comes to nothing in the middle does not end the walk"
+  fresh
+  FAKE_MODE=late-start walk && [[ $(lines -r 'select(.index == 1) | .utterance') == "Basket. Heading" ]]
+  check "words of TalkBack's start that come late are not in step 1"
+  fresh
+  FAKE_MODE=late-move walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 stay 3 stay end " ]]
+  check "an element that TalkBack comes to late is not left out"
+  fresh
+  FAKE_MODE=slow-back walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+  check "a move back that comes to nothing does not make a later element the first"
+  fresh
+  echo '100|Basket. Heading' > "$FAKE/app"
+  walk && [[ $(lines -r '.index // .reason // .type' | tr '\n' ' ') =~ ^"start 1 "("stay ")?"stayed "$ ]]
+  check "a screen with one element"
+}
+
+the_screen() {
+  for turned in 1 3; do
+    fresh
+    echo $turned > "$FAKE/rotation"
+    walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+    check "a screen that is turned: $turned"
+  done
+  fresh
+  touch "$FAKE/rtl"
+  walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+  check "a screen that reads from right to left"
+  fresh
+  FAKE_MODE=turns walk
+  [[ $? == 1 ]] && as_before && said "The screen was turned during the walk."
+  check "a screen that is turned during the walk ends it with an error"
+  fresh
+  printf '100|Welcome to TalkBack||com.google.android.marvin.talkback\n200|B\n' > "$FAKE/app"
+  walk
+  [[ $? == 1 ]] && as_before && said "TalkBack is not in com.example.app: something else is over it."
+  check "another app over the screen is not walked as yours"
+  fresh
+  printf '100|A\n200|B\n300|Allow||com.android.permissioncontroller\n' > "$FAKE/app"
+  echo com.android.permissioncontroller > "$FAKE/front"
+  walk
+  [[ $? == 1 ]] && as_before && said "something else is over it."
+  check "a dialog of another app in the middle ends the walk with an error"
+}
+
+more_lines() {
   fresh
   walk --max-steps 1 && [[ $(lines -r 'select(.type == "end") | "\(.reason) \(.steps)"') == "limit 2" ]]
   check "--max-steps"
@@ -280,6 +391,10 @@ END
   walk && [[ $(lines 'select(.type == "end") | .notReached | [.before[], .after[]] | map([.label, .frame.y])') == '[["Back",10],["Help",250]]' ]]
   check "notReached: above the first stop and below the last, without what was heard"
   fresh
+  { item Basket 110; for ((i = 0; i < 6000; i++)); do echo "{\"type\":\"T\",\"label\":\"Row $i of a long page of the shop, with words\",\"identifier\":\"\",\"frame\":{\"x\":0,\"y\":500,\"width\":9,\"height\":9}}"; done; } > "$FAKE/tree"
+  walk && [[ $(lines 'select(.type == "end") | .notReached.after | length') == 6000 ]]
+  check "an end line with more elements than a command can have as arguments"
+  fresh
   walk --out "$here/lines" --pictures "$here/pictures" && [[ ! -s $here/out &&
     $(jq -r '.picture // empty' "$here/lines" | tr '\n' ' ') == "001.png 002.png 003.png 004.png " &&
     $(cd "$here/pictures" && echo *) == "001.png 002.png 003.png 004.png before.png" ]]
@@ -287,6 +402,10 @@ END
   fresh
   walk && [[ $(cat "$FAKE/voice") == com.google.android.tts ]] && fresh && walk --silent && [[ ! -e $FAKE/voice ]]
   check "TalkBack is heard through the engine that was set, and not with --silent"
+  fresh
+  echo 34 > "$FAKE/sdk" && echo 14 > "$FAKE/release"
+  walk && said "TalkOver was tried on Android 17 only. $D has Android 14."
+  check "an Android that was not tried is walked, and that is said"
   fresh
   /usr/bin/script -q /dev/null "$talkover" walk --udid $D < /dev/null 2> "$here/err" | tr -d '\r' > "$here/out"
   grep -q '2\. Remove milk\. Button\. Double-tap to activate$' "$here/out" && grep -q "^The walk ended: TalkBack did not go on" "$here/out" &&
@@ -315,6 +434,10 @@ refusals() {
   [[ ! -e $FAKE/ran ]]
   check "a number from a device is not run as code"
   fresh
+  echo 30 > "$FAKE/sdk"
+  printf '11\033[31m\n' > "$FAKE/release"
+  refused 2 "has Android 11[31m." walk --udid $D
+  fresh
   printf 'one\tdevice\ntwo\tdevice\n' > "$FAKE/devices"
   refused 2 "Give --udid: adb shows 2 devices: one, two." walk --android
   fresh
@@ -325,6 +448,25 @@ refusals() {
   check "exit 1: a second walk on the same device"
   kill -INT -$pid
   wait $pid
+}
+
+the_build() {
+  # shellcheck disable=SC2016
+  sdk=$(zsh -c 'source ./adb.zsh; print -r -- $sdk')
+  jdk=${JAVA_HOME:-$(/usr/libexec/java_home 2> /dev/null)}
+  if [[ ! -d $sdk/build-tools || ! -x $jdk/bin/javac ]]; then
+    echo "skip  no Android SDK or no JDK here"
+    return
+  fi
+  export TALKOVER_BUILD_DIR=$here/build ANDROID_HOME=$sdk
+  fresh
+  mkdir -p "$here/jdk/bin"
+  printf '#!/bin/bash\n[[ $1 == -version ]] && echo "javac 17.0.1"\n' > "$here/jdk/bin/javac" && chmod +x "$here/jdk/bin/javac"
+  JAVA_HOME=$here/jdk walk
+  [[ $? == 1 && ! -e $here/build/android/helper.apk ]] && as_before && said "The build failed."
+  check "a build that fails leaves no helper behind"
+  walk && /usr/bin/unzip -l "$here/build/android/helper.apk" | grep -q classes.dex
+  check "the helper is built from its sources"
 }
 
 which_run() {
@@ -340,13 +482,16 @@ which_run() {
   goes ios walk --udid AAAAAAAA-0000-0000-0000-00000000000A
   goes ios walk --udid booted
   goes ios doctor
+  [[ ! -e $FAKE/asked ]]
+  check "a call for iOS does not wait for adb"
+  goes ios walk --udid 5999
   goes android doctor --udid R5CT1234
   goes android doctor --udid emulator-5000
   goes android doctor --android
 }
 
 # The groups side by side, each with its own folder, and what they print one after the other.
-groups=(goes_back broken_off the_lines refusals which_run)
+groups=(goes_back broken_off old_values the_lines the_screen more_lines refusals the_build which_run)
 for group in "${groups[@]}"; do
   mkdir "$work/$group"
   (trap - EXIT; here=$work/$group; : > "$here/err"; $group; exit $failed) > "$work/$group.log" 2>&1 &

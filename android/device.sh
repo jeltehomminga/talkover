@@ -16,21 +16,59 @@ put() {
 }
 ask() { dumpsys activity service $helper/.Reader "$@" < /dev/null; }
 
+without_helper() { # a list of services; the helper is in it only when the file with the old values was lost
+  case $1 in
+    *$helper/*)
+      list=$(echo "$1" | tr : '\n' | grep -v "^$helper/" | tr '\n' :)
+      list=${list%:}
+      echo "${list:-null}" ;;
+    *) echo "$1" ;;
+  esac
+}
+
+# Only what is still ours: after a broken run, a person can have set the engine or the services by hand.
 put_back() {
   [ -e $old ] || return 0
+  services= enabled= engine= asks= ours=
   { read -r services; read -r enabled; read -r engine; read -r asks; } < $old
-  for try in 1 2 3 4 5; do # Android can write its own list once more, a moment later
-    put enabled_accessibility_services "$services"
-    put accessibility_enabled "$enabled"
-    sleep 1 # TalkBack says that it goes off: to the silent engine, so before the engine changes
-    put tts_default_synth "$engine"
-    [ "$(get enabled_accessibility_services)" = "$services" ] && [ "$(get accessibility_enabled)" = "$enabled" ] &&
-      [ "$(get tts_default_synth)" = "$engine" ] && break
-    [ $try != 5 ] || return 1
+  case $asks in
+    yes | no) ;;
+    *) # not whole: the device went down while it was written, before anything was changed
+      services=$(without_helper "$(get enabled_accessibility_services)")
+      enabled=$(get accessibility_enabled) engine=null ;;
+  esac
+  for try in 1 2 3 4 5 6; do # Android can write its own list once more, a moment later
+    if list=$(get enabled_accessibility_services) && now=$(get tts_default_synth); then
+      case $list in
+        *$helper/*) ours=yes ;;
+        "$services") [ "$now" != $helper ] || ours=yes ;; # an earlier try came this far
+      esac
+      case $list$now in
+        *$helper*) ;;
+        *) [ -z "$ours" ] || [ "$(get accessibility_enabled)" = "$enabled" ] && break ;;
+      esac
+      case $list in *$helper/*) put enabled_accessibility_services "$services" ;; esac
+      [ -z "$ours" ] || put accessibility_enabled "$enabled"
+      sleep 1 # TalkBack says that it goes off: to the silent engine, so before the engine changes
+      [ "$now" != $helper ] || put tts_default_synth "$engine"
+    else
+      sleep 1
+    fi
+    [ $try != 6 ] || return 1
   done
-  [ "$asks" != yes ] || pm clear-permission-flags $dialog < /dev/null || return 1
-  rm $old
+  # Without TalkBack on the device there is no flag any more.
+  [ "$asks" != yes ] || pm clear-permission-flags $dialog < /dev/null ||
+    ! pm path $talkback < /dev/null > /dev/null || return 1
+  rm -f $old
 }
+
+# One run per device, also when the other one comes from another Mac. Android's shell keeps 9 from the commands it runs.
+exec 9< /data/local/tmp
+for try in 1 2 3 4 5; do
+  flock -n 0 <&9 && break
+  [ $try != 5 ] || { echo busy; exit 1; }
+  sleep 1
+done
 
 if [ $command = back ]; then
   put_back && echo back
@@ -38,15 +76,18 @@ if [ $command = back ]; then
 fi
 
 put_back || exit 1 # what a run that was killed left behind
-services=$(get enabled_accessibility_services)
+services=$(get enabled_accessibility_services) && enabled=$(get accessibility_enabled) &&
+  engine=$(get tts_default_synth) || exit 1
+services=$(without_helper "$services")
+[ "$engine" != $helper ] || engine=null
 # TalkBack asks for the permission to send notifications when it comes on, over the app. Not when it was refused for good.
 asks=no
 case $(dumpsys package $talkback < /dev/null | grep -m 1 'POST_NOTIFICATIONS: granted=') in
   *granted=false*USER_FIXED*) ;;
   *granted=false*) asks=yes ;;
 esac
-engine=$(get tts_default_synth)
-printf '%s\n' "$services" "$(get accessibility_enabled)" "$engine" $asks > $old.new && mv $old.new $old || exit 1
+# On the disk before anything changes: the power can go at any moment.
+printf '%s\n' "$services" "$enabled" "$engine" $asks > $old.new && mv $old.new $old && sync || exit 1
 [ $asks = no ] || pm set-permission-flags $dialog < /dev/null
 put tts_default_synth $helper
 list=$helper/$helper.Reader
@@ -55,8 +96,8 @@ case $services in
   *) list=$services:$list ;;
 esac
 case :$services: in
-  *:$talkback/*) ;;
-  *) list=$list:$talkback/$talkback.TalkBackService ;;
+  *:$talkback/.TalkBackService:* | *:$talkback/$talkback.TalkBackService:*) ;;
+  *) list=$list:$talkback/$talkback.TalkBackService ;; # its other services, such as Select to Speak, are not TalkBack
 esac
 put enabled_accessibility_services "$list"
 put accessibility_enabled 1

@@ -11,6 +11,7 @@ import android.hardware.display.DisplayManager;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -27,11 +28,11 @@ import org.json.JSONObject;
  * allows only the shell and the system; the answers are JSON lines:
  *
  * <pre>
- *   about                         the versions, the screen, and the number of notes so far
+ *   about                         the versions, the screen, whether it reads from right to left, and the notes so far
  *   on                            whether TalkBack is on and takes the touches, so that no swipe reaches the app
  *   wait n touch|start most       waits until TalkBack is done, then the notes after number n and a `now` line
- *   round n touch|start most      the same; `now` also says whether the last move went back in the tree
- *   tree package                  the elements with a label that the package shows
+ *   round n touch|start most      the same; `now` also says whether the last move went round to the start
+ *   tree package                  the elements with a label that the package shows; where TalkBack is now is the start
  *   voice engine                  from now on, say the texts aloud with that engine
  * </pre>
  */
@@ -42,6 +43,7 @@ public final class Reader extends AccessibilityService {
   private static volatile Reader current;
   private volatile AccessibilityNodeInfo before;
   private volatile AccessibilityNodeInfo here;
+  private volatile AccessibilityNodeInfo start;
 
   @Override
   protected void onServiceConnected() {
@@ -94,7 +96,18 @@ public final class Reader extends AccessibilityService {
     return new JSONObject().put("x", r.left).put("y", r.top).put("width", r.width()).put("height", r.height());
   }
 
-  /** Whether TalkBack's element comes before the one it was on, in the order of the window's tree. */
+  /** Whether TalkBack is where it started. The label too, because a list uses a view again for another row. */
+  private boolean atStart() {
+    AccessibilityNodeInfo a = start;
+    AccessibilityNodeInfo b = here;
+    return a != null && a.equals(b) && String.valueOf(a.getText()).equals(String.valueOf(b.getText()))
+        && String.valueOf(a.getContentDescription()).equals(String.valueOf(b.getContentDescription()));
+  }
+
+  /**
+   * Whether TalkBack's element comes before the one it was on, in the order of the window's tree. For a start that is
+   * not there any more, such as a row of a list that scrolled.
+   */
   private boolean wentBack() {
     AccessibilityNodeInfo from = before;
     AccessibilityNodeInfo to = here;
@@ -136,12 +149,13 @@ public final class Reader extends AccessibilityService {
     switch (args[0]) {
       case "about" -> out.println(new JSONObject().put("android", Build.VERSION.RELEASE).put("talkback", talkback())
           .put("density", getResources().getConfiguration().densityDpi / 160.0)
-          .put("rotation", getSystemService(DisplayManager.class).getDisplay(0).getRotation()).put("n", Notes.count()));
+          .put("rotation", rotation()).put("n", Notes.count())
+          .put("rtl", getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL));
       case "on" -> {
         AccessibilityManager manager = getSystemService(AccessibilityManager.class);
         boolean on = manager.isTouchExplorationEnabled();
         boolean talkback = manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).stream()
-            .anyMatch(service -> service.getId().startsWith(TALKBACK + "/"));
+            .anyMatch(service -> service.getId().equals(TALKBACK + "/.TalkBackService"));
         out.println(new JSONObject().put("on", on && talkback));
       }
       case "wait", "round" -> {
@@ -150,17 +164,32 @@ public final class Reader extends AccessibilityService {
         ArrayList<JSONObject> notes = Notes.after(n);
         for (JSONObject note : notes) out.println(note);
         out.println(new JSONObject().put("type", "now").put("at", SystemClock.uptimeMillis()).put("n", n + notes.size())
-            .put("round", args[0].equals("round") && wentBack()));
+            .put("round", args[0].equals("round") && (atStart() || wentBack())).put("rotation", rotation())
+            .put("front", front()));
       }
       case "tree" -> {
+        start = here;
         for (AccessibilityWindowInfo window : getWindows()) {
           AccessibilityNodeInfo root = window.getRoot();
-          if (window.isActive() && root != null && args[1].contentEquals(root.getPackageName())) labels(root, out);
+          if (window.isActive() && root != null && args[1].equals(String.valueOf(root.getPackageName()))) labels(root, out);
         }
       }
       case "voice" -> Voice.use(this, args[1]);
       default -> out.println("Unknown: " + args[0]);
     }
+  }
+
+  private int rotation() {
+    return getSystemService(DisplayManager.class).getDisplay(0).getRotation();
+  }
+
+  /** The package of the window that has the focus; null when it cannot be told. */
+  private Object front() {
+    for (AccessibilityWindowInfo window : getWindows()) {
+      AccessibilityNodeInfo root = window.isFocused() ? window.getRoot() : null;
+      if (root != null) return String.valueOf(root.getPackageName());
+    }
+    return JSONObject.NULL;
   }
 
   private String talkback() {

@@ -59,7 +59,7 @@ One for the first element, then one for every move forward after which VoiceOver
 | `repeat` | number | Only when `moved` is `null` and the text is the same as on the line before: 1 the first time, then 2, and so on |
 | `moved` | boolean or null | `true`: VoiceOver is in another place. `false`: the ring and the screen are the same. `null`: the screen cannot show it, for instance after a scroll. On step 1 it is `false` or `null`, because step 1 comes from the last move back. On Android never `null` |
 | `ring` | object or null | The frame of the element that VoiceOver's ring is around. `null` when there is no ring, when it is not clear which shape is VoiceOver's, when the Caption Panel covers its lower side, or on a screen that is not 3 pixels per point or is turned. On Android the frame of the element as Android gives it |
-| `seconds` | number | How long Apple's call took. For information only: nothing is decided with it. On Android from the finger going down until TalkBack was done; on step 1 it can be `0` |
+| `seconds` | number | How long Apple's call took. For information only: nothing is decided with it. On Android from the finger going down until TalkBack was done; `0` when TalkBack came there only after that |
 | `picture` | string | Only with `--pictures`: the file with the screenshot after this move, `"001.png"`, `"002.png"` and so on. The folder also gets `before.png`, the screen before VoiceOver came on |
 
 A line has either `possiblyTruncated` or `error`, never both. How `moved` and `ring` are found is on [How it works](/talkover/how-it-works/).
@@ -230,7 +230,7 @@ With `--android` or the serial of a device, `doctor` checks that device. When an
 | `talkback` | That Google's TalkBack is on it, and which version |
 | `screen` | That the screen is on and unlocked |
 | `lock` | That no run holds the lock of the device |
-| `settings` | That nothing of an earlier run is left on the device, or that it was put back now |
+| `settings` | That nothing of an earlier run is left on the device, or that it was put back now. Not when a run from another Mac is up |
 | `helper` | Whether the helper app is built for these sources. Information only |
 
 ### end of doctor

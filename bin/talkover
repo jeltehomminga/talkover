@@ -8,10 +8,11 @@
 root=${0:A:h:h}
 [[ $1 == diff ]] && exec "$root/lib/diff.zsh" "${@:2}"
 udid=${argv[$argv[(ie)--udid]+1]}
-if [[ -e $root/android && (-n ${argv[(r)--android]} || -n $udid) ]]; then
+# The UDID of a simulator goes to iOS at once, so that a walk there never waits for adb.
+if [[ -e $root/android && (-n ${argv[(r)--android]} || -n $udid && ! $udid =~ '^(booted|[0-9A-Fa-f-]{36})$') ]]; then
   source "$root/android/adb.zsh"
   # A serial can look like anything, so adb has to know it. An emulator that is not running yet has a sure name.
   [[ -n ${argv[(r)--android]} || $udid == emulator-<-> ||
-    -n $adb && -n $("$adb" devices 2> /dev/null | grep -F -- "$udid"$'\t') ]] && exec "$root/android/run.sh" "$@"
+    -n $adb && -n $("$adb" devices 2> /dev/null | cut -f 1 | grep -F -x -e "$udid") ]] && exec "$root/android/run.sh" "$@"
 fi
 exec "$root/ios/run.sh" "$@"

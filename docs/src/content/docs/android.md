@@ -1,16 +1,16 @@
 ---
 title: Android
-description: Walk a screen on Android with TalkBack, with the same JSON lines as on iOS. Early, from a clone only.
+description: Walk a screen on Android with TalkBack, with the same JSON lines as on iOS. Early, and not in the npm package.
 ---
 
 `talkover walk` also walks an Android screen, with TalkBack as Google ships it. You get what TalkBack said at each element, where it was, and whether it moved, in [the lines of a walk on iOS](/talkover/json-output/). Your app stays as it is, and so does TalkBack.
 
-**This is early.** It works from a clone of the repo. The npm package, Homebrew and the GitHub Action do not have it yet.
+**This is early.** Use it from a clone of the repo. The npm package does not have it.
 
 ## What you need
 
 - A Mac, with the Android SDK (platform tools, build tools and a platform) and a JDK, version 17 or later.
-- An emulator or a phone that `adb devices` shows, with Android 12 or later and Google's TalkBack. An emulator image with Google Play has it. On other images, install Android Accessibility Suite.
+- An emulator or a phone that `adb devices` shows, with Android 12 or later and Google's TalkBack. We tried Android 17 only; on an older one, the walk says so and goes on. An emulator image with Google Play has it. On other images, install Android Accessibility Suite.
 - The screen on and unlocked, with your app open on the screen that you want to hear.
 
 ## Walk the screen
@@ -40,7 +40,7 @@ A walk of a small [React Native basket](https://github.com/jeltehomminga/talkove
 
 1. The helper app is a speech engine. TalkBack hands it every text, whole, and TalkOver writes the text down.
 2. The helper is also an accessibility service. Android tells it which element TalkBack goes to, and where that is.
-3. A virtual touchscreen, made with Android's shell tool `uinput`, swipes left until TalkBack is at the first element, and then right, one element at a time.
+3. A virtual touchscreen, made with Android's shell tool `uinput`, swipes left until TalkBack is at the first element, and then right, one element at a time. Where the device reads from right to left, it is the other way round.
 4. After each swipe the helper waits on the device until TalkBack is quiet, so a slow Mac loses no words.
 5. At the last element TalkBack stands still once, and the next swipe takes it round to the first one. There the walk ends, with the reason `stayed`.
 
@@ -50,7 +50,9 @@ Before each swipe, the device checks that TalkBack is still on. When it is not, 
 
 During a walk, the helper is the speech engine of the whole device, and TalkBack is on. TalkBack asks for permission to send notifications when it comes on, over your app; for the time of the walk that question is kept away.
 
-At the end the speech engine, the list of accessibility services, the switch for them and that permission are as they were. TalkBack that was on stays on, and so does any other accessibility service. The part that does this runs on the device, so it also happens after Ctrl-C, when the Mac's side is killed, or when the cable comes out. When the device itself goes down in the middle, the old values are kept in a file on it, and the next `walk` or `doctor` puts them back.
+At the end the speech engine, the list of accessibility services, the switch for them and that permission are as they were. TalkBack that was on stays on, and so does any other accessibility service. The part that does this runs on the device, so it also happens after Ctrl-C and when the Mac's side is killed. When the device goes down in the middle, or Android stops everything that came through `adb`, as it can when a cable comes out or USB debugging goes off, the old values are kept in a file on the device. The next `walk` or `doctor` puts them back, but not what you have set by hand since.
+
+What TalkBack keeps for itself does not go back, such as that it was started before.
 
 ## What is different from iOS
 
@@ -58,19 +60,20 @@ At the end the speech engine, the list of accessibility services, the switch for
 - **`moved` is never `null`**: Android says where TalkBack is, and no picture has to show it. So the walk never ends with `repeat`, and there is no `--max-repeats`.
 - **`ring` is in dp**, which compares with points on iOS.
 - **No text is cut off**, so `possiblyTruncated` is always `false`.
-- **The words depend on where TalkBack comes from**, as for a person. It says "In list. 28 items" when it goes into a list, and "Out of list" when it leaves one.
+- **The words depend on where TalkBack comes from**, as for a person. It says "In list. 28 items" when it goes into a list, and "Out of list" when it leaves one. Step 1 is said on the way back from the second element, as on iOS, so it can have "Out of list" too.
 - **`start` has `platform`, `android` and `talkback`** in place of `xcode` and `ios`.
 
 ## What can go wrong
 
-- **A walk can leave out words that people hear, such as "4 of 28".** A walk turns TalkBack on while your app is already open; most people who use TalkBack have it on before that. Some lists give a row its place only when TalkBack is on at the moment the row is drawn. In Android's Settings most rows then lost "4 of 28", and their hint said "Double-tap to activate" in place of "Double-tap to select". So a place that is missing is not always a mistake in the app. Before you report one: turn TalkBack on in the settings of the device, open your app again, and walk. TalkBack stays on after that walk. TalkOver does not start your app again by itself, because you put it on the right screen.
+- **A walk can leave out words that people hear, such as "4 of 28".** A walk turns TalkBack on while your app is already open; most people who use TalkBack have it on before that. Some lists give a row its place only when TalkBack is on at the moment the row is drawn. In Android's Settings most rows then lost "4 of 28", and their hint said "Double-tap to activate" in place of "Double-tap to select". The React Native app that we tried said the same words both ways. So a place that is missing is not always a mistake in the app. Before you report one: turn TalkBack on in the settings of the device, open your app again, and walk. TalkBack stays on after that walk. TalkOver does not start your app again by itself, because you put it on the right screen.
 - **Another program can turn TalkBack off.** A program that reads the screen through UiAutomation, such as `uiautomator`, Appium or Maestro, does that. Stop it first.
+- **Something can come over your app**, such as a question for a permission. The walk then ends with an error, because what comes after it was not heard. The same happens when the screen is turned.
 - **A screen that never stops talking**, such as one with a clock that is read out, gets at most a few seconds at each element.
 
 TalkOver tells what TalkBack said. Whether that is good is for a person to judge.
 
 ## What was tried
 
-An emulator of a Pixel 9 with Android 17 and TalkBack 17.0, in English and upright. The apps were Android's Settings and a React Native app of three screens, one of which scrolls.
+An emulator of a Pixel 9 with Android 17 and TalkBack 17.0, in English. The apps were Android's Settings and a React Native app of three screens, one of which scrolls. Most walks were with the screen upright; the first seven elements of Settings also with the screen turned, to each side.
 
 **Not tried:** a phone, also not whether `uinput` may be used there from `adb`; TalkBack on a Samsung device, which is another app; an older Android or TalkBack; another language, or one that is read from right to left; a tablet, a fold, and a split screen.
