@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 The TalkOver contributors
 // SPDX-License-Identifier: Apache-2.0
 // A copy of the built package in a temp folder, with the real bin/talkover, fake-run.sh as both of its run.sh and
-// as lib/diff.zsh, and the fakes of xcodebuild, xcrun, xcode-select and adb first on PATH.
+// as lib/diff.zsh, and the fakes of xcodebuild, xcrun, xcode-select, pgrep and adb first on PATH.
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

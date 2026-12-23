@@ -52,6 +52,7 @@ END
 # A Mac with Xcode but without a booted simulator, unless $FAKE says otherwise.
 printf '#!/bin/bash\n[[ ! -e $FAKE/no-xcode ]]\n' > "$work/bin/xcode-select"
 printf '#!/bin/bash\n[[ ! -e $FAKE/no-xcode ]] || touch "$FAKE/window"\n[[ ! -e $FAKE/booted ]] || echo "    iPhone (A) (Booted) "\n' > "$work/bin/xcrun"
+printf '#!/bin/bash\n[[ -e $FAKE/booting ]]\n' > "$work/bin/pgrep"
 
 printf '#!/bin/bash\n[[ $1 != 0.25 ]] || echo pause >> "$FAKE/pauses"\nexec /bin/sleep "$1"\n' > "$work/bin/sleep"
 
@@ -584,6 +585,10 @@ which_run() {
   goes ios doctor
   [[ ! -e $FAKE/asked ]]
   check "a call for iOS does not wait for adb"
+  mv "$FAKE/booted" "$FAKE/booting"
+  goes ios walk
+  [[ ! -e $FAKE/asked ]]
+  check "also when only pgrep sees the simulator"
   goes ios walk --udid 5999
   goes android doctor --udid R5CT1234
   goes android doctor --udid emulator-5000

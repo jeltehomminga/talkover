@@ -10,10 +10,11 @@ root=${0:A:h:h}
 udid=${argv[$argv[(ie)--udid]+1]}
 to=ios serial= note=
 
-# With any iOS: ios/run.sh says so when it is too old. Without developer tools xcrun opens Apple's install window, and
-# xcode-select does not.
+# With any iOS: ios/run.sh says so when it is too old. Each booted simulator has a launchd_sim, which pgrep finds much
+# sooner than simctl. Without developer tools xcrun opens Apple's install window, and xcode-select does not.
 booted() {
-  xcode-select -p &> /dev/null && [[ $(xcrun simctl list devices booted 2> /dev/null) == *'(Booted)'* ]]
+  pgrep -q -U $UID -x launchd_sim ||
+    { xcode-select -p &> /dev/null && [[ $(xcrun simctl list devices booted 2> /dev/null) == *'(Booted)'* ]]; }
 }
 
 # npm's talkover asks with TALKOVER_GOES=ask where a call goes, and gives the answer back with the call.

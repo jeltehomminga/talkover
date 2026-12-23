@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 The TalkOver contributors
+# SPDX-License-Identifier: Apache-2.0
+# The fake pgrep of the tests: finds nothing, so that the fake xcrun says whether a simulator is booted.
+exit 1
