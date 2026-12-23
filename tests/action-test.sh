@@ -41,6 +41,9 @@ printf '%s\n' '{"type":"start","schemaVersion":1}' \
   '{"type":"step","schemaVersion":1,"index":1,"utterance":"a | b <i>x</i> `c`\nd\u001be","possiblyTruncated":false,"moved":false}' \
   '{"type":"end","schemaVersion":1,"reason":"stayed","steps":1}' > "$FAKE/texts.jsonl"
 
+printf '%s\n' '{"type":"start","schemaVersion":1,"platform":"android"}' \
+  '{"type":"end","schemaVersion":1,"reason":"limit","steps":0}' > "$FAKE/android.jsonl"
+
 failed=0
 check() { # prints how the command just before it went
   if (($? == 0)); then
@@ -64,6 +67,7 @@ outputs() { [[ $(cat "$work/output") == "$(printf '%s\n' "$@")" ]]; }
 summary() { grep -q -x -F -- "$1" "$work/summary.md"; }
 
 act && walks 1 && outputs lines=walk/lines.jsonl result= && summary "The walk ended: limit, after 13 steps." &&
+  summary "| Stop | VoiceOver said |" &&
   summary "| 13 | <code>Passcode Button</code> |" && [[ $(grep -c '^| [0-9]' "$work/summary.md") == 13 ]] &&
   cmp -s "$work/ws/walk/lines.jsonl" "$FAKE/settings.jsonl" && [[ -f $work/ws/walk/xcodebuild.log ]]
 check "a walk that ends at its limit, no baseline: 13 stops in the summary, the lines and the log kept, exit 0"
@@ -109,6 +113,9 @@ FAKE_WALKS=texts.jsonl act && summary '| 1 | <code>a &#124; b &#60;i&#62;x&#60;&
   grep -q '^::error::' "$work/out" && awk '/^::stop-commands::/ { end = "::" substr($0, 18) "::"; next }
     $0 == end { end = ""; next } /^::error::/ && end == "" { bad = 1 } END { exit bad }' "$work/out"
 check "an app text with |, <, a backtick, a newline and ESC: one table row with nothing as markup; no workflow command in the log"
+
+FAKE_WALKS=android.jsonl act INPUT_UDID=emulator-5554 && summary "| Stop | TalkBack said |"
+check "a walk on Android: the summary says TalkBack"
 
 [[ $(grep -o 'INPUT_[A-Z][A-Z_]*' action.yml | sort -u) == "$(grep -o 'INPUT_[A-Z][A-Z_]*' lib/action.sh | sort -u)" ]]
 check "action.yml gives the script every INPUT_ variable that it reads"

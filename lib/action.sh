@@ -106,7 +106,7 @@ if ((code)); then
   finish error 1
 fi
 note ""
-note "| Stop | VoiceOver said |"
+note "| Stop | $(jq -r 'select(.type == "start") | if .platform == "android" then "TalkBack" else "VoiceOver" end' "$lines") said |"
 note "|---|---|"
 jq -r "$defs"'select(.type == "step" or .type == "stay") | "| \(where) | \(said) |"' "$lines" >> "$summary"
 
