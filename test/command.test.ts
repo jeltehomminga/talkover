@@ -96,9 +96,11 @@ test('--version, and --help with the exit codes and the docs', () => {
   assert.match(run.stdout, /https:\/\/jeltehomminga\.github\.io\/talkover\/\n$/);
 });
 
-test("package.json has Run.swift's version", () => {
+test("package.json has the version of Run.swift and of the README's CI line", () => {
   const swift = /static let version = "([^"]+)"/.exec(readFileSync(join(repo, 'ios', 'TalkOverRunner', 'Run.swift'), 'utf8'));
-  assert.equal(JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).version, swift?.[1]);
+  assert.equal(version, swift?.[1]);
+  const readme = /uses: jeltehomminga\/talkover@v([\d.]+)/.exec(readFileSync(join(repo, 'README.md'), 'utf8'));
+  assert.equal(version, readme?.[1]);
 });
 
 test('the packed files: dist, the sources of the runner and run.sh, and nothing else', () => {
