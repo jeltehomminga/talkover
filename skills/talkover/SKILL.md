@@ -101,12 +101,20 @@ Early: it walks an Android emulator with real TalkBack, and was tried on Android
 
 Give every `doctor` and `walk` the option `--udid <serial>`, with the serial that `adb devices` shows, or `--android` when one device is connected. Without one of them, the command is for iOS.
 
-1. `bin/talkover doctor --udid emulator-5554` says what is missing. When an earlier walk was broken off, it also puts the device's settings back.
-2. Open the app on the screen to read. A walk does not start it.
-3. Ask the user before a walk, and walk only an emulator that they gave you. TalkBack is on and speaks aloud (`--silent` leaves the voice out), and a small helper app is installed and is the device's speech engine until the walk ends. Then the settings go back as they were; the helper stays installed, switched off.
-4. `bin/talkover walk --udid emulator-5554 --max-moves 30`
+1. Ask the user which emulator to use, and whether you may walk it. Say what a walk does there: TalkBack is on and speaks aloud (`--silent` leaves the voice out), and a small helper app is installed and is the device's speech engine until the walk ends. Then the settings go back as they were; the helper stays installed, switched off. Without a clone of TalkOver, ask where one is, or whether to make one.
+2. `bin/talkover doctor --udid emulator-5554` says what is missing. When an earlier walk was broken off, it also puts the device's settings back.
+3. Open the app on the screen to read. A walk does not start it.
+4. `bin/talkover walk --udid emulator-5554 --max-moves 30 --out "$TMPDIR/talkover-walk.jsonl"`
 
-The lines and the exit codes are as on iOS, but a walk ends only with `stayed`, `limit` or `error`. `audit`, `tree`, `turn`, `--max-repeats` and `--max-silent` do not exist there. More: https://jeltehomminga.github.io/talkover/android/.
+The lines and the exit codes are as on iOS, except:
+
+- A walk ends only with `stayed`, `limit` or `error`.
+- `utterance` has all texts of a stop, with `. ` between them, and `texts` has each on its own.
+- `notReached` can also name groups and elements that are partly off the screen. Look at the screen before you say that TalkBack missed one.
+- A row can lack its place in the list, such as "4 of 28", because TalkBack came on after the app drew the row. That is not a mistake in the app. To be sure, ask the user to turn TalkBack on, open the app again, and walk.
+- `audit`, `tree`, `turn`, `--max-repeats` and `--max-silent` do not exist.
+
+More: https://jeltehomminga.github.io/talkover/android/.
 
 ## Cautions
 

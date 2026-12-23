@@ -25,7 +25,7 @@ Each of these tools goes its own way with screen readers in tests, and each does
 - **A picture of each stop.** With `--pictures`, a walk keeps a screenshot after every move, and the line says where VoiceOver's ring was.
 - **Cut texts are marked.** VoiceOver sometimes cuts a text at 64 characters. Every text of exactly that length gets `"possiblyTruncated":true`.
 - **Nothing else to install for iOS.** Xcode, and `zsh`, `jq`, `lockf` and `perl`, which come with macOS. Only npm's `talkover` needs Node.
-- **Made to run without a person watching.** `doctor` says what is missing and changes nothing. A lock per simulator keeps two runs apart. A stop ends a walk cleanly, and VoiceOver is off after every run.
+- **Made to run without a person watching.** `doctor` says what is missing and changes nothing, except that on Android it puts back what a broken-off walk left. A lock per simulator keeps two runs apart. A stop ends a walk cleanly, and VoiceOver is off after every run.
 - **You can listen along.** `--pause` lets VoiceOver finish each stop, and the home page has [a clip of a walk of Settings](/talkover/#what-voiceover-said-in-settings) with VoiceOver's voice.
 - **Recipes** for [React Native](/talkover/recipes/react-native/), [Flutter](/talkover/recipes/flutter/), [SwiftUI](/talkover/recipes/swiftui/), [UIKit](/talkover/recipes/uikit/), [AI agents](/talkover/recipes/ai-agent/) and [CI](/talkover/recipes/ci/), and an Agent Skill.
 - **It reports and does not judge.** It writes down what VoiceOver said. What that means for the people who use the app is for a person to decide.

@@ -56,8 +56,8 @@ RELEASING.md               the steps of a release, in order
 
 ## Rules
 
-- `run.sh` stays the one engine. The npm package only checks the Mac, sets `TALKOVER_BUILD_DIR` and starts `bin/talkover`; a new option goes into `run.sh`. The package has no runtime dependency and no install script.
-- `run.sh` is zsh on purpose: bash cannot trap a signal that was ignored at its start. Use only what macOS ships (zsh, bash 3.2, jq, lockf, perl). Add no dependencies.
+- `ios/run.sh` and `android/run.sh` stay the only engines. The npm package only checks the Mac, sets `TALKOVER_BUILD_DIR` and starts `bin/talkover`; a new option goes into `run.sh`. The package has no runtime dependency and no install script.
+- `run.sh` is zsh on purpose: bash cannot trap a signal that was ignored at its start. Use only what macOS ships (zsh, bash 3.2, jq, lockf, perl). Add no dependencies. `android/run.sh` also needs the Android SDK and a JDK, and nothing more.
 - stdout carries only JSON lines, except the text of `--help` and `--version`, and the words of a walk and the list of `doctor` when stdout is a terminal; every message goes to stderr.
 - Every line starts with `type`, then `schemaVersion`, then its fields in the order of `json-output.md`. Raise `schemaVersion` when a field is renamed or removed, or changes its type or meaning; a new field does not raise it.
 - A change to the lines also changes `docs/src/content/docs/json-output.md`, and `schema/walk.schema.json` for a walk's lines or `schema/diff.schema.json` for those of `diff`. A change to what a command prints also goes into the docs and under `[Unreleased]` in `CHANGELOG.md`.

@@ -9,7 +9,7 @@ description: Walk a screen on Android with TalkBack, with the same JSON lines as
 
 ## What you need
 
-- A Mac, with the Android SDK (platform tools, build tools and a platform) and a JDK, version 17 or later. TalkOver looks for the SDK in `~/Library/Android/sdk`, or where `ANDROID_HOME` says. When `doctor` finds no JDK, set `JAVA_HOME` to the folder of one. Google's own editor for Android apps has one inside, in `Contents/jbr/Contents/Home`.
+- A Mac, with the Android SDK (platform tools, build tools and a platform) and a JDK, version 17 or later. TalkOver looks for the SDK in `~/Library/Android/sdk`, or where `ANDROID_HOME` says. When your shell does not find `adb`, it is in the folder `platform-tools` there. When `doctor` finds no JDK, set `JAVA_HOME` to the folder of one. Google's own editor for Android apps has one inside, in `Contents/jbr/Contents/Home`.
 - An emulator that `adb devices` shows, with Android 12 or later and Google's TalkBack. Take an image with Google Play: TalkBack is on it. We tried Android 17 only; on an older one, the walk says so and goes on. A phone may work too, but we did not try one.
 - The screen on and unlocked, with your app open on the screen that you want to hear.
 
@@ -25,9 +25,9 @@ bin/talkover walk --udid emulator-5554
 
 `--udid` takes the serial that `adb devices` shows. With one device connected, `--android` does it too. The options `--max-steps`, `--pause`, `--pictures` and `--out` work as on iOS. `--bundle-id` (the package name) does not open your app or bring it to the front: the walk does not start when another app is there. `audit`, `tree` and `turn` do not exist on Android.
 
-The first walk builds a small helper app in a few seconds and installs it on the device. It stays there, switched off. `adb uninstall dev.talkover.helper` takes it away.
+The first walk builds a small helper app in a few seconds and installs it on the device. It stays there, switched off. `adb -s <serial> uninstall dev.talkover.helper` takes it away.
 
-You hear TalkBack during the walk, with the voice of the device. The walk does not wait for the voice, so a move cuts it off, as your own swipe would. `--pause 3` gives it three seconds more at each element. `--silent` leaves the voice out. The lines are the same each way.
+You hear TalkBack during the walk, with the voice of the device. The walk does not wait for the voice, so a move cuts it off, as your own swipe would. `--pause 3` gives it three seconds more at each element. At the first element the voice can still be cut off, because the walk swipes back once more there, to be sure that it is the first. `--silent` leaves the voice out. The lines are the same each way.
 
 A walk of a small [React Native basket](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/App.js), without the lines in the middle:
 
@@ -44,7 +44,7 @@ A walk of a small [React Native basket](https://github.com/jeltehomminga/talkove
 2. The helper is also an accessibility service. Android tells it which element TalkBack goes to, and where that is.
 3. A virtual touchscreen, made with Android's shell tool `uinput`, swipes left until TalkBack is at the first element, and then right, one element at a time. Where the device reads from right to left, it is the other way round.
 4. After each swipe the helper waits on the device until TalkBack is quiet, so a slow Mac loses no words.
-5. At the last element TalkBack stands still once, and the next swipe takes it round to the first one. There the walk ends, with the reason `stayed`.
+5. At the last element TalkBack stands still once, and the next swipe takes it round to the first one. There the walk ends, with the reason `stayed`. It ends in the same way when that swipe goes to a button of the system, such as Back.
 
 Before each swipe, the device checks that TalkBack is still on. When it is not, no swipe is made and the walk ends with an error, because without TalkBack a swipe would scroll your app or press something in it.
 

@@ -26,7 +26,7 @@ The lines of a walk are also described as a JSON Schema (draft 2020-12), in `sch
 | `runner` | string | The version of the runner |
 | `xcode` | string | Only on iOS: the version of Xcode that `run.sh` found. It accepts 27.2 or later |
 | `ios` | string | Only on iOS: the version of iOS in the simulator, as the runner reads it |
-| `platform` | string | Only on Android: `"android"`. A line without it is from iOS |
+| `platform` | string | Only on Android: `"android"`. A `start` line without it is from iOS |
 | `android` | string | Only on Android: the version of Android |
 | `talkback` | string | Only on Android: the version of TalkBack |
 | `bundleId` | string | The app, on Android its package name, also when `run.sh` found it without `--bundle-id`. Not on a turn, which needs no app |
@@ -75,7 +75,7 @@ The walk of Settings has no `stay` line: it ended at its limit before VoiceOver 
 | Field | Type | Meaning |
 |---|---|---|
 | `type` | string | `"end"` |
-| `reason` | string | `"stayed"`, `"repeat"`, `"silent"`, `"limit"` or `"error"`. What each one means: [how a walk ends](/talkover/how-it-works/#how-a-walk-ends) |
+| `reason` | string | `"stayed"`, `"repeat"`, `"silent"`, `"limit"` or `"error"`. What each one means: [how a walk ends](/talkover/how-it-works/#how-a-walk-ends). On Android, `"stayed"` means that TalkBack stood still and then went round to the first element, or to a button of the system. That last move has no line |
 | `message` | string | Only with `"error"`: what went wrong, for instance `"The walk was stopped."` |
 | `steps` | number | The number of `step` lines without `repeat`. After an error, the number so far |
 | `notReached` | object | Only when the walk missed elements: those that the app's tree has above the first stop or below the last one, and that VoiceOver was not on |
@@ -234,7 +234,7 @@ With `--android` or the serial of a device, `doctor` checks that device. When an
 | `settings` | That nothing of an earlier run is left on the device, or that it was put back now. Fails when a run from another Mac is up. Left out when `lock` fails |
 | `helper` | Whether the helper app is built for these sources. Information only |
 
-When `android` fails, the four checks after it are left out.
+When `device` fails, the five checks from `android` to `settings` are left out; when `android` fails, the four after it. Without `adb` there are no lines at all: stderr says what to install, and the exit code is 2.
 
 ### end of doctor
 
@@ -251,7 +251,7 @@ Exit 0 when every check passed, 2 otherwise. On stderr, every check that failed 
 
 `bin/talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>` compares the stops of two walks, the `step` and `stay` lines. It needs no simulator and no Xcode, only zsh and jq, so it runs on any machine.
 
-- For each stop it compares `utterance`, `possiblyTruncated` and `moved`. `seconds`, `picture` and `ring` change from walk to walk, and are left out. With `--ring` it compares the ring too, and a ring at most 2 points off in `x`, `y`, `width` and `height` counts as the same. With `--words` it leaves out `moved`, which can differ after a scroll while VoiceOver says the same.
+- For each stop it compares `utterance`, `possiblyTruncated` and `moved`. `seconds`, `picture` and `ring` change from walk to walk, and are left out, and so is `texts`, because `utterance` has the same words. With `--ring` it compares the ring too, and a ring at most 2 points off in `x`, `y`, `width` and `height` counts as the same. With `--words` it leaves out `moved`, which can differ after a scroll while VoiceOver says the same.
 - It lines the stops up by their texts (the longest common subsequence), so one stop more or less shows as one `added` or `removed` line, and the stops after it stay the same. Stops with other texts between the same two stops of both walks pair up as `changed`, in order; the rest are `added` or `removed`.
 - It does not compare the `start` and `end` lines. A file holds a walk when it has a `step` or `stay` line, and only lines of a walk.
 
