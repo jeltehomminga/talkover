@@ -17,13 +17,6 @@ by [Jelte Homminga](https://stellar-web.dev)
 
 </div>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset=".github/assets/walk-still.png">
-    <img src=".github/assets/walk.gif" width="320" alt="VoiceOver's ring on a row of Apple's Settings app. The caption bar at the bottom shows what VoiceOver says there, such as Accessibility, Button.">
-  </picture>
-</p>
-
 It is for iOS developers and testers who want to know what VoiceOver says in their app, and in which order, without walking it by hand. Scripts, CI jobs and AI agents can read what it writes. With VoiceOver you swipe from one element to the next, and each element is a stop.
 
 In [a small Expo app with mistakes](examples/react-native/App.js), this is what VoiceOver said at four stops, and the change in the code that repairs each:
@@ -43,6 +36,15 @@ Walk Apple's Settings app on a booted iPhone simulator, without installing anyth
 xcrun simctl launch booted com.apple.Preferences
 npx talkover walk
 ```
+
+That walk, as the simulator shows it:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/assets/walk-still.png">
+    <img src=".github/assets/walk.gif" width="320" alt="VoiceOver's ring on a row of Apple's Settings app. The caption bar at the bottom shows what VoiceOver says there, such as Accessibility, Button.">
+  </picture>
+</p>
 
 In the terminal you read what VoiceOver says: `1. Settings Heading`, `2. Apple Account …`, `3. General Button`.
 
