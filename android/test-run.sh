@@ -35,7 +35,10 @@ serial=$2
 shift 2
 case $1 in
   get-state) grep -q "^$serial" "$FAKE/devices" && echo device || { echo "error: device '$serial' not found" >&2; exit 1; } ;;
-  install) cp "${!#}" "$FAKE/installed.apk" ;;
+  install)
+    # Android turns the service off when its app is replaced.
+    ! grep -q talkover "$FAKE/settings/enabled_accessibility_services" 2> /dev/null || touch "$FAKE/unsafe"
+    cp "${!#}" "$FAKE/installed.apk" ;;
   exec-out) echo picture ;;
   shell)
     shift
@@ -46,11 +49,13 @@ case $1 in
 esac
 END
 
+printf '#!/bin/bash\n[[ $1 != 0.25 ]] || echo pause >> "$FAKE/pauses"\nexec /bin/sleep "$1"\n' > "$work/bin/sleep"
+
 cat > "$work/android-bin/settings" << 'END'
 #!/bin/bash
 file=$FAKE/settings/$3
 [[ $1 == get || -e $FAKE/data/talkover-before ]] || touch "$FAKE/unsafe" # a change before the old values are written
-if [[ $FAKE_MODE == get-fails && "$1 $3" == "get enabled_accessibility_services" && ! -e $FAKE/failed ]]; then touch "$FAKE/failed"; exit 1; fi
+[[ $FAKE_MODE != get-fails || "$1 $3" != "get enabled_accessibility_services" ]] || exit 1
 case $1 in
   get) if [[ -e $file ]]; then cat "$file"; else echo null; fi ;;
   delete) [[ ! -e $file ]] || mv "$file" "$FAKE/deleted" ;;
@@ -68,6 +73,7 @@ END
 
 cat > "$work/android-bin/pm" << 'END'
 #!/bin/bash
+[[ $FAKE_MODE != pm-gone ]] || exit 1
 case $1 in
   path) echo "package:$FAKE/installed.apk" ;;
   set-permission-flags) echo "$1" >> "$FAKE/pm"; echo USER_FIXED > "$FAKE/flags" ;;
@@ -89,7 +95,9 @@ go() { # to an element
   IFS='|' read -r top words hint app <<< "$(sed -n "$1p" "$FAKE/app")"
   [[ $1 == "$(cat "$FAKE/at")" ]] && same=true || same=false
   echo $1 > "$FAKE/at"
-  note 600 "\"type\":\"focus\",\"package\":\"${app:-com.example.app}\",\"same\":$same,\"frame\":{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}"
+  for same in $same ${FAKE_MODE:+$([[ $FAKE_MODE != *focus-twice ]] || echo true)}; do
+    note 600 "\"type\":\"focus\",\"package\":\"${app:-com.example.app}\",\"same\":$same,\"frame\":{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}"
+  done
   [[ -z $words ]] || note 600 "\"type\":\"speech\",\"text\":\"$words\""
   [[ -z $hint ]] || note 900 "\"type\":\"speech\",\"text\":\"$hint\""
 }
@@ -115,21 +123,18 @@ while read -r line; do
   forward && to=$((at + 1)) || to=$((at - 1))
   if ((to > at)); then
     if [[ $FAKE_MODE == slow-scroll && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
-    elif [[ $FAKE_MODE == late-move && $at == 2 && ! -e $FAKE/slow ]]; then
+    elif [[ $FAKE_MODE == late-move* && $at == 2 && ! -e $FAKE/slow ]]; then
       touch "$FAKE/slow"
       notes=$FAKE/later; go 3; notes=$FAKE/notes
     elif ((to <= last)); then
       go $to; edge=
-      [[ $FAKE_MODE != focus-twice ]] || go $to
       [[ $FAKE_MODE != says-again ]] || { notes=$FAKE/later; go $to; notes=$FAKE/notes; }
     elif [[ -z $edge ]]; then edge=1
     else echo true > "$FAKE/round"; go 1; edge=
     fi
   elif [[ $FAKE_MODE == slow-back && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
-  elif [[ $FAKE_MODE == late-back && $at == 2 && $(grep -c . "$FAKE/swipes") -le 3 ]]; then notes=$FAKE/later; go 1; notes=$FAKE/notes
-  elif ((to >= 1)); then
-    go $to; edge=
-    [[ $FAKE_MODE != focus-twice ]] || go $to
+  elif [[ $FAKE_MODE == late-back* && $at == 2 && $(grep -c . "$FAKE/swipes") -le 3 ]]; then notes=$FAKE/later; go 1; notes=$FAKE/notes
+  elif ((to >= 1)); then go $to; edge=
   elif [[ -z $edge ]]; then edge=1
   else go $last; edge=
   fi
@@ -211,7 +216,7 @@ fresh() { # a new device with another service on, and an app of three elements
   printf '%s\n' '100|Basket. Heading' '220|Remove milk. Button|Double-tap to activate' '340|Pay. Button|Double-tap to activate' > "$FAKE/app"
   remember
 }
-state() { (cd "$FAKE" && grep -r . settings; ls data; cat flags); }
+state() { (cd "$FAKE" && ls settings; grep -r . settings; ls data; cat flags); }
 remember() { state > "$here/before"; }
 as_before() { state | cmp -s - "$here/before"; }
 setting() { cat "$FAKE/settings/$1"; }
@@ -249,6 +254,10 @@ goes_back() {
   walk && as_before
   check "after a walk, on a device where none of it was ever set"
   fresh
+  : > "$FAKE/settings/enabled_accessibility_services" && echo 0 > "$FAKE/settings/accessibility_enabled" && remember
+  walk && as_before
+  check "after a walk, on a device where the last service was turned off"
+  fresh
   FAKE_MODE=get-fails walk
   [[ $? == 1 ]] && as_before && [[ ! -e $FAKE/swipes ]]
   check "when an old value cannot be read: nothing is changed, exit 1"
@@ -281,6 +290,21 @@ by_hand() {
   break_off && mv "$FAKE/data/talkover-before" "$FAKE/lost" && doctor &&
     grep -q "put back now" "$here/out" && [[ ! -e $FAKE/settings/tts_default_synth && $(setting enabled_accessibility_services) != *helper* ]]
   check "doctor sees a broken run also when the old values are lost"
+  break_off && mv "$FAKE/data/talkover-before" "$FAKE/lost" && echo com.new.voice > "$FAKE/settings/tts_default_synth" && doctor &&
+    grep -q "put back now" "$here/out" && [[ $(setting tts_default_synth) == com.new.voice && $(setting enabled_accessibility_services) != *helper* ]]
+  check "also when a person has chosen another engine since"
+  break_off && mv "$FAKE/data/talkover-before" "$FAKE/lost" && echo $reader > "$FAKE/settings/enabled_accessibility_services" && doctor &&
+    [[ $(setting accessibility_enabled) == 0 && ! -e $FAKE/settings/enabled_accessibility_services ]]
+  check "also when a person has turned TalkBack off since: then no service is on"
+  break_off && echo $reader:$talkback > "$FAKE/settings/enabled_accessibility_services" && doctor &&
+    [[ $(setting accessibility_enabled) == 0 && ! -e $FAKE/settings/enabled_accessibility_services ]]
+  check "the switch goes off when a person has turned the other service off since"
+  break_off && echo com.new.voice > "$FAKE/settings/tts_default_synth" &&
+    echo com.example/.Other:$talkback > "$FAKE/settings/enabled_accessibility_services" && doctor &&
+    [[ $(setting tts_default_synth) == com.new.voice && $(setting enabled_accessibility_services) == com.example/.Other ]]
+  check "TalkBack goes off, also when nothing of the helper is left in the settings"
+  break_off && ! FAKE_MODE=pm-gone doctor && [[ -e $FAKE/data/talkover-before && $(cat "$FAKE/flags") == USER_FIXED ]] && doctor && as_before
+  check "a device that goes down while it puts things back keeps the old values"
   fresh
   start_walk && mv "$FAKE/data/talkover-before" "$FAKE/lost" && wait $pid && as_before
   check "the old values are known until the end of a walk, also when their file is lost"
@@ -320,8 +344,8 @@ broken_off() {
   break_off && "$talkover" doctor --udid $D > "$here/out" 2> "$here/err"
   as_before && lines -r 'select(.name == "settings") | .detail' | grep -q "put back now"
   check "by doctor, when the device went down in the middle"
-  break_off && walk && as_before
-  check "by the next walk, which keeps the values from before the broken one"
+  break_off && rm "$FAKE/installed.apk" && walk && as_before && [[ ! -e $FAKE/unsafe ]]
+  check "by the next walk, before it installs its helper, and with the values from before the broken one"
   fresh
   FAKE_MODE=goes-off walk
   [[ $? == 1 ]] && as_before && [[ $(grep -c . "$FAKE/swipes") == 3 ]] && said "TalkBack went off, so no swipe was made."
@@ -375,6 +399,13 @@ END
   FAKE_MODE=late-back walk && [[ $(lines -r '.utterance // .type' | cut -c1-6 | tr '\n' ' ') == "start Basket Remove Pay. B stay end " ]]
   check "also when it is the first one, on the way back"
   fresh
+  FAKE_MODE=late-back-again walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " && $(grep -c . "$FAKE/swipes") == 11 ]]
+  check "and that costs no lap through the whole screen"
+  fresh
+  FAKE_MODE="late-move focus-twice" walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 stay 3 stay end " ]]
+  check "also when Android names it twice"
+  fresh
+  printf '100|A\n200|\n300|C\n' > "$FAKE/app"
   FAKE_MODE=focus-twice walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "an element that Android names twice in one move is one step"
   fresh
@@ -424,6 +455,9 @@ more_lines() {
   fresh
   walk --max-steps 1 && [[ $(lines -r 'select(.type == "end") | "\(.reason) \(.steps)"') == "limit 2" ]]
   check "--max-steps"
+  fresh
+  walk --max-steps 1 --pause 0.25 && [[ $(grep -c . "$FAKE/pauses") == 2 ]]
+  check "--pause waits at each element that is printed, also the last, and not on the way to the first"
   fresh
   printf '100|A\n200|\n300|\n400|\n' > "$FAKE/app"
   walk && [[ $(lines -r '.index // .reason // .type' | tr '\n' ' ') == "start 1 2 3 4 stay stayed " ]]

@@ -21,7 +21,7 @@ usage="Usage: $0 walk [--udid <serial>] [--bundle-id <package>] [--max-steps n] 
 Without --udid, a command uses the one Android device that adb shows; without --bundle-id, the app in front.
 Through bin/talkover, give --udid or --android: without one of them the command is for iOS.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
-TalkBack is heard; --silent leaves the sound out. The walk does not wait for the voice: --pause gives it time.
+TalkBack is heard; --silent leaves the voice out. The walk does not wait for the voice: --pause gives it time.
 --out writes the JSON lines into that file, made or overwritten, instead of stdout."
 help="$usage
 
@@ -117,7 +117,8 @@ lock() { print -r -- "$(getconf DARWIN_USER_CACHE_DIR)/talkover-android-${udid//
 
 # Whether an earlier run was killed, and the device went down before device.sh could put everything back.
 left_behind() {
-  [[ $(of_device "ls /data/local/tmp/talkover-before; settings get secure tts_default_synth") == *talkover* ]]
+  [[ $(of_device "ls /data/local/tmp/talkover-before; settings get secure tts_default_synth
+    settings get secure enabled_accessibility_services") == *talkover* ]]
 }
 put_back() {
   went=$(on_device shell "command=back"$'\n'"$(< "$here/device.sh")" 2>> "${log:-/dev/null}")
@@ -359,7 +360,7 @@ listen() { # the question, whether a swipe goes first, the swipe
       | $notes[$from:] as $own | ($own | last_of("focus")) as $focus
       | ($own | fields(((($now.at // 0) - ($down.at // $now.at // 0)) / 10 | round) / 100)) as $fields
       | (if $touch == "touch" then $notes[:$from] else [] end) as $earlier
-      | ($earlier | map(.type) | rindex("focus")) as $moved_late
+      | ($earlier | map(.type == "focus" and .same != true) | rindex(true)) as $moved_late
       | ([($notes | last_of("off") != null), ($now.n // -1), ($notes | last_of("up") != null),
           ($notes | last_of("explore") != null), $fields.moved, ($fields.moved and $focus.package != $app),
           # From the first element to itself: there is no other one.
@@ -367,8 +368,7 @@ listen() { # the question, whether a swipe goes first, the swipe
             or $index <= 1 and $focus != null and all($own[]; .type != "focus" or .same == true)), ($now.front != null and $now.front != $app),
           ($now.rotation != null and $now.rotation != $rotation)] | map(tostring | gsub("\\s"; "")) | join(" ")),
       ($fields | tojson),
-      (if $moved_late == null then "" else $earlier[$moved_late:] | select(.[0].package == $app) | fields(0)
-        | select($earlier[$moved_late].same != true) | tojson end)')"
+      (if $moved_late == null then "" else $earlier[$moved_late:] | select(.[0].package == $app) | fields(0) | tojson end)')"
     [[ $now == (-1|<->) ]] || now=-1
     [[ $off == true || $explored == true ]] && break
     # Without the last line it took too long. The same notes come again with the next answer.
@@ -471,8 +471,9 @@ walk() {
   for ((back = 0; still < 2; back++)); do
     ((back < 200)) || { broken="TalkBack did not come to a first element in 200 moves back."; return 1; }
     swipe back || return 1
+    [[ -z $late ]] || first=$late first_out=false still=0 # where TalkBack was when this move began
     [[ $moved == true ]] && first=$fields first_out=$out
-    if [[ -n $late || $moved == true && $round == false ]]; then # it is not there yet
+    if [[ $moved == true && $round == false ]]; then # it is not there yet
       still=0
       continue
     fi

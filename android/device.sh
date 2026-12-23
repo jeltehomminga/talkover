@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Runs on the device, in its own shell: run.sh hands this text to `adb shell`, after a line with command=walk or
 # command=back. It turns TalkBack on with the helper as its speech engine, sends the swipes, and puts everything
-# back when its input ends. That happens however run.sh ends, also with kill -9 or when the cable is pulled. When
-# the device itself goes down first, the old values are still in $old, for `command=back` of the next run or doctor.
+# back when its input ends. That happens however run.sh ends, also with kill -9. When the device goes down first, or
+# Android stops this shell too, as it can when a cable is pulled, the old values are still in $old, for `command=back`
+# of the next run or doctor.
 old=/data/local/tmp/talkover-before
 helper=dev.talkover.helper
 talkback=com.google.android.marvin.talkback
@@ -24,15 +25,16 @@ without() { # a list of services, and what to leave out of it
 
 # Takes away only what a run brought: after a broken one, a person can have set the engine or a service by hand.
 put_back() {
-  # Something can have emptied the folder: then the engine still tells that a run was here.
-  [ -e $old ] || [ "$(get tts_default_synth)" = $helper ] || return 0
+  # Something can have emptied the folder: then the settings still tell that a run was here.
+  [ -e $old ] || case $(get tts_default_synth)$(get enabled_accessibility_services) in *$helper*) ;; *) return 0 ;; esac
   services= enabled= engine= asks= ours=
   [ ! -e $old ] || { read -r services; read -r enabled; read -r engine; read -r asks; } < $old
   case $asks in
     yes | no) ;;
     *) # lost, or not whole: only what is surely ours can go
       services=$(without "$(get enabled_accessibility_services)" "^$helper/")
-      enabled=$(get accessibility_enabled) engine=null ;;
+      enabled=$(get accessibility_enabled) engine=null
+      [ "$services" != null ] || enabled=0 ;;
   esac
   brought="^$helper/|^$talkback/.*TalkBackService\$"
   case :$services: in
@@ -40,17 +42,17 @@ put_back() {
   esac
   for try in 1 2 3 4 5 6; do # Android can write its own list once more, a moment later
     if list=$(get enabled_accessibility_services) && now=$(get tts_default_synth); then
-      case $list$now in
-        *$helper*) # in one of the two, also when the helper was taken off the device
-          rest=$(without "$list" "$brought")
-          [ "$rest" != null ] || [ -n "$services" ] || rest=
-          put enabled_accessibility_services "$rest"
-          case $rest in
-            "$services") ours=yes ;;
-            null) ours=yes enabled=0 ;; # the others are gone since
-          esac ;;
-        *) [ -z "$ours" ] || [ "$(get accessibility_enabled)" = "$enabled" ] && break ;;
-      esac
+      rest=$(without "$list" "$brought")
+      [ "$rest" != null ] || [ -n "$services" ] || rest=
+      if [ "$rest" != "$list" ] || [ "$now" = $helper ]; then
+        put enabled_accessibility_services "$rest"
+        case $rest in
+          "$services") ours=yes ;;
+          null) ours=yes enabled=0 ;; # the others are gone since
+        esac
+      elif [ -z "$ours" ] || [ "$(get accessibility_enabled)" = "$enabled" ]; then
+        break
+      fi
       [ -z "$ours" ] || put accessibility_enabled "$enabled"
       sleep 1 # TalkBack says that it goes off: to the silent engine, so before the engine changes
       [ "$now" != $helper ] || put tts_default_synth "$engine"
@@ -81,9 +83,6 @@ fi
 put_back || exit 1 # what a run that was killed left behind
 services=$(get enabled_accessibility_services) && enabled=$(get accessibility_enabled) &&
   engine=$(get tts_default_synth) || exit 1
-# The helper is in them only when the file with the old values was lost.
-case $services in *$helper/*) services=$(without "$services" "^$helper/") ;; esac
-[ "$engine" != $helper ] || engine=null
 # TalkBack asks for the permission to send notifications when it comes on, over the app. Not when it was refused for good.
 asks=no
 case $(dumpsys package $talkback < /dev/null | grep -m 1 'POST_NOTIFICATIONS: granted=') in

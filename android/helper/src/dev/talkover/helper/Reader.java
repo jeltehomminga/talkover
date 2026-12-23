@@ -85,8 +85,9 @@ public final class Reader extends AccessibilityService {
     AccessibilityNodeInfo node = event.getSource();
     if (node == null) return note.put("frame", JSONObject.NULL);
     JSONObject frame = frame(node);
-    note.put("frame", frame).put("same", node.equals(here) && frame.toString().equals(frame(here).toString()));
-    before = here;
+    boolean same = node.equals(here) && frame.toString().equals(frame(here).toString());
+    note.put("frame", frame).put("same", same);
+    if (!same) before = here; // Android can name an element twice in one move
     here = node;
     return note;
   }
