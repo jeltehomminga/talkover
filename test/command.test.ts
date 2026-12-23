@@ -108,7 +108,7 @@ test('no simulator is booted: the emulator, with Xcode and without; a booted sim
 test('only a phone, and no Xcode: the guard, and how to walk the phone', () => {
   const run = talkover(['walk'], { FAKE_DEVICE: 'R5CT1234', FAKE_XCODE: 'none' });
   assert.equal(run.status, 2);
-  assert.match(run.stderr, /^adb shows a phone\. .* add --android .*\nTalkOver needs Xcode 27\.2 or later/);
+  assert.match(run.stderr, /^adb shows a phone .* add --android .*\nTalkOver needs Xcode 27\.2 or later/);
   assert.equal(kept('args'), undefined);
 });
 

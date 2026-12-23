@@ -13,7 +13,7 @@ to=ios serial= note=
 # With any iOS: ios/run.sh says so when it is too old. Each booted simulator has a launchd_sim, which pgrep finds much
 # sooner than simctl. Without developer tools xcrun opens Apple's install window, and xcode-select does not.
 booted() {
-  pgrep -q -U $UID -x launchd_sim ||
+  pgrep -q -U $UID -x launchd_sim 2> /dev/null ||
     { xcode-select -p &> /dev/null && [[ $(xcrun simctl list devices booted 2> /dev/null) == *'(Booted)'* ]]; }
 }
 
@@ -21,13 +21,13 @@ booted() {
 if [[ -n $TALKOVER_GOES && $TALKOVER_GOES != ask ]]; then
   { read -r to serial; read -r note; } <<< "$TALKOVER_GOES"
 # The UDID of a simulator goes to iOS at once, so that a walk there never waits for adb.
-elif [[ -e $root/android && ! $udid =~ '^(booted|[0-9A-Fa-f-]{36})$' ]]; then
+elif [[ -e $root/android && (-n ${argv[(r)--android]} || ! $udid =~ '^(booted|[0-9A-Fa-f-]{36})$') ]]; then
   source "$root/android/adb.zsh"
   if [[ -n ${argv[(r)--android]} || $udid == emulator-<-> ]]; then
     to=android # an emulator that is not running yet has a sure name
   elif [[ -n $udid && -n $adb ]]; then
     # Any other serial can look like anything, so adb has to know it.
-    "$adb" devices 2> /dev/null | cut -f 1 | grep -q -F -x -e "$udid" && to=android
+    [[ -z $("$adb" devices 2> /dev/null | cut -f 1 | grep -F -x -e "$udid") ]] || to=android
   elif [[ $1 == (walk|doctor) && -z ${argv[(r)--udid]} && -n $adb ]] && ! booted; then
     devices=(${(f)"$("$adb" devices 2> /dev/null | sed -n $'s/\tdevice$//p')"})
     emulators=(${(M)devices:#emulator-<->})
@@ -35,7 +35,7 @@ elif [[ -e $root/android && ! $udid =~ '^(booted|[0-9A-Fa-f-]{36})$' ]]; then
       to=android
       (($#emulators > 1)) || serial=$emulators[1] note="No simulator is booted: using the Android emulator $emulators[1]."
     elif (($#devices)); then
-      note="adb shows a phone. TalkOver never takes one by itself: add --android to use it."
+      note="adb shows a phone or another device, which TalkOver never takes by itself: add --android to use it."
     fi
   fi
 fi
@@ -43,5 +43,5 @@ if [[ $TALKOVER_GOES == ask ]]; then
   print -r -- "$to $serial"$'\n'"$note"
   exit
 fi
-[[ -z $note ]] || print -r -u 2 -- "$note"
+[[ -z $note ]] || (print -r -u 2 -- "$note") # a subshell: zsh ends a script when a write to a closed stderr fails
 exec "$root/$to/run.sh" "$@" ${serial:+--udid} $serial

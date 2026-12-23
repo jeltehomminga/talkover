@@ -593,6 +593,7 @@ which_run() {
   goes android doctor --udid R5CT1234
   goes android doctor --udid emulator-5000
   goes android doctor --android
+  goes android doctor --udid booted --android
 
   finds() { # what a call without --udid says and prints, with the devices of adb
     printf "$1" > "$FAKE/devices"
@@ -616,6 +617,8 @@ which_run() {
   check "no simulator, two emulators: both are named"
   finds "R5CT1234\tdevice\n" walk && [[ $(< "$here/out") == "ios walk" ]] && said "add --android to use it."
   check "no simulator, only a phone: iOS, and how to walk the phone"
+  [[ $("$talkover" walk 2>&-) == "ios walk" ]]
+  check "also with a stderr that is closed"
   finds "R5CT1234\tunauthorized\n" walk && [[ $(< "$here/out") == "ios walk" && ! -s $here/err ]]
   check "no simulator, no device: iOS, without a word more"
   finds "$D\tdevice\n" audit && [[ $(< "$here/out") == "ios audit" ]]
