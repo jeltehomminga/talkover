@@ -9,7 +9,7 @@ One person looks after TalkOver, in their free time. Much of what follows is the
 - **A new feature: open an issue first**, with the form "Feature", and wait for a yes before you write code. Then nobody spends a weekend on a pull request that cannot go in. Have a look at [ROADMAP.md](ROADMAP.md) too.
 - **A fix of a bug or of the docs** can go straight to a pull request.
 - **A question** goes to [GitHub Discussions](https://github.com/jeltehomminga/talkover/discussions), not to an issue.
-- **Something does not work?** Run `talkover doctor` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) first. It checks macOS, Xcode, the simulator and VoiceOver, says how to fix what fails, and changes nothing. For Android, add `--udid <serial>`: it then checks the Android SDK and the device, and puts back what a broken-off run left there. The bug forms ask for its output.
+- **Something does not work?** Run `talkover doctor` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) first. It checks macOS, Xcode, the simulator and VoiceOver, says how to fix what fails, and changes nothing. For Android, run it with no simulator booted, or add `--udid <serial>`: it then checks the Android SDK and the device, and puts back what a broken-off run left there. The bug forms ask for its output.
 
 ## Good first issues
 

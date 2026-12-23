@@ -11,7 +11,7 @@ You need a Mac with:
 
 TalkOver accepts newer versions of Xcode and iOS too, but they were not tried.
 
-This page is about iOS. For an Android emulator, which needs no Xcode, go to [Android](/talkover/android/).
+This page is about iOS. For an Android emulator, which needs no Xcode, go to [Android](/talkover/android/). When no simulator is booted and one Android emulator runs, `walk` and `doctor` take that emulator.
 
 No simulator booted yet? `open -a DeviceHub` opens Device Hub, the app in Xcode 27 where you start one.
 
@@ -57,7 +57,7 @@ The recipes for [React Native](/talkover/recipes/react-native/), [Flutter](/talk
 npx talkover doctor
 ```
 
-In a second or two it checks macOS, Xcode, the simulator and the tools that TalkOver needs, and says for each problem what to do. It changes nothing. Its lines are on [JSON output](/talkover/json-output/#doctor).
+In a second or two it checks macOS, Xcode, the simulator and the tools that TalkOver needs, and says for each problem what to do. It changes nothing, except that on Android it puts back what a broken-off walk left. Its lines are on [JSON output](/talkover/json-output/#doctor).
 
 ## More than one simulator
 

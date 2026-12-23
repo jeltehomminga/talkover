@@ -17,7 +17,7 @@ by [Jelte Homminga](https://stellar-web.dev)
 
 </div>
 
-It is for iOS developers and testers who want to know what VoiceOver says in their app, and in which order, without walking it by hand. Scripts, CI jobs and AI agents can read what it writes. With VoiceOver you swipe from one element to the next, and each element is a stop. Early: TalkOver also walks [an Android emulator](https://jeltehomminga.github.io/talkover/android/), with real TalkBack.
+It is for iOS developers and testers who want to know what VoiceOver says in their app, and in which order, without walking it by hand. Scripts, CI jobs and AI agents can read what it writes. With VoiceOver you swipe from one element to the next, and each element is a stop. Early: when no simulator is booted, `npx talkover walk` walks [an Android emulator](https://jeltehomminga.github.io/talkover/android/), with real TalkBack.
 
 In [a small Expo app with mistakes](examples/react-native/App.js), this is what VoiceOver said at four stops, and the change in the code that repairs each:
 
@@ -59,7 +59,7 @@ brew install jeltehomminga/tap/talkover
 
 `brew trust` is there because TalkOver is not in Homebrew's own list. It trusts only this one formula.
 
-When something does not work, run `npx talkover doctor` first. It says what to fix, and changes nothing.
+When something does not work, run `npx talkover doctor` first. It says what to fix, and changes nothing, except that on Android it puts back what a broken-off walk left.
 
 Issues and pull requests are welcome. Answers come from 4 January 2027 on.
 
@@ -116,7 +116,7 @@ console.log(stops.map((stop) => stop.utterance));
 
 ## Use it in CI
 
-`talkover diff` compares the stops of two walks and needs no simulator. It exits 1 when a stop was added, removed or changed. In GitHub Actions, `uses: jeltehomminga/talkover@v0.12.0` walks and compares in one step, with a summary on the job's page: [CI recipe](https://jeltehomminga.github.io/talkover/recipes/ci/).
+`talkover diff` compares the stops of two walks and needs no simulator. It exits 1 when a stop was added, removed or changed. In GitHub Actions, `uses: jeltehomminga/talkover@v0.13.0` walks and compares in one step, with a summary on the job's page: [CI recipe](https://jeltehomminga.github.io/talkover/recipes/ci/).
 
 ## Hear it
 

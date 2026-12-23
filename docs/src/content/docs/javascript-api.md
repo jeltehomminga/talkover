@@ -51,7 +51,7 @@ for await (const stop of walk({ bundleId: 'com.apple.Preferences', signal: contr
 }
 ```
 
-With `udid: 'emulator-5554'`, both walk that Android emulator with TalkBack. What this page says about VoiceOver then goes for TalkBack, except [what is different from iOS](/talkover/android/#what-is-different-from-ios).
+With `udid: 'emulator-5554'`, both walk that Android emulator with TalkBack. Without `udid`, they walk the one emulator that runs when no simulator is booted. What this page says about VoiceOver then goes for TalkBack, except [what is different from iOS](/talkover/android/#what-is-different-from-ios).
 
 An abort, a `break` out of the loop, or an error thrown inside it stops the walk as Ctrl+C does: `run.sh` gets SIGINT, the runner turns VoiceOver off, and only then does the loop end. After an abort, the loop yields no more stops, and throws the signal's reason: an `AbortError` for `abort()` without a reason, a `TimeoutError` for `AbortSignal.timeout()`. An abort while the runner is still being built ends the walk when that build is done. Ctrl+C in a terminal stops the walk the same way. When the Node process is killed outright, `run.sh` sees its caller go and stops by itself.
 
@@ -60,7 +60,7 @@ An abort, a `break` out of the loop, or an error thrown inside it stops the walk
 | Option | Type | Meaning |
 |---|---|---|
 | `bundleId` | string | The app, such as `com.apple.Preferences`, which has to be running. Without it, the app in front; with none or several in front, the walk throws. In a test, name the app. On Android its package, and it has to be in front |
-| `udid` | string | The simulator. Without it, the one booted simulator with iOS 27.2 or later; with none or several, the walk throws. Or the serial of an Android emulator, as `adb devices` shows it |
+| `udid` | string | The simulator, or the serial of an Android emulator, as `adb devices` shows it. Without it, the one booted simulator with iOS 27.2 or later, and when none is booted, the one Android emulator that runs. With several, or with neither, the walk throws |
 | `android` | boolean | `true` walks the one Android device that `adb` shows. Not needed with its serial in `udid` |
 | `silent` | boolean | Only on Android: `true` leaves TalkBack's voice out |
 | `maxSteps` | number | The walk stops after this many moves of VoiceOver. 200 by default |

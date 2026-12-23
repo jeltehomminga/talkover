@@ -186,7 +186,7 @@ For an orientation it does not know, the runner writes `"error"` with a `message
 
 ## doctor
 
-`bin/talkover doctor [--udid <udid>]`, the same as `ios/run.sh doctor`, checks whether this Mac can walk, in a second or two. It changes nothing, except that on Android it puts back what a broken-off run left. It starts no runner and does not hold the lock. It writes one `check` line per check, then an `end` line. In a terminal, it lists what passed and what failed instead. The lines:
+`bin/talkover doctor [--udid <udid>]`, the same as `ios/run.sh doctor`, checks whether this Mac can walk, in a second or two. When no simulator is booted and an Android emulator runs, `bin/talkover doctor` does [the checks for Android](#doctor-on-android). It changes nothing, except that on Android it puts back what a broken-off run left. It starts no runner and does not hold the lock. It writes one `check` line per check, then an `end` line. In a terminal, it lists what passed and what failed instead. The lines:
 
 ```json
 {"type":"check","schemaVersion":1,"name":"xcode","ok":true,"detail":"Xcode 27.3"}
@@ -220,13 +220,13 @@ The checks, in this order ([on Android](#doctor-on-android) there are others):
 
 ### doctor on Android
 
-With `--android` or the serial of a device, `doctor` checks that device. A serial that does not look like `emulator-5554` has to be connected, or needs `--android` too: otherwise it is taken for a simulator's. When an earlier run was broken off and left its settings on the device, `doctor` puts them back.
+With `--android` or the serial of a device, `doctor` checks that device. Without them, it checks the one emulator that runs when no simulator is booted. A serial that does not look like `emulator-5554` has to be connected, or needs `--android` too: otherwise it is taken for a simulator's. When an earlier run was broken off and left its settings on the device, `doctor` puts them back.
 
 | `name` | Checks |
 |---|---|
 | `jq`, `lockf`, `perl` | That `run.sh` finds them |
 | `sdk` | That the build tools and a platform of the Android SDK are there, and a JDK |
-| `device` | Only without `--udid`: that `adb` shows one device |
+| `device` | That `adb` shows one device. Left out with `--udid`, and when TalkOver found the one emulator by itself |
 | `android` | That `adb` can use the device, and that it has Android 12 or later |
 | `talkback` | That Google's TalkBack is on it, and which version |
 | `screen` | That the screen is on and unlocked |
@@ -234,7 +234,7 @@ With `--android` or the serial of a device, `doctor` checks that device. A seria
 | `settings` | That nothing of an earlier run is left on the device, or that it was put back now. Fails when a run from another Mac is up. Left out when `lock` fails |
 | `helper` | Whether the helper app is built for these sources. Information only |
 
-When `device` fails, the five checks from `android` to `settings` are left out; when `android` fails, the four after it. Without `adb` there are no lines at all: stderr says what to install, and the exit code is 2.
+When `device` fails, the five checks from `android` to `settings` are left out; when `android` fails, the four after it. With `--android` or a serial, but without `adb`, there are no lines at all: stderr says what to install, and the exit code is 2.
 
 ### end of doctor
 
@@ -302,11 +302,11 @@ Exit 0 when the walks are the same, 1 when they differ, and 2 when a file cannot
 |---|---|
 | `0` | The command ran and was not stopped, its lines were written, and the `end` line has another reason than `"error"`. That includes a walk that ended at a limit, and an audit that is `"incomplete"`. `doctor`: every check passed. `--help`, `help` and `-h`, which print the usage, three examples and these codes on stdout |
 | `1` | It could not start: a wrong option, a lock that stayed taken for 5 seconds, a folder for `--pictures` or a file for `--out` that cannot be made, or a build that failed. Or the `end` line says `"error"`. Or it was stopped, or a line could not be written, whatever the `end` line says. Or there is no `end` line. Or VoiceOver was still on after `run.sh` tried to turn it off, or on Android the settings of the device did not go back |
-| `2` | Not ready: no macOS, an Xcode older than 27.2, a simulator that is not booted, not found or has an iOS older than 27.2, or, without `--udid`, none or several booted simulators with iOS 27.2 or later, or, without `--bundle-id`, none or several apps in front. On Android: no `adb`; no SDK or JDK when the helper has to be built; no device, or several without `--udid`; a device that `adb` cannot use, with an Android older than 12, without Google's TalkBack, or with its screen off or locked; no app in front, or another one than `--bundle-id` says. npm's `talkover` also gives 2 when no iOS runtime of 27.2 or later is installed. `doctor`: a check failed |
+| `2` | Not ready: no macOS, an Xcode older than 27.2, a simulator that is not booted, not found or has an iOS older than 27.2, or, without `--udid`, none or several booted simulators with iOS 27.2 or later (when none is booted, `walk` and `doctor` first look for an Android emulator), or, without `--bundle-id`, none or several apps in front. On Android: no `adb`; no SDK or JDK when the helper has to be built; no device, or several without `--udid`; a device that `adb` cannot use, with an Android older than 12, without Google's TalkBack, or with its screen off or locked; no app in front, or another one than `--bundle-id` says. npm's `talkover` also gives 2 when no iOS runtime of 27.2 or later is installed. `doctor`: a check failed |
 | `128` + n | Signal n came during the checks or the build, before the runner started. `130` for SIGINT |
 
 `diff` has its own: 0 the same, 1 different, 2 a file that cannot be read or holds no walk, lines that cannot be written, or a wrong option. See [A diff](#a-diff).
 
 ## stderr
 
-`run.sh` writes its messages to stderr: the path of xcodebuild's log (in a terminal only when it builds or a run fails), `Building the runner first, in <folder>.` when it builds, why a run stopped or failed, and a note when an audit is incomplete.
+`run.sh` writes its messages to stderr: the path of xcodebuild's log (in a terminal only when it builds or a run fails), `Building the runner first, in <folder>.` when it builds, why a run stopped or failed, and a note when an audit is incomplete. When `walk` or `doctor` takes an Android emulator because no simulator is booted, stderr says so first: `No simulator is booted: using the Android emulator emulator-5554.`

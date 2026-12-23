@@ -17,13 +17,15 @@ description: Walk a screen on Android with TalkBack, with the same JSON lines as
 ## Walk the screen
 
 ```sh
-npx talkover doctor --udid emulator-5554
-npx talkover walk --udid emulator-5554
+npx talkover doctor
+npx talkover walk
 ```
+
+When no simulator is booted, both take the one emulator that runs, and name it: `No simulator is booted: using the Android emulator emulator-5554.` TalkOver finds it by itself since 0.13.0; with 0.12.0, add `--udid emulator-5554`.
 
 `doctor` says what is missing and how to put it right. `npx talkover --help` prints the options and the exit codes; without npm, `talkover help --android` does.
 
-`--udid` takes the serial that `adb devices` shows. With one device connected, `--android` does it too. A serial that does not look like `emulator-5554` has to be connected: otherwise TalkOver takes it for a simulator, unless you add `--android`. The options `--max-steps`, `--pause`, `--pictures` and `--out` work as on iOS. `--bundle-id` (the package name) does not open your app or bring it to the front: the walk does not start when another app is there. `audit`, `tree` and `turn` do not exist on Android.
+The options `--max-steps`, `--pause`, `--pictures` and `--out` work as on iOS. `--bundle-id` (the package name) does not open your app or bring it to the front: the walk does not start when another app is there. `audit`, `tree` and `turn` do not exist on Android.
 
 The first walk builds a small helper app in a few seconds and installs it on the device. It stays there, switched off. `adb -s <serial> uninstall dev.talkover.helper` takes it away. On the Mac, npm's `talkover` keeps the build in `~/Library/Caches/talkover/<TalkOver version>/android/`, and `npx talkover cache clear` removes it. Another install keeps it in a folder under `$(getconf DARWIN_USER_CACHE_DIR)talkover`.
 
@@ -38,13 +40,23 @@ A walk of a small [React Native basket](https://github.com/jeltehomminga/talkove
 {"type":"end","schemaVersion":1,"reason":"stayed","steps":9}
 ```
 
-In a test, [`walk()` and `walkAll()`](/talkover/javascript-api/) take the same serial:
+In a test, [`walk()` and `walkAll()`](/talkover/javascript-api/) find the emulator in the same way:
 
 ```js
 import { walkAll } from 'talkover';
 
-const stops = await walkAll({ udid: 'emulator-5554', silent: true });
+const stops = await walkAll({ silent: true });
 ```
+
+When a simulator is booted too, this walk is for iOS, and throws, because `silent` is only for Android. Without `silent`, it would walk the simulator. Name the emulator there: `walkAll({ udid: 'emulator-5554', silent: true })`.
+
+### When more is running
+
+- **A simulator is booted too.** TalkOver then walks iOS, and does not look for an emulator. Shut the simulator down, or name the emulator: `npx talkover walk --udid emulator-5554`.
+- **Several emulators.** TalkOver lists them and exits with 2. Name one with `--udid`.
+- **A phone.** TalkOver never takes a phone by itself, because a walk turns TalkBack on and changes the speech engine. Name the phone with `--udid`, or add `--android`.
+
+`--udid` takes the serial that `adb devices` shows. With one device connected, `--android` does it too. A serial that does not look like `emulator-5554` has to be connected: otherwise TalkOver takes it for a simulator, unless you add `--android`.
 
 ## How it works
 
