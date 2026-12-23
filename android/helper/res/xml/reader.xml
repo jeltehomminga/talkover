@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 The TalkOver contributors -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- isAccessibilityTool: without it Android hides screens that an app marks as sensitive, and TalkBack is not kept from those. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+  android:accessibilityEventTypes="typeViewAccessibilityFocused|typeTouchInteractionStart|typeTouchInteractionEnd|typeTouchExplorationGestureStart"
+  android:accessibilityFeedbackType="feedbackGeneric"
+  android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
+  android:canRetrieveWindowContent="true"
+  android:isAccessibilityTool="true"
+  android:notificationTimeout="0" />

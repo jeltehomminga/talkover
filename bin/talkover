@@ -2,7 +2,16 @@
 # SPDX-FileCopyrightText: 2026 The TalkOver contributors
 # SPDX-License-Identifier: Apache-2.0
 # The talkover command: talkover diff goes to lib/diff.zsh, which needs no iOS; talkover walk …, talkover doctor
-# and the others go to ios/run.sh, also through a symlink.
+# and the others go to ios/run.sh, also through a symlink, or to android/run.sh with --android or the serial of an
+# Android device.
 # exec, so that run.sh has the caller as its parent and gets its signals.
-[[ $1 == diff ]] && exec "${0:A:h:h}/lib/diff.zsh" "${@:2}"
-exec "${0:A:h:h}/ios/run.sh" "$@"
+root=${0:A:h:h}
+[[ $1 == diff ]] && exec "$root/lib/diff.zsh" "${@:2}"
+udid=${argv[$argv[(ie)--udid]+1]}
+if [[ -e $root/android && (-n ${argv[(r)--android]} || -n $udid) ]]; then
+  source "$root/android/adb.zsh"
+  # A serial can look like anything, so adb has to know it. An emulator that is not running yet has a sure name.
+  [[ -n ${argv[(r)--android]} || $udid == emulator-<-> ||
+    -n $adb && -n $("$adb" devices 2> /dev/null | grep -F -- "$udid"$'\t') ]] && exec "$root/android/run.sh" "$@"
+fi
+exec "$root/ios/run.sh" "$@"
