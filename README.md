@@ -21,7 +21,7 @@ It is for iOS developers and testers who want to know what VoiceOver says in the
 
 In [a small Expo app with mistakes](examples/react-native/App.js), this is what VoiceOver said at four stops, and the change in the code that repairs each:
 
-- An `Image` without a label: VoiceOver says **nothing**. Add an `alt` that says what it shows.
+- An `Image` with `accessible` but no label: VoiceOver says **nothing**. Add an `alt` that says what it shows.
 - A button with only an icon, without a label: **`Button`**, but no name. Add `accessibilityLabel="Remove milk"`.
 - A `Pressable` without a role: **`Add to basket`**, but not that it is a button. Add `accessibilityRole="button"`.
 - A button with a code name as its label: **`btn_pay Button`**. Move that name to `testID`: without the label, VoiceOver reads the text on the button.
