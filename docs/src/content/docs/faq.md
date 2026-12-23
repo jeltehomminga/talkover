@@ -5,11 +5,11 @@ description: Short answers to the first questions people ask about TalkOver.
 
 ## Does it work on a real iPhone?
 
-No. TalkOver runs in the iOS Simulator only.
+No. On iOS, TalkOver runs in the Simulator only.
 
 ## Does it work on Android?
 
-No. It drives VoiceOver, Apple's screen reader, through Apple's test tools for iOS.
+Yes, but it is early. TalkOver walks an Android emulator with real TalkBack, from a clone of the repo. We tried Android 17 only, and no phone. The npm package does not have it. [How to walk on Android](/talkover/android/).
 
 ## Do I need the source code of my app?
 

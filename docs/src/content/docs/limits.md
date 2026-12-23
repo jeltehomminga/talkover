@@ -7,7 +7,8 @@ TalkOver is young. This page says plainly what it cannot do, what has not been t
 
 ## Where it runs
 
-- **The iOS Simulator only.** Not a real iPhone or iPad.
+- **The iOS Simulator.** Not a real iPhone or iPad.
+- **An Android emulator, early.** With real TalkBack, from a clone of the repo; the npm package does not have it. Tried on Android 17 only, and on no phone. The rest of this page is about iOS: [the page on Android](/talkover/android/) has its own limits.
 - **macOS only**, because it needs Xcode.
 - **Xcode 27.2 or later, and a simulator with iOS 27.2 or later.** `run.sh` refuses older versions: on iOS 27.0, VoiceOver breaks after it was turned off and on, and every walk does that; 27.1 was never tried. Tried on Xcode 27.2 and 27.3, with iOS 27.2; iOS 27.3 not yet. The oldest version is one variable at the top of `ios/run.sh`.
 - **Tried on the iPhone 18 Pro simulator only, upright.**

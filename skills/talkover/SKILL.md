@@ -1,6 +1,6 @@
 ---
 name: talkover
-description: Walks an iOS app in the iOS Simulator with real VoiceOver, using TalkOver, and reads what VoiceOver said at each stop from the JSON lines it prints. Use when someone wants to know what VoiceOver says in their app and in which order, which elements it reads without words, or wants that as evidence for an accessibility review. Needs a Mac with Xcode 27.2 or later and a booted simulator with iOS 27.2 or later.
+description: Walks an iOS app in the iOS Simulator with real VoiceOver, using TalkOver, and reads what VoiceOver said at each stop from the JSON lines it prints. Use when someone wants to know what VoiceOver says in their app and in which order, which elements it reads without words, or wants that as evidence for an accessibility review. Needs a Mac with Xcode 27.2 or later and a booted simulator with iOS 27.2 or later. Early, and from a clone only, it also walks an Android emulator with real TalkBack.
 license: Apache-2.0
 compatibility: macOS with Xcode 27.2 or later, a booted simulator with iOS 27.2 or later (tried on Xcode 27.2 and 27.3, with iOS 27.2), and TalkOver (npm, Homebrew or a clone of https://github.com/jeltehomminga/talkover). zsh, jq, lockf and perl come with macOS.
 ---
@@ -13,7 +13,8 @@ TalkOver drives real VoiceOver in the iOS Simulator. It moves VoiceOver forward 
 
 - What VoiceOver says in an app on the iOS Simulator: the words, the order, the stops where it says nothing.
 - Whether VoiceOver says something else than in an earlier walk: `talkover diff`, below.
-- Not today: Android and TalkBack, a real iPhone or iPad.
+- Early: what TalkBack says in an Android emulator. See "On Android" below: the commands differ.
+- Not today: a real iPhone or iPad. No Android phone was tried.
 
 ## Find TalkOver
 
@@ -93,6 +94,19 @@ Every line and field: https://jeltehomminga.github.io/talkover/json-output/, and
 `talkover diff <before.jsonl> <after.jsonl>` compares the stops of two walks, for instance before and after a change to the app. It needs no simulator. It compares `utterance`, `possiblyTruncated` and `moved`, lines the stops up by their texts, and prints an `added`, `removed` or `changed` line (with `before` and `after`) for each stop that differs, then `same` or `different` with the counts. `--ring` compares the ring too. `--words` leaves out `moved`, which can differ after a scroll. Exit 0 the same, 1 different, 2 a file that cannot be read or holds no walk. Walk both times on the same screen with the same `--max-moves`. Report what differs; whether it is better is for the user to judge.
 
 In GitHub Actions, TalkOver's repo is also an action that walks and compares with a known-good walk in one step: https://jeltehomminga.github.io/talkover/recipes/ci/ has a whole workflow.
+
+## On Android
+
+Early: it walks an Android emulator with real TalkBack, and was tried on Android 17 only. It works with `bin/talkover` in a clone of TalkOver. The npm package does not have it.
+
+Give every `doctor` and `walk` the option `--udid <serial>`, with the serial that `adb devices` shows, or `--android` when one device is connected. Without one of them, the command is for iOS.
+
+1. `bin/talkover doctor --udid emulator-5554` says what is missing. When an earlier walk was broken off, it also puts the device's settings back.
+2. Open the app on the screen to read. A walk does not start it.
+3. Ask the user before a walk, and walk only an emulator that they gave you. TalkBack is on and speaks aloud (`--silent` leaves the voice out), and a small helper app is installed and is the device's speech engine until the walk ends. Then the settings go back as they were; the helper stays installed, switched off.
+4. `bin/talkover walk --udid emulator-5554 --max-moves 30`
+
+The lines and the exit codes are as on iOS, but a walk ends only with `stayed`, `limit` or `error`. `audit`, `tree`, `turn`, `--max-repeats` and `--max-silent` do not exist there. More: https://jeltehomminga.github.io/talkover/android/.
 
 ## Cautions
 
