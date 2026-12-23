@@ -5,7 +5,7 @@ import XCTest
 /// What a walk, an audit and a tree dump share: the parameters from `run.sh`, the app, the first and the last line, and when to stop.
 @MainActor
 struct Run {
-  static let version = "0.12.0"
+  static let version = "0.13.0"
 
   let app: XCUIApplication
   let bundleId: String

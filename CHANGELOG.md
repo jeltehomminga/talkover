@@ -6,6 +6,13 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-23
+
+### Changed
+
+- `talkover walk` and `talkover doctor` find an Android emulator by themselves: without `--udid` and `--android`, when no simulator is booted and one emulator runs. stderr names it. A booted simulator still goes first. With several emulators, the command exits 2 and lists them. A phone is never taken by itself; when there is only a phone, stderr says that `--android` uses it. `audit`, `tree` and `turn` stay for iOS.
+- `walk()` and `walkAll()` without `udid` choose the same way.
+
 ## [0.12.0] - 2026-12-23
 
 ### Added
@@ -156,7 +163,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/jeltehomminga/talkover/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/jeltehomminga/talkover/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/jeltehomminga/talkover/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/jeltehomminga/talkover/compare/v0.10.1...v0.11.0
