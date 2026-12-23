@@ -30,6 +30,17 @@ export const all = raw.trim().split('\n');
 export const lines = all.map((line) => JSON.parse(line));
 export const some = [all[0], all[4], all.at(-1)].join('\n');
 
+## What VoiceOver said in an app with mistakes
+
+With VoiceOver you swipe from one element to the next, and each element is a stop. In [a small Expo app with mistakes](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/App.js), this is what VoiceOver said at four stops, and the change in the code that repairs each:
+
+- An `Image` with `accessible` but no label: VoiceOver says **nothing**. Add an `alt` that says what it shows.
+- A button with only an icon, without a label: **`Button`**, but no name. Add `accessibilityLabel="Remove milk"`.
+- A `Pressable` without a role: **`Add to basket`**, but not that it is a button. Add `accessibilityRole="button"`.
+- A button with a code name as its label: **`btn_pay Button`**. Move that name to `testID`: without the label, VoiceOver reads the text on the button.
+
+[The whole walk](/talkover/transcripts/#the-same-screen-with-mistakes). TalkOver reports the words and does not judge: the repairs are our advice.
+
 ## What TalkOver gives you
 
 <CardGrid>
@@ -48,8 +59,6 @@ export const some = [all[0], all[4], all.at(-1)].join('\n');
 </CardGrid>
 
 TalkOver needs no source code and no change to your app, and does not depend on its framework: [which ones were tried](/talkover/faq/#which-frameworks-does-it-work-with).
-
-TalkOver reports and does not judge. What the words mean for the people who use the app is up to you.
 
 ## What VoiceOver said in Settings
 

@@ -38,6 +38,10 @@ starlight-tabs [role='tablist'] {
   border-radius: 1rem;
 }
 @media (min-width: 50rem) {
+  /* Little empty space around the hero, so that the first part after it begins in the first screen. */
+  .hero {
+    padding-block: 0;
+  }
   .hero > .hero-html {
     width: min(100%, 20rem);
   }
