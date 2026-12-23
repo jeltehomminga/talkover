@@ -80,6 +80,6 @@ TalkOver tells what TalkBack said. Whether that is good is for a person to judge
 
 ## What was tried
 
-An emulator of a Pixel 9 with Android 17 and TalkBack 17.0, in English. The apps were Android's Settings and a React Native app of three screens, one of which scrolls. Most walks were with the screen upright; the first seven elements of Settings also with the screen turned, to each side.
+An emulator of a Pixel 9 with Android 17 and TalkBack 17.0, in English. The apps were Android's Settings and a React Native app of three screens, one of which scrolls. Most walks were with the screen upright; the first seven elements of Settings also with the screen turned, to each side. One of the three screens and the first eight elements of Settings were also walked in Arabic, which is read from right to left.
 
-**Not tried:** a phone, also not whether `uinput` may be used there from `adb`; TalkBack on a device whose maker ships its own, such as Samsung: the walk looks for Google's, and does not start without it; an older Android or TalkBack; another language, or one that is read from right to left; a tablet, a fold, and a split screen.
+**Not tried:** a phone, also not whether `uinput` may be used there from `adb`; TalkBack on a device whose maker ships its own, such as Samsung: the walk looks for Google's, and does not start without it; an older Android or TalkBack; other languages; a tablet, a fold, and a split screen.
