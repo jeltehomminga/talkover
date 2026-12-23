@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 The TalkOver contributors
 // SPDX-License-Identifier: Apache-2.0
-// Starts bin/talkover, which hands the command to ios/run.sh, and stops it as Ctrl+C does: run.sh then has the
-// runner turn VoiceOver off before it ends.
+// Starts bin/talkover, which hands the command to ios/run.sh or android/run.sh, and stops it as Ctrl+C does:
+// run.sh then turns VoiceOver or TalkBack off before it ends.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { closeSync, openSync, readSync } from 'node:fs';
 import { constants } from 'node:os';

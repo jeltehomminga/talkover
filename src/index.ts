@@ -1,23 +1,29 @@
 // SPDX-FileCopyrightText: 2026 The TalkOver contributors
 // SPDX-License-Identifier: Apache-2.0
-// The JavaScript API: walk() yields what VoiceOver says at each stop, walkAll() collects it.
+// The JavaScript API: walk() yields what VoiceOver, or TalkBack on Android, says at each stop, walkAll() collects it.
 import { createInterface } from 'node:readline';
 import { buildEnv } from './cache.js';
 import { start } from './engine.js';
-import { checkEnvironment, TalkOverError } from './environment.js';
+import { checkEnvironment, maybeAndroid, TalkOverError } from './environment.js';
 
 export { TalkOverError };
 
 export interface WalkOptions {
-  /** A running app, such as com.apple.Preferences; without it, the app in front. */
+  /** A running app, such as com.apple.Preferences; without it, the app in front. On Android the package of the app in front. */
   bundleId?: string;
-  /** The simulator; without it, the one booted simulator with iOS 27.2 or later. */
+  /** The simulator; without it, the one booted simulator with iOS 27.2 or later. Or the serial of an Android emulator. */
   udid?: string;
-  /** The walk stops after this many moves of VoiceOver; 200 by default. */
+  /** Walk the one Android device that adb shows. Not needed with its serial in `udid`. */
+  android?: boolean;
+  /** Only on Android: without TalkBack's voice. */
+  silent?: boolean;
+  /** The walk stops after this many moves; 200 by default. */
   maxSteps?: number;
+  /** Not on Android. */
   maxRepeats?: number;
+  /** Not on Android. */
   maxSilent?: number;
-  /** Seconds to wait after each stop, from 0 to 10, so that VoiceOver can finish speaking. */
+  /** Seconds to wait after each stop, from 0 to 10, so that the voice can finish. */
   pause?: number;
   /** A folder for a screenshot of each stop, relative to the current folder. */
   pictures?: string;
@@ -28,7 +34,7 @@ export interface WalkOptions {
   verbose?: boolean;
 }
 
-/** The frame of VoiceOver's ring around the element, in points. */
+/** The frame of VoiceOver's ring around the element, in points. On Android that of the element, in dp. */
 export interface Ring {
   x: number;
   y: number;
@@ -39,8 +45,10 @@ export interface Ring {
 /** One `step` line of the walk, as https://jeltehomminga.github.io/talkover/json-output/ describes it. */
 export interface Utterance {
   index: number;
-  /** What VoiceOver said, or null when it said nothing. */
+  /** What was said, or null when nothing was. */
   utterance: string | null;
+  /** Only on Android, when TalkBack said more than one text here: each on its own. `utterance` has them all. */
+  texts?: string[];
   /** Only with a text: true when it is exactly 64 UTF-16 units long, where VoiceOver sometimes cuts it off. */
   possiblyTruncated?: boolean;
   /** Only without a text: "noSpeech". */
@@ -56,13 +64,13 @@ export interface Utterance {
   timestamp: string;
 }
 
-/** An element of the app's tree that VoiceOver was not on. */
+/** An element of the app's tree that VoiceOver or TalkBack was not on. */
 export interface MissedElement {
-  /** Apple's name of the kind, such as "button". */
+  /** Apple's name of the kind, such as "button"; on Android the last part of the class, such as "Button". */
   type: string;
   label: string;
   identifier: string;
-  /** In points. */
+  /** In points, on Android in dp. */
   frame: Ring;
 }
 
@@ -76,8 +84,8 @@ export interface End {
   notReached?: { before: MissedElement[]; after: MissedElement[] };
 }
 
-const flags = (options: WalkOptions) =>
-  (
+const flags = (options: WalkOptions) => [
+  ...(
     [
       ['--udid', options.udid],
       ['--bundle-id', options.bundleId],
@@ -87,17 +95,21 @@ const flags = (options: WalkOptions) =>
       ['--pause', options.pause],
       ['--pictures', options.pictures],
     ] as const
-  ).flatMap(([flag, value]) => (value === undefined ? [] : [flag, String(value)]));
+  ).flatMap(([flag, value]) => (value === undefined ? [] : [flag, String(value)])),
+  ...(options.android ? ['--android'] : []),
+  ...(options.silent ? ['--silent'] : []),
+];
 
 /**
- * Walks the screen with VoiceOver and yields one Utterance per stop. Throws a TalkOverError when the walk cannot
- * run or ends with an error. An abort, a `break` or a throw in the loop stops the walk as Ctrl+C does, and waits
- * until VoiceOver is off again.
+ * Walks the screen with VoiceOver, or TalkBack on Android, and yields one Utterance per stop. Throws a TalkOverError
+ * when the walk cannot run or ends with an error. An abort, a `break` or a throw in the loop stops the walk as
+ * Ctrl+C does, and waits until VoiceOver or TalkBack is off again.
  */
 export async function* walk(options: WalkOptions = {}): AsyncGenerator<Utterance, void, undefined> {
   options.signal?.throwIfAborted();
-  const run = start(['walk', ...flags(options)], {
-    env: buildEnv(checkEnvironment()),
+  const args = ['walk', ...flags(options)];
+  const run = start(args, {
+    env: buildEnv(maybeAndroid(args) ? undefined : checkEnvironment()),
     stdout: 'pipe',
     verbose: options.verbose,
   });

@@ -38,6 +38,15 @@ test('walkAll without options: the app in front, which run.sh finds', async () =
   assert.equal(kept('args'), 'walk');
 });
 
+test('Android: without Xcode, with --android and --silent, and the texts of a stop', async () => {
+  Object.assign(process.env, { FAKE_XCODE: 'none', FAKE_RUN: 'texts' });
+  const [stop] = await walkAll({ android: true, silent: true });
+  assert.equal(kept('args'), 'walk --android --silent');
+  assert.deepEqual(stop.texts, ['Pay. Button', 'Double-tap to activate']);
+  await walkAll({ udid: 'emulator-5554' });
+  assert.equal(kept('args'), 'walk --udid emulator-5554');
+});
+
 test('onEnd: why the walk ended', async () => {
   let end: unknown;
   await walkAll({ bundleId: 'x', onEnd: (line) => (end = line) });

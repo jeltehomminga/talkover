@@ -54,6 +54,16 @@ export function xcode(): { name: string; build: string } | undefined {
   }
 }
 
+/**
+ * Whether bin/talkover may hand these arguments to Android, so that Xcode is not asked for. bin/talkover decides; a
+ * call that is for iOS after all gets its answer from ios/run.sh.
+ */
+export function maybeAndroid(args: string[]): boolean {
+  const at = args.indexOf('--udid');
+  const udid = at < 0 ? '' : (args[at + 1] ?? '');
+  return args.includes('--android') || (udid !== '' && !/^(booted|[0-9A-Fa-f-]{36})$/.test(udid));
+}
+
 /** Checks macOS, Xcode and an iOS runtime. Returns Xcode's build version; throws a TalkOverError with exit 2. */
 export function checkEnvironment(): string {
   const need = oldest();

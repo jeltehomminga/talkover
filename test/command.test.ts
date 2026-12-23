@@ -71,6 +71,19 @@ test('the guard: one line, exit 2, no stack trace, nothing started; Xcode and iO
   assert.equal(talkover(['walk', '--bundle-id', 'x'], { FAKE_XCODE: '27.10', FAKE_IOS: '27.10' }).status, 0);
 });
 
+test('Android needs no Xcode, and builds in a folder by the version; the UDID of a simulator does need it', () => {
+  for (const args of [['walk', '--udid', 'emulator-5554', '--silent'], ['walk', '--android'], ['doctor', '--udid', 'emulator-5554']]) {
+    assert.equal(talkover(args, { FAKE_XCODE: 'none' }).status, 0);
+    assert.equal(kept('args'), args.join(' '));
+    assert.equal(kept('build-dir'), join(home, 'Library', 'Caches', 'talkover', version));
+  }
+  reset();
+  for (const udid of ['booted', 'AAAAAAAA-0000-0000-0000-00000000000A']) {
+    assert.equal(talkover(['walk', '--udid', udid], { FAKE_XCODE: 'none' }).status, 2);
+    assert.equal(kept('args'), undefined);
+  }
+});
+
 test('the oldest version comes from run.sh', () => {
   setOldest('28.0');
   const run = talkover(['walk', '--bundle-id', 'x'], { FAKE_XCODE: '27.10' });
@@ -103,10 +116,10 @@ test("package.json has the version of Run.swift and of the README's CI line", ()
   assert.equal(version, readme?.[1]);
 });
 
-test('the packed files: dist, the sources of the runner and run.sh, and nothing else', () => {
+test('the packed files: dist, both run.sh and what they build, and nothing else', () => {
   const packed = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: repo, encoding: 'utf8' }));
-  const sources = execFileSync('git', ['ls-files', 'bin/talkover', 'lib/diff.zsh', 'ios/run.sh', 'ios/TalkOverRunner',
-    'ios/TalkOver.xcodeproj/project.pbxproj', 'ios/TalkOver.xcodeproj/xcshareddata', 'schema', 'LICENSE', 'NOTICE',
+  const sources = execFileSync('git', ['ls-files', 'bin/talkover', 'lib/diff.zsh', 'android/run.sh', 'android/device.sh',
+    'android/adb.zsh', 'android/helper', 'ios/run.sh', 'ios/TalkOverRunner', 'ios/TalkOver.xcodeproj/project.pbxproj', 'ios/TalkOver.xcodeproj/xcshareddata', 'schema', 'LICENSE', 'NOTICE',
     'README.md', 'package.json'], { cwd: repo, encoding: 'utf8' }).trim().split('\n');
   const built = (names: string[]) => [...names.flatMap((name) => [`${name}.d.ts`, `${name}.js`]), 'root.cjs', 'root.d.cts'];
   const dist = [...built(['cache', 'cli', 'engine', 'environment', 'index']),

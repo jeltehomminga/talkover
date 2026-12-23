@@ -1,5 +1,6 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 The TalkOver contributors
 # SPDX-License-Identifier: Apache-2.0
-# The fake xcodebuild of the tests: only -version, with Xcode $FAKE_XCODE.
+# The fake xcodebuild of the tests: only -version, with Xcode $FAKE_XCODE; none is a Mac without Xcode.
+[ "$FAKE_XCODE" != none ] || exit 1
 printf 'Xcode %s\nBuild version 27C5040e\n' "${FAKE_XCODE:-27.2}"
