@@ -21,7 +21,7 @@ Every command and click on this page is for the maintainer alone: each one chang
    ```
 
    The first release links to its own page: `0.6.0` was never tagged, and a compare link needs a tag or a commit at both ends, so `[0.6.0]` stays without a link. From the second release on, a version compares with the one before it: `[0.8.0]: https://github.com/jeltehomminga/talkover/compare/v0.7.0...v0.8.0`.
-3. **The versions**: `static let version` in `ios/TalkOverRunner/Run.swift`, which every `start` line prints, and the version of the npm package in `package.json` and `package-lock.json`, which `npm version 0.7.0 --no-git-tag-version` sets. Raise it in `examples/jest/package-lock.json` too, and in the `url` of `packaging/homebrew/talkover.rb`. The workflow stops when one of them differs from the tag, and `npm test` checks that `package.json` and `Run.swift` agree.
+3. **The versions**: `static let version` in `ios/TalkOverRunner/Run.swift`, which every `start` line prints, and the version of the npm package in `package.json` and `package-lock.json`, which `npm version 0.7.0 --no-git-tag-version` sets. Raise it in `examples/jest/package-lock.json` too, and in the `url` of `packaging/homebrew/talkover.rb`. The workflow stops when one of them differs from the tag, and `npm test` checks that `package.json` and `Run.swift` agree. Raise it in the line `uses: jeltehomminga/talkover@v…` of `README.md` too: nothing checks that one.
 4. **Commit and push**: `git commit -s -m "TalkOver 0.7.0"`, merge it into `main` with a pull request, and wait until CI passes on `main`: the workflow stops without it. The merge also publishes the docs, so tag soon after.
 5. **Tag and push the tag**:
 

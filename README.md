@@ -24,25 +24,20 @@ by [Jelte Homminga](https://stellar-web.dev)
   </picture>
 </p>
 
-It is for iOS developers and testers who want to know what VoiceOver says in their app, and in which order, without walking it by hand, and for the scripts, CI jobs and AI agents that check it for them. It reports and does not judge.
+It is for iOS developers and testers who want to know what VoiceOver says in their app, and in which order, without walking it by hand. Scripts, CI jobs and AI agents can read what it writes. With VoiceOver you swipe from one element to the next, and each element is a stop.
 
-It does not depend on how your app is built. TalkOver listens to VoiceOver and looks at the screen, so it needs no source code, no library in your app and no change to it. Tried so far on Apple's Settings, on React Native with Expo and on [Flutter](https://jeltehomminga.github.io/talkover/recipes/flutter/#what-is-different-on-flutter); [others not yet](https://jeltehomminga.github.io/talkover/faq/#which-frameworks-does-it-work-with).
+In [a small Expo app with mistakes](examples/react-native/App.js), this is what VoiceOver said at four stops, and the change in the code that repairs each:
 
-Issues and pull requests are welcome. Answers come from 4 January 2027 on.
+- An `Image` without a label: VoiceOver says **nothing**. Add an `alt` that says what it shows.
+- A button with only an icon, without a label: **`Button`**, but no name. Add `accessibilityLabel="Remove milk"`.
+- A `Pressable` without a role: **`Add to basket`**, but not that it is a button. Add `accessibilityRole="button"`.
+- A button with a code name as its label: **`btn_pay Button`**. Move that name to `testID`: without the label, VoiceOver reads the text on the button.
 
-## Before you try it
-
-- **Simulator only.** No walks on a device.
-- **macOS only, with Xcode 27.2 or 27.3 and a simulator with iOS 27.2.** TalkOver was tested with those, on macOS 27.0 and 27.2. For Xcode 27, Apple asks for [macOS Tahoe 26.6 or later](https://developer.apple.com/support/xcode/). TalkOver refuses older versions of Xcode and iOS. Newer ones it accepts, but they were not tried.
-- **Node 24 or later** for `npx talkover` and the JavaScript API. Homebrew, `install.sh` and a clone need no Node.
-- **It plays aloud.** VoiceOver speaks through the Mac's sound during every walk. Muted, the walk gives the same text.
-- **A walk can miss elements.** On a screen that scrolls it can end before the last one, and now and then it begins after the first. The end of the walk names those that TalkOver knows it missed, which is not always all of them.
-
-More, such as text that VoiceOver cuts at 64 characters: [Limits](https://jeltehomminga.github.io/talkover/limits/).
+[The whole walk](https://jeltehomminga.github.io/talkover/transcripts/#the-same-screen-with-mistakes). TalkOver reports the words and does not judge: the repairs are our advice.
 
 ## Quick start
 
-With Node 24 or later, walk Apple's Settings app on a booted iPhone simulator, without installing anything first:
+Walk Apple's Settings app on a booted iPhone simulator, without installing anything first:
 
 ```sh
 xcrun simctl launch booted com.apple.Preferences
@@ -51,7 +46,7 @@ npx talkover walk
 
 In the terminal you read what VoiceOver says: `1. Settings Heading`, `2. Apple Account …`, `3. General Button`.
 
-TalkOver walks the app in front, so for your own app, open it and leave out the first line. It finds the booted simulator by itself. Is more than one booted? Then [say which one](https://jeltehomminga.github.io/talkover/quick-start/#more-than-one-simulator). The first walk builds TalkOver's runner, in 5 to 10 seconds.
+TalkOver walks the app that is open, so for your own app, open that and leave out the first line. It finds the booted simulator by itself. Is more than one booted? Then [say which one](https://jeltehomminga.github.io/talkover/quick-start/#more-than-one-simulator). The first walk builds TalkOver's runner, in 5 to 10 seconds.
 
 Or install with [Homebrew](https://brew.sh), and leave out `npx`:
 
@@ -60,11 +55,21 @@ brew trust --formula jeltehomminga/tap/talkover
 brew install jeltehomminga/tap/talkover
 ```
 
-The first line lets Homebrew 7 install this one formula from a tap outside Homebrew, and nothing else.
+`brew trust` is there because TalkOver is not in Homebrew's own list. It trusts only this one formula.
 
 When something does not work, run `npx talkover doctor` first. It says what to fix, and changes nothing.
 
-Other ways to install and every command, also Apple's accessibility audit and a dump of the accessibility tree, are on the [Quick start page](https://jeltehomminga.github.io/talkover/quick-start/).
+Issues and pull requests are welcome. Answers come from 4 January 2027 on.
+
+Other ways to install, and every command, such as one for Apple's accessibility audit: [Quick start page](https://jeltehomminga.github.io/talkover/quick-start/).
+
+## What it needs
+
+- **A Mac with Xcode 27.2 or 27.3, and a simulator with iOS 27.2**, not a device. TalkOver refuses older versions; newer ones were not tried.
+- **Node 24 or later**, for `npx` and the JavaScript API. Homebrew needs no Node.
+- **Nothing in your app:** no source code, no library, no change. Tried on Apple's Settings, on React Native with Expo and on [Flutter](https://jeltehomminga.github.io/talkover/recipes/flutter/#what-is-different-on-flutter); [others not yet](https://jeltehomminga.github.io/talkover/faq/#which-frameworks-does-it-work-with).
+
+It plays aloud. You can mute the Mac: the walk gives the same text. A walk can miss elements, and says so only where it knows. More: [Limits](https://jeltehomminga.github.io/talkover/limits/).
 
 ## What you get
 
@@ -91,7 +96,7 @@ Every line and field: [JSON output](https://jeltehomminga.github.io/talkover/jso
 
 ## Read real transcripts
 
-Four real walks to read before you run one: Apple's Settings, a React Native screen, the same screen with mistakes in it, and a walk that ended early. [Transcripts](https://jeltehomminga.github.io/talkover/transcripts/)
+Four walks to read before you run one: Apple's Settings, a React Native screen, the same with mistakes, and one that ended early. [Transcripts](https://jeltehomminga.github.io/talkover/transcripts/)
 
 ## Use it from JavaScript
 
@@ -105,6 +110,10 @@ console.log(stops.map((stop) => stop.utterance));
 ```
 
 `require('talkover')` works too, so a React Native or Expo app's own Jest setup loads it with no flag. `walk()` yields each stop as it comes. An `AbortSignal` or a `break` stops the walk, and TalkOver turns VoiceOver off before the loop ends: [JavaScript API](https://jeltehomminga.github.io/talkover/javascript-api/).
+
+## Use it in CI
+
+`talkover diff` compares the stops of two walks and needs no simulator. It exits 1 when a stop was added, removed or changed. In GitHub Actions, `uses: jeltehomminga/talkover@v0.11.1` walks and compares in one step, with a summary on the job's page: [CI recipe](https://jeltehomminga.github.io/talkover/recipes/ci/).
 
 ## Hear it
 
@@ -129,13 +138,9 @@ https://github.com/user-attachments/assets/d6078716-c0cc-439b-8330-ada0ed686fbb
 12. Screen Time Button
 13. Passcode Button
 
-The text of stop 2 ends inside a word. It is 64 characters long, where the text that VoiceOver gives a test is sometimes cut, so its line says `"possiblyTruncated":true`. In the recording, stop 2 is heard in full: "Apple Account, Sign in to access your iCloud data, the App Store, Apple services, and more". The command and the JSON lines are in [the Settings example](examples/settings/transcript.md).
+The text of stop 2 ends inside a word. It is 64 characters long, where the text that TalkOver gets is sometimes cut, and its line says `"possiblyTruncated":true`. In the recording, stop 2 is heard in full: "Apple Account, Sign in to access your iCloud data, the App Store, Apple services, and more". The command and the JSON lines are in [the Settings example](examples/settings/transcript.md).
 
 </details>
-
-## Use it in CI
-
-`talkover diff` compares the stops of two walks and needs no simulator. It exits 1 when a stop was added, removed or changed. In GitHub Actions, `uses: jeltehomminga/talkover@<commit>` walks and compares in one step, with a summary on the job's page: [CI recipe](https://jeltehomminga.github.io/talkover/recipes/ci/).
 
 ## Use it with an AI agent
 
@@ -175,7 +180,7 @@ TalkOver is made by Jelte Homminga, a frontend and React Native engineer who wor
 
 ## Contributing
 
-Help is welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says how to build, test and sign off your commits, and everyone here follows the [code of conduct](CODE_OF_CONDUCT.md). Report a security problem privately, as [SECURITY.md](SECURITY.md) says, and not in an issue.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to build, test and sign off your commits, and everyone here follows the [code of conduct](CODE_OF_CONDUCT.md). Report a security problem privately, as [SECURITY.md](SECURITY.md) says, and not in an issue.
 
 Who looks after TalkOver: [MAINTAINERS.md](MAINTAINERS.md). What comes next: [ROADMAP.md](ROADMAP.md). For AI agents that change TalkOver: [AGENTS.md](AGENTS.md).
 
