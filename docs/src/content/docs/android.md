@@ -43,7 +43,7 @@ A walk of a small [React Native basket](https://github.com/jeltehomminga/talkove
 1. The helper app is a speech engine. TalkBack hands it every text, whole, and TalkOver writes the text down.
 2. The helper is also an accessibility service. Android tells it which element TalkBack goes to, and where that is.
 3. A virtual touchscreen, made with Android's shell tool `uinput`, swipes left until TalkBack is at the first element, and then right, one element at a time. Where the device reads from right to left, it is the other way round.
-4. After each swipe the helper waits on the device until TalkBack is quiet, so a slow Mac loses no words.
+4. After each swipe the helper waits on the device until TalkBack is quiet, so a slow Mac loses no words. A slow device can: see below.
 5. At the last element TalkBack stands still once, and the next swipe takes it round to the first one. There the walk ends, with the reason `stayed`. It ends in the same way when that swipe goes to a button of the system, such as Back.
 
 Before each swipe, the device checks that TalkBack is still on. When it is not, no swipe is made and the walk ends with an error, because without TalkBack a swipe would scroll your app or press something in it.
@@ -72,7 +72,7 @@ What TalkBack keeps for itself does not go back, such as that it was started bef
 - **A walk can leave out words that people hear, such as "4 of 28".** A walk turns TalkBack on while your app is already open; most people who use TalkBack have it on before that. Some lists give a row its place only when TalkBack is on at the moment the row is drawn. In Android's Settings most rows then lost "4 of 28", and their hint said "Double-tap to activate" in place of "Double-tap to select". The React Native app that we tried said the same words both ways. So a place that is missing is not always a mistake in the app. Before you report one: turn TalkBack on in the settings of the device, open your app again, and walk. TalkBack stays on after that walk. TalkOver does not start your app again by itself, because you put it on the right screen.
 - **Another program can turn TalkBack off.** A program that reads the screen through UiAutomation, such as `uiautomator`, Appium or Maestro, does that. Stop it first.
 - **Something can come over your app**, such as a question for a permission. The walk then ends with an error, because what comes after it was not heard. The same happens when the screen is turned.
-- **A device that is very slow** can come to an element after its time was up. The element still gets its line, with `seconds` 0 and without a picture. Its `utterance` can then be `null` because there was no time to speak, or its words can be in the next line. Walk again when the device is less busy.
+- **A device that is very slow** can come to an element after its time was up. The element still gets its line, with `seconds` 0 and without a picture. Its `utterance` can then be `null` because there was no time to speak, or its words can be in the next line. A hint that TalkBack says more than a second after the name of an element can be missing or be in the next line too. Walk again when the device is less busy.
 - **A list whose rows come round again**, or a screen that TalkBack reads in another order than the app built it, can end a walk too early, but only right after a move that did nothing. `notReached` then shows what is below.
 - **A screen that never stops talking**, such as one with a clock that is read out, gets at most a few seconds at each element.
 

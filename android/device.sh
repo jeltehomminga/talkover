@@ -64,14 +64,15 @@ put_back() {
   # Without TalkBack on the device there is no flag any more, but a device that goes down knows no app at all.
   [ "$asks" != yes ] || pm clear-permission-flags $dialog < /dev/null ||
     { pm path android && ! pm path $talkback; } < /dev/null > /dev/null || return 1
-  rm -f $old
+  sleep 3 # Android writes its settings to the disk a moment later, and the power can go right after a walk
+  rm -f $old && sync
 }
 
 # One run per device, also when the other one comes from another Mac. Android's shell keeps 9 from the commands it runs.
 exec 9< /data/local/tmp
-for try in 1 2 3 4 5; do
+for try in 1 2 3 4 5 6 7 8; do # an earlier run can still be putting things back
   flock -n 0 <&9 && break
-  [ $try != 5 ] || { echo busy; exit 1; }
+  [ $try != 8 ] || { echo busy; exit 1; }
   sleep 1
 done
 

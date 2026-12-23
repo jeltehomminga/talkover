@@ -84,7 +84,9 @@ END
 printf '#!/bin/bash\nif [[ -e $1 ]]; then /sbin/md5 -r "$1"; fi\n' > "$work/android-bin/md5sum"
 printf '#!/bin/bash\ncase $1 in *sdk) cat "$FAKE/sdk" ;; *) cat "$FAKE/release" ;; esac\n' > "$work/android-bin/getprop"
 printf '#!/bin/bash\nexec /usr/bin/lockf -s -t 0 "$2"\n' > "$work/android-bin/flock"
-printf '#!/bin/bash\n' > "$work/android-bin/sync"
+printf '#!/bin/bash\nls "$FAKE/data" >> "$FAKE/synced"; echo . >> "$FAKE/synced"\n' > "$work/android-bin/sync"
+# The pause in which Android writes its settings: what is there then, and no wait.
+printf '#!/bin/bash\n[[ $1 != 3 ]] || { cat "$FAKE/data/talkover-before" "$FAKE/settings/tts_default_synth" "$FAKE/flags" > "$FAKE/pause"; exit; }\nexec /bin/sleep "$1"\n' > "$work/android-bin/sleep"
 
 # The app: a line per element with its top, its words, its hint and its package. $FAKE/at is where TalkBack is.
 cat > "$work/android-bin/uinput" << 'END'
@@ -249,6 +251,9 @@ goes_back() {
   fresh
   walk && as_before && [[ ! -e $FAKE/unsafe ]]
   check "after a walk, and the old values were written before anything changed"
+  [[ $(tr '\n' ' ' < "$FAKE/pause") == "com.example/.Other 1 com.google.android.tts yes com.google.android.tts USER_SENSITIVE " &&
+    $(tr '\n' ' ' < "$FAKE/synced") == "talkover-before . . " ]]
+  check "the old values stay until Android had time to write its settings, because the power can go right after a walk"
   fresh
   mv "$FAKE/settings" "$FAKE/not-set" && mkdir "$FAKE/settings" && remember
   walk && as_before
