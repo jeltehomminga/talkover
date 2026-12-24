@@ -1,11 +1,11 @@
 ---
 title: Transcripts
-description: Four real walks with VoiceOver as TalkOver prints them in a terminal, from Apple's Settings app to a screen with mistakes and a walk that ended early.
+description: Five real walks as TalkOver prints them in a terminal, four with VoiceOver and one with TalkBack, from Apple's Settings app to a screen with mistakes in both voices.
 ---
 
-Four real walks, so that you can read what TalkOver gives you before you run it. Each list is what a terminal shows for the JSON lines of that walk, and TalkOver's own code made it: no line is written by hand. The JSON lines are in the repo, one folder per walk.
+Five real walks, four with VoiceOver and one with TalkBack, so that you can read what TalkOver gives you before you run it. Each list is what a terminal shows for the JSON lines of that walk, and TalkOver's own code made it: no line is written by hand. The JSON lines are in the repo, one folder per walk.
 
-All four ran on an iPhone 18 Pro simulator with iOS 27.2. The sentence at the end of a list, and the note about an icon font, are new in TalkOver 0.10.1.
+The four with VoiceOver ran on an iPhone 18 Pro simulator with iOS 27.2, the one [with TalkBack](#the-same-screen-with-mistakes-with-talkback) on an emulator with Android 17. The sentence at the end of a list, and the note about an icon font, are new in TalkOver 0.10.1.
 
 ## Settings
 
@@ -80,6 +80,36 @@ On a screen that scrolls, a walk can end before the last element. That is a know
 - **Stop 6 is long and not cut.** It has 72 characters. VoiceOver cuts some texts at 64, as in Settings, and not others; why is not known.
 
 At the other stops, a recording of this walk has the words of the lines. The lines are in [`examples/react-native-problems/`](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native-problems/lines.jsonl).
+
+## The same screen, with mistakes, with TalkBack
+
+The same screen in the app for Android, walked on 23 December 2026 with TalkOver 0.13.0, Android 17, TalkBack 17.0.0 and `talkover walk --pause 5`. The picture on it is another one, also without a label.
+
+```text
+1. Basket. Heading
+2. Unlabelled. Image
+3. . Button. Double-tap to activate
+4. Add to basket. Double-tap to activate
+5. btn_pay. Button. Double-tap to activate
+6. Delivery, tomorrow between eight and twelve. Button. Opens the other times. Double-tap to activate
+The walk ended: TalkBack did not go on, so it is at the last element (stayed).
+```
+
+The mistakes are the same, and the words are not:
+
+| Mistake | VoiceOver said | TalkBack said |
+|---|---|---|
+| An image without a label | nothing | `Unlabelled. Image` |
+| A button with only an icon, without a label | the icon's character, then `Button` | the icon's character, then `. Button. Double-tap to activate` |
+| A `Pressable` without a role | `Add to basket` | `Add to basket. Double-tap to activate` |
+| A code name as the label | `btn_pay Button` | `btn_pay. Button. Double-tap to activate` |
+
+- **TalkBack says that the image has no label.** VoiceOver says nothing there.
+- **"Add to basket" is no button in either.** TalkBack does add "Double-tap to activate", so a listener hears that it does something. With VoiceOver nothing tells them.
+- **TalkBack adds a hint of its own**, "Double-tap to activate", at everything that can be tapped here. It is a text apart: in the JSON lines, `texts` has each one.
+- **The repairs that we advise are the same for both**: an `alt` on the image, `accessibilityLabel` on the icon button, `accessibilityRole="button"`, and the code name in `testID`.
+
+The lines are in [`examples/react-native-problems-android/`](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native-problems-android/lines.jsonl), with what is different in the app for Android.
 
 ## A walk that ended early
 
