@@ -1,6 +1,6 @@
 {
   "name": "talkover",
-  "description": "An Agent Skill for TalkOver: walk an iOS app in the iOS Simulator with real VoiceOver and read what it said at each stop, as JSON lines.",
+  "description": "An Agent Skill for TalkOver: walk an app with real VoiceOver in the iOS Simulator, or with real TalkBack on an Android emulator, and read what the screen reader said at each stop, as JSON lines.",
   "author": {
     "name": "The TalkOver contributors",
     "url": "https://github.com/jeltehomminga/talkover"
@@ -8,5 +8,5 @@
   "homepage": "https://jeltehomminga.github.io/talkover/",
   "repository": "https://github.com/jeltehomminga/talkover",
   "license": "Apache-2.0",
-  "keywords": ["voiceover", "accessibility", "screen-reader", "ios-simulator", "xcuitest"]
+  "keywords": ["voiceover", "talkback", "accessibility", "screen-reader", "ios-simulator", "android-emulator", "xcuitest"]
 }

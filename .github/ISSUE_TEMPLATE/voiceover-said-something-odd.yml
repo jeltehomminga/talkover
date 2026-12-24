@@ -1,39 +1,42 @@
-name: VoiceOver said something odd
+name: VoiceOver or TalkBack said something odd
 description: A walk gave speech you did not expect, missed an element, or stopped too early.
 labels: ["voiceover-output", "needs-triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you. Odd speech can come from the app, from VoiceOver or from TalkOver, and an example helps to find out which.
+        Thank you. Odd speech can come from the app, from the screen reader or from TalkOver, and an example helps to find out which.
 
-        Before you paste JSON lines or pictures, remove private data from them: names, addresses, account numbers, anything from a real user or a client's app. A transcript holds every text that VoiceOver read on the screen.
-  - type: input
-    id: ios
+        Before you paste JSON lines or pictures, remove private data from them: names, addresses, account numbers, anything from a real user or a client's app. A transcript holds every text that was read on the screen.
+  - type: dropdown
+    id: screen-reader
     attributes:
-      label: iOS version
-      placeholder: "27.2"
+      label: Screen reader
+      options:
+        - VoiceOver, on iOS
+        - TalkBack, on Android
     validations:
       required: true
   - type: input
-    id: xcode
+    id: versions
     attributes:
-      label: Xcode version
-      placeholder: "27.2"
+      label: Versions
+      description: For VoiceOver those of iOS and Xcode, for TalkBack those of Android and TalkBack. The `start` line of the walk has them.
+      placeholder: iOS 27.2, Xcode 27.2, or Android 17, TalkBack 17.0
     validations:
       required: true
   - type: textarea
     id: app
     attributes:
       label: The app, or a small example
-      description: A public app and its screen, or a small SwiftUI, UIKit or React Native view that shows the same thing. Put code between lines of three backticks.
+      description: A public app and its screen, or a small view, such as in SwiftUI, Jetpack Compose, React Native or Flutter, that shows the same thing. Put code between lines of three backticks.
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: What you expected VoiceOver to say
-      description: At which element, and why. If you checked it with VoiceOver on a device, say so.
+      label: What you expected it to say
+      description: At which element, and why. If you checked it with VoiceOver or TalkBack on a device, say so.
     validations:
       required: true
   - type: textarea
@@ -48,7 +51,7 @@ body:
     id: doctor
     attributes:
       label: Output of talkover doctor
-      description: Run `talkover doctor` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) with the simulator of the walk still booted, and paste all its lines. It changes nothing.
+      description: Run `talkover doctor` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) with the simulator or emulator of the walk still running, and paste all its lines. It changes nothing, except that on Android it puts back what a broken-off walk left.
       render: text
     validations:
       required: true

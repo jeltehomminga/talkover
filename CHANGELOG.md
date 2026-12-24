@@ -6,6 +6,13 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-24
+
+### Changed
+
+- The README, npm's page, the docs, the Agent Skill and the issue forms are for Android as much as for iOS. The commands and the lines are as they were.
+- New in `examples/` and on the transcripts page: the React Native screen with mistakes, walked with TalkBack.
+
 ## [0.13.0] - 2026-12-23
 
 ### Changed
@@ -163,7 +170,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/jeltehomminga/talkover/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/jeltehomminga/talkover/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/jeltehomminga/talkover/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/jeltehomminga/talkover/compare/v0.11.0...v0.11.1

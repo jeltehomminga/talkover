@@ -1,12 +1,30 @@
 ---
 title: How it works
-description: How TalkOver drives VoiceOver through Apple's test service, finds where VoiceOver is, and turns it off again on every way out.
+description: How TalkOver drives VoiceOver on iOS and TalkBack on Android, finds where the screen reader is, and cleans up on every way out.
 ---
 
 import { Image } from 'astro:assets';
 import picture from '../../assets/settings-002.png';
 
-TalkOver has two parts. `ios/run.sh` is the command you run on your Mac. The runner is a small UI-test bundle, `dev.talkover.runner`, that runs in the simulator next to your app. The script starts the runner, hands it your options and copies its lines to your terminal. The runner does the work.
+A walk goes the same way on iOS and on Android. TalkOver turns the real screen reader on, moves it back to the first element, and then forward one element at a time. At each stop it writes down what the screen reader said and where it was. At the end VoiceOver is off, and TalkBack is as it was before.
+
+How it does that is different, because Apple and Google give different ways in. [Android](#on-android) comes first and is short, with a page of its own for the rest. What follows it is about iOS.
+
+## On Android
+
+`android/run.sh` runs on your Mac and drives the emulator through `adb`. It needs no Xcode. The work on the device is done by Android's own shell and by a small helper app, `dev.talkover.helper`:
+
+- **The words:** for the time of a walk, the helper is the speech engine of the device. TalkBack hands it every text, whole, and the helper keeps the text and has the device's own voice say it.
+- **The place:** the helper is an accessibility service too. Android tells it which element TalkBack is on, and the frame of that element. So `ring` and `moved` need no screenshot.
+- **The moves:** a virtual touchscreen, made with Android's shell tool `uinput`, swipes as a finger does.
+- **The end:** after the last element, TalkBack goes round to the first one. There the walk ends, with `stayed`.
+- **Everything back:** the device itself puts back the speech engine, TalkBack and the permission that TalkBack asks for, also when the Mac's side is killed.
+
+Step by step, and what can go wrong: [how a walk works on Android](/talkover/android/#how-it-works).
+
+## On iOS
+
+`ios/run.sh` is the command that runs on your Mac. The runner is a small UI-test bundle, `dev.talkover.runner`, that runs in the simulator next to your app. The script starts the runner, hands it your options and copies its lines to your terminal. The runner does the work.
 
 ## Apple's VoiceOver service
 
@@ -136,6 +154,8 @@ On a busy machine, such as a CI runner, VoiceOver's ring can come seconds after 
 
 ## How a walk ends
 
+On Android, a walk ends only with `stayed`, `limit` or `error`. On iOS, with any of these:
+
 | `reason` | What happened |
 |---|---|
 | `stayed` | VoiceOver stayed twice in a row, with the same words: mostly at the last element, but it can also [get stuck](/talkover/limits/#what-voiceover-can-get-wrong) before it |
@@ -160,7 +180,7 @@ What it finds is in the `notReached` field of the `end` line, and in a terminal 
 
 ## One run per simulator
 
-Only one run at a time may use a simulator. So `run.sh` first takes a lock on a file of its own for each simulator, with the UDID in capitals:
+Only one run at a time may use a simulator, or an Android device, which has a lock of its own. On iOS, `run.sh` first takes a lock on a file of its own for each simulator, with the UDID in capitals:
 
 ```sh
 "$(getconf DARWIN_USER_CACHE_DIR)/talkover-$UDID.lock"
@@ -201,4 +221,4 @@ Their lines are on the [JSON output](/talkover/json-output/) page.
 
 ## Checks without a simulator
 
-`ios/test-run.sh` checks the runner in about 30 seconds, without a simulator: how the ring and the end of a walk are found, on drawn pictures; which elements a walk missed; the form of the lines; and `run.sh`, with fakes of Xcode's commands.
+`android/test-run.sh` checks a walk on Android with a fake `adb`, in about a minute. `ios/test-run.sh` checks the runner in about 30 seconds, without a simulator: how the ring and the end of a walk are found, on drawn pictures; which elements a walk missed; the form of the lines; and `run.sh`, with fakes of Xcode's commands.

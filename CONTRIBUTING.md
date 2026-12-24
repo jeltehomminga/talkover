@@ -1,6 +1,6 @@
 # Contributing to TalkOver
 
-Thank you for helping. A fix, a test, a clearer sentence in the docs, or a report of something odd that VoiceOver said: all of it helps.
+Thank you for helping. A fix, a test, a clearer sentence in the docs, or a report of something odd that VoiceOver or TalkBack said: all of it helps.
 
 One person looks after TalkOver, in their free time. Much of what follows is there so that your change can go in quickly, with little back and forth.
 
@@ -19,7 +19,7 @@ Write on the issue that you take it, so that nobody else starts on it. If you st
 
 ## Build and test
 
-You need macOS with Xcode 27.2 or later. The checks need no simulator and no Android device:
+You need macOS, for `ios/` with Xcode 27.2 or later, and for `android/` with the Android SDK and a JDK 17 or later. The checks need no simulator and no Android device:
 
 ```sh
 ios/test-run.sh
@@ -39,7 +39,7 @@ npm run build
 npm test
 ```
 
-A real walk needs a booted simulator with iOS 27.2 or later: see the quick start in the [README](README.md#quick-start). The first run builds the runner into `ios/build/`, which is not in git.
+A real walk needs a booted simulator with iOS 27.2 or later, or an Android emulator with TalkBack: see the quick start in the [README](README.md#quick-start). On iOS, the first run builds the runner into `ios/build/`, which is not in git.
 
 ## Sign off your commits
 
@@ -61,11 +61,11 @@ Every commit in a pull request needs this line. To add it to commits you already
 
 TalkOver is under the [Apache License 2.0](LICENSE). What you send comes in under the same licence as the project goes out, as section 5 of the licence says: a contribution you send on purpose for inclusion is under the terms of the licence, without further terms, unless you clearly say otherwise.
 
-## When VoiceOver said something odd
+## When VoiceOver or TalkBack said something odd
 
-Open an issue with the form "VoiceOver said something odd". Give the iOS and Xcode versions, the app or a small example that shows it, what you expected VoiceOver to say, and the JSON lines of the walk. Remove private data from the lines and pictures first: names, addresses, account numbers, anything from a real user.
+Open an issue with the form "VoiceOver or TalkBack said something odd". Give the versions of iOS and Xcode, or of Android and TalkBack, the app or a small example that shows it, what you expected to hear, and the JSON lines of the walk. Remove private data from the lines and pictures first: names, addresses, account numbers, anything from a real user.
 
-A walk writes what VoiceOver said and does not judge it. So tell us what you expected, and why.
+A walk writes what the screen reader said and does not judge it. So tell us what you expected, and why.
 
 ## Changes to the docs
 

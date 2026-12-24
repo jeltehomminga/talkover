@@ -7,7 +7,7 @@ TalkOver prints JSON lines: one JSON object per line, on stdout. Only in a termi
 
 - Every line has a `type`, and right after it a `schemaVersion`. The keys come in the same order every time: `type`, `schemaVersion`, then the order of the tables below, which leave `schemaVersion` out.
 - `schemaVersion` is the number `1`. It goes up when a field is renamed or removed, or changes its type or meaning. A new field can come without it, so skip the keys you do not know.
-- A walk [on Android](/talkover/android/) prints the same lines. Where a field means something else there, the tables say so.
+- A walk [on Android](/talkover/android/) prints the same lines. Where a field means something else there, the tables say so. Where they say VoiceOver and nothing about Android, it goes for TalkBack too.
 - Frames and seconds are numbers with at most two decimals. A frame is in points, on Android in dp, from the top left of the screen: `{"x":16,"y":168,"width":370,"height":90.33}`.
 - The lines arrive one by one while the command runs, and each one arrives whole.
 - Every command writes a `start` line first and an `end` line last. When there is a `start` line and no `end` line, the runner or xcodebuild ended early, and the exit code is 1. `doctor` and `diff` are the exceptions: they start no runner, and write no `start` line. `diff` ends with a `same` or `different` line.
@@ -100,7 +100,7 @@ Each element has `type`, `label`, `identifier` and `frame`, as in [a tree dump](
 
 ## An audit
 
-One `issue` line for every issue that Apple finds, one `error` line for every kind that could not run, then the `end` line. The kinds are `contrast`, `elementDetection`, `hitRegion`, `sufficientElementDescription`, `dynamicType`, `textClipped` and `trait`. They run one at a time, in the order of `--kinds`.
+Only on iOS. One `issue` line for every issue that Apple finds, one `error` line for every kind that could not run, then the `end` line. The kinds are `contrast`, `elementDetection`, `hitRegion`, `sufficientElementDescription`, `dynamicType`, `textClipped` and `trait`. They run one at a time, in the order of `--kinds`.
 
 ### issue
 
@@ -145,7 +145,7 @@ The audit breaks off with `"error"` when no kind could run, and also when it was
 
 ## A tree dump
 
-One `tree` line, `{"type":"tree","schemaVersion":1,"root":{…}}`, holds the whole tree. `root` is the application, and every element in it has these fields:
+Only on iOS. One `tree` line, `{"type":"tree","schemaVersion":1,"root":{…}}`, holds the whole tree. `root` is the application, and every element in it has these fields:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -173,7 +173,7 @@ One `tree` line, `{"type":"tree","schemaVersion":1,"root":{…}}`, holds the who
 
 ## A turn
 
-The `start` line has no `bundleId`. Then comes the `end` line:
+Only on iOS. The `start` line has no `bundleId`. Then comes the `end` line:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -249,7 +249,7 @@ Exit 0 when every check passed, 2 otherwise. On stderr, every check that failed 
 
 ## A diff
 
-`bin/talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>` compares the stops of two walks, the `step` and `stay` lines. It needs no simulator and no Xcode, only zsh and jq, so it runs on any machine.
+`bin/talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>` compares the stops of two walks, the `step` and `stay` lines. It needs no simulator, no emulator and no Xcode, only zsh and jq, and takes walks of iOS and of Android.
 
 - For each stop it compares `utterance`, `possiblyTruncated` and `moved`. `seconds`, `picture` and `ring` change from walk to walk, and are left out, and so is `texts`, because `utterance` has the same words. With `--ring` it compares the ring too, and a ring at most 2 points off in `x`, `y`, `width` and `height` counts as the same. With `--words` it leaves out `moved`, which can differ after a scroll while VoiceOver says the same.
 - It lines the stops up by their texts (the longest common subsequence), so one stop more or less shows as one `added` or `removed` line, and the stops after it stay the same. Stops with other texts between the same two stops of both walks pair up as `changed`, in order; the rest are `added` or `removed`.
@@ -279,7 +279,7 @@ A stop has the fields that are compared, with the names and meanings of a [step]
 | `line` | number | The number of the line in its file, from 1 |
 | `type` | string | `"step"` or `"stay"` |
 | `index` | number | Only on a `step` |
-| `utterance` | string or null | What VoiceOver said. `null` when it said nothing |
+| `utterance` | string or null | What VoiceOver or TalkBack said. `null` when it said nothing |
 | `possiblyTruncated` | boolean | Only when `utterance` is a string |
 | `moved` | boolean or null | As in the walk |
 | `ring` | object or null | Only with `--ring` |

@@ -4,7 +4,7 @@
 
 ## Checks
 
-<!-- Paste the last lines of `ios/test-run.sh`. If you ran a walk, say on which simulator and iOS version, and paste the lines without private data. -->
+<!-- Paste the last lines of `ios/test-run.sh` or `android/test-run.sh`, whichever platform you changed. If you ran a walk, say on which simulator or emulator and which version of iOS or Android, and paste the lines without private data. -->
 
 ```
 ```

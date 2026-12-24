@@ -3,7 +3,7 @@ title: UIKit
 description: Walk a UIKit app with VoiceOver and find the places where it says nothing.
 ---
 
-This recipe takes you from a UIKit app in the iOS Simulator to the words VoiceOver says in it.
+This recipe takes you from a UIKit app in the iOS Simulator to the words VoiceOver says in it. For an Android app, see [Android](/talkover/android/).
 
 ## Start the app
 

@@ -1,9 +1,14 @@
 ---
 title: JavaScript API
-description: Walk a screen with VoiceOver, or with TalkBack on Android, from a Node.js script or test, with walk() and walkAll() of the npm package talkover.
+description: Walk a screen with VoiceOver on iOS or TalkBack on Android from a Node.js script or test, with walk() and walkAll() of the npm package talkover.
 ---
 
-The npm package `talkover` has a JavaScript API next to its command. It starts the same `run.sh` as the command, and gives you the `step` lines of a walk as objects. It needs Node 24 or later, and a Mac that can run a walk: Xcode 27.2 or later and a booted iPhone simulator with iOS 27.2 or later, with your app open on the screen to walk. Early: it also walks [an Android emulator](/talkover/android/), which needs no Xcode.
+The npm package `talkover` has a JavaScript API next to its command. It starts the same `run.sh` as the command, and gives you the `step` lines of a walk as objects. It needs Node 24 or later, and a Mac with your app open on the screen to walk:
+
+- **on iOS**, in a booted iPhone simulator with iOS 27.2 or later, with Xcode 27.2 or later;
+- **on Android**, in a running emulator, with the Android SDK and a JDK 17 or later, and no Xcode. Tried on Android 17 only: [Android](/talkover/android/).
+
+Without options, a walk takes the one booted simulator, and when none is booted, the one Android emulator that runs.
 
 ```sh
 npm install --save-dev talkover
@@ -34,26 +39,26 @@ import { walkAll } from 'talkover';
 
 let end;
 const stops = await walkAll({ bundleId: 'com.example.app', onEnd: (line) => (end = line) });
-assert.equal(end.reason, 'stayed'); // VoiceOver moved no further
+assert.equal(end.reason, 'stayed'); // the screen reader moved no further
 ```
 
 ## walk()
 
-Yields each stop as VoiceOver reaches it:
+Yields each stop as the screen reader reaches it:
 
 ```js
 import { walk } from 'talkover';
 
 const controller = new AbortController();
-for await (const stop of walk({ bundleId: 'com.apple.Preferences', signal: controller.signal })) {
+for await (const stop of walk({ bundleId: 'com.example.app', signal: controller.signal })) {
   console.log(stop.index, stop.utterance);
   if (stop.index === 3) controller.abort();
 }
 ```
 
-With `udid: 'emulator-5554'`, both walk that Android emulator with TalkBack. Without `udid`, they walk the one emulator that runs when no simulator is booted. What this page says about VoiceOver then goes for TalkBack, except [what is different from iOS](/talkover/android/#what-is-different-from-ios).
+With `udid: 'emulator-5554'`, both walk that emulator, also when a simulator is booted. What this page says about VoiceOver then goes for TalkBack, except [what is different from iOS](/talkover/android/#what-is-different-from-ios).
 
-An abort, a `break` out of the loop, or an error thrown inside it stops the walk as Ctrl+C does: `run.sh` gets SIGINT, the runner turns VoiceOver off, and only then does the loop end. After an abort, the loop yields no more stops, and throws the signal's reason: an `AbortError` for `abort()` without a reason, a `TimeoutError` for `AbortSignal.timeout()`. An abort while the runner is still being built ends the walk when that build is done. Ctrl+C in a terminal stops the walk the same way. When the Node process is killed outright, `run.sh` sees its caller go and stops by itself.
+An abort, a `break` out of the loop, or an error thrown inside it stops the walk as Ctrl+C does: `run.sh` gets SIGINT, VoiceOver goes off, or TalkBack goes back to what it was, and only then does the loop end. After an abort, the loop yields no more stops, and throws the signal's reason: an `AbortError` for `abort()` without a reason, a `TimeoutError` for `AbortSignal.timeout()`. An abort while the runner is still being built ends the walk when that build is done. Ctrl+C in a terminal stops the walk the same way. When the Node process is killed outright, `run.sh` sees its caller go and stops by itself.
 
 ## Options
 
@@ -63,10 +68,10 @@ An abort, a `break` out of the loop, or an error thrown inside it stops the walk
 | `udid` | string | The simulator, or the serial of an Android emulator, as `adb devices` shows it. Without it, the one booted simulator with iOS 27.2 or later, and when none is booted, the one Android emulator that runs. With several, or with neither, the walk throws |
 | `android` | boolean | `true` walks the one Android device that `adb` shows. Not needed with its serial in `udid` |
 | `silent` | boolean | Only on Android: `true` leaves TalkBack's voice out |
-| `maxSteps` | number | The walk stops after this many moves of VoiceOver. 200 by default |
+| `maxSteps` | number | The walk stops after this many moves. 200 by default |
 | `maxRepeats` | number | `--max-repeats` of the command. On Android the walk throws |
 | `maxSilent` | number | `--max-silent` of the command. On Android the walk throws |
-| `pause` | number | Seconds to wait after each stop, from 0 to 10, so that VoiceOver can finish speaking |
+| `pause` | number | Seconds to wait after each stop, from 0 to 10, so that the screen reader can finish speaking |
 | `pictures` | string | A folder for a screenshot of each stop, relative to the current folder |
 | `signal` | AbortSignal | Stops the walk |
 | `onEnd` | function | Gets the [`end` line](/talkover/json-output/#end-of-a-walk) of the walk, with `reason`, `steps` and, after an error, `message`. When the walk missed elements above its first stop or below its last one, it has `notReached` too. Not called after a `break`, or when the walk ended without that line |
@@ -81,13 +86,13 @@ One object for each `step` line, with the fields of [the step line](/talkover/js
 | Field | Type | Meaning |
 |---|---|---|
 | `index` | number | Counts the stops, from 1 |
-| `utterance` | string or null | What VoiceOver said, unchanged. `null` when it said nothing |
+| `utterance` | string or null | What the screen reader said, unchanged. `null` when it said nothing |
 | `texts` | array | Only on Android, when TalkBack said more than one text at this stop: each text on its own |
 | `possiblyTruncated` | boolean | Only with a text: `true` when it is exactly 64 UTF-16 units long, where VoiceOver sometimes cuts a text off |
 | `error` | string | Only without a text: `"noSpeech"` |
 | `repeat` | number | Only when the same text came again after a move that the screen could not show |
-| `moved` | boolean or null | Whether VoiceOver went to another place; `null` when the screen cannot show it |
-| `ring` | object or null | The frame of VoiceOver's ring around the element, in points, on Android in dp: `x`, `y`, `width`, `height` |
+| `moved` | boolean or null | Whether the screen reader went to another place; `null` when the screen cannot show it, which is only on iOS |
+| `ring` | object or null | The frame of the screen reader's ring around the element, in points, on Android in dp: `x`, `y`, `width`, `height` |
 | `seconds` | number | How long Apple's call took; on Android from the start of the swipe until TalkBack was done |
 | `picture` | string | Only with `pictures`: the file of the screenshot |
 | `timestamp` | string | When your loop got the stop, as an ISO time |
@@ -124,9 +129,11 @@ test('VoiceOver starts at the heading of Settings', async () => {
 }, 120_000);
 ```
 
+On Android, `bundleId` is the package of your app, and the words are TalkBack's: `Remove milk. Button. Double-tap to activate`, where VoiceOver says `Remove milk Button`. A test for both compares only the part that is the same, such as `/^Remove milk/`.
+
 A walk takes up to a minute, and the first one also builds the runner, so give the test a long time limit. The whole example is in TalkOver's repo, in `examples/jest/`. The [React Native recipe](/talkover/recipes/react-native/) shows a walk in an app's own Jest setup.
 
-Jest does not stop a walk when a test runs out of time. The `signal` does, so keep its time below that of the test. And Jest runs test files in parallel, while one simulator takes one walk at a time: a second walk waits 5 seconds and then fails. Run the tests with `--runInBand`, or give each worker a simulator of its own with `udid`.
+Jest does not stop a walk when a test runs out of time. The `signal` does, so keep its time below that of the test. And Jest runs test files in parallel, while one simulator or emulator takes one walk at a time: a second walk waits 5 seconds and then fails. Run the tests with `--runInBand`, or give each worker one of its own with `udid`.
 
 ## The build
 

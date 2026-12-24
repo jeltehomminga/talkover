@@ -3,7 +3,7 @@
 # docs/src/content/docs/recipes/ci.md shows how. The steps are in lib/action.sh, which tests/action-test.sh checks.
 # The inputs reach the script through env:, never inside run:, so that no value can become shell code.
 name: TalkOver walk
-description: Walks an iOS app in the Simulator with real VoiceOver, and compares what it said with an earlier walk.
+description: Walks an iOS app in the Simulator with real VoiceOver, and compares what it said with an earlier walk. For iOS only.
 # The badge on the GitHub Marketplace: a Feather icon on one of GitHub's fixed colours, which have no teal.
 branding:
   icon: volume-2

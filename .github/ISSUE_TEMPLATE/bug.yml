@@ -7,7 +7,19 @@ body:
       value: |
         Thank you for reporting this. Before you paste output or pictures, remove private data from them: names, addresses, account numbers, anything from a real user or a client's app.
 
-        If VoiceOver itself said something odd, use the form "VoiceOver said something odd". A security problem goes through SECURITY.md, not here.
+        If VoiceOver or TalkBack itself said something odd, use the form "VoiceOver or TalkBack said something odd". A security problem goes through SECURITY.md, not here.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Where the app ran that you walked.
+      options:
+        - iOS, in the Simulator
+        - Android, on an emulator
+        - Android, on a phone
+        - Both, or neither
+    validations:
+      required: true
   - type: textarea
     id: what-happened
     attributes:
@@ -33,7 +45,7 @@ body:
     id: doctor
     attributes:
       label: Output of talkover doctor
-      description: Run `talkover doctor` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) with the simulator you used still booted, and paste all its lines. It checks macOS, Xcode, the simulator, the lock and VoiceOver, and changes nothing.
+      description: Run `talkover doctor` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone) with the simulator or emulator you used still running, and paste all its lines. It checks what a walk needs, and changes nothing, except that on Android it puts back what a broken-off walk left. For a phone, or for Android with a simulator booted too, add `--udid` and the serial that `adb devices` shows.
       render: text
     validations:
       required: true
@@ -47,16 +59,17 @@ body:
   - type: input
     id: versions
     attributes:
-      label: macOS, Xcode and iOS versions
-      placeholder: macOS 27.2, Xcode 27.2, iOS 27.2
+      label: Versions
+      description: For iOS those of macOS, Xcode and iOS. For Android those of macOS, Android and TalkBack; the last two are in the output of doctor.
+      placeholder: macOS 27.2, Xcode 27.2, iOS 27.2, or macOS 27.2, Android 17, TalkBack 17.0
     validations:
       required: true
   - type: input
     id: simulator
     attributes:
-      label: Simulator
-      description: The device type of the simulator, and whether it was upright.
-      placeholder: iPhone 18 Pro, upright
+      label: Simulator or emulator
+      description: Its device type, and whether it was upright.
+      placeholder: iPhone 18 Pro, upright, or Pixel 9, upright
   - type: checkboxes
     id: private-data
     attributes:

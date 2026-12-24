@@ -3,7 +3,7 @@ title: SwiftUI
 description: Walk a SwiftUI app with VoiceOver and find what it says at its headings and buttons.
 ---
 
-This recipe takes you from a SwiftUI app in the iOS Simulator to the words VoiceOver says in it.
+This recipe takes you from a SwiftUI app in the iOS Simulator to the words VoiceOver says in it. For an Android app, see [Android](/talkover/android/).
 
 ## Start the app
 

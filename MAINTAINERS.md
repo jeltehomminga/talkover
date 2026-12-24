@@ -19,7 +19,7 @@ To reach a maintainer, open an issue on GitHub with the form that fits best. A s
 | A review by GitHub Copilot, while its quota lasts | every pull request | a setting of GitHub, no file |
 | Claude Code | only when the owner writes `@claude` on an issue or pull request that someone with write access opened | [`claude.yml`](.github/workflows/claude.yml) |
 | The docs site on GitHub Pages, built again | a push to `main` that changes `docs/`, or by hand | [`pages.yml`](.github/workflows/pages.yml) |
-| A real walk of Settings with VoiceOver | every night, or by hand | [`walk.yml`](.github/workflows/walk.yml) |
+| A real walk of Settings with VoiceOver; none with TalkBack, because GitHub's Apple silicon Macs cannot run an Android emulator | every night, or by hand | [`walk.yml`](.github/workflows/walk.yml) |
 
 Nothing here merges. Nothing closes an issue without `needs-info`, or a person's pull request. The labels these files use are in [`labels.yml`](.github/labels.yml).
 
@@ -39,7 +39,7 @@ Save these once under GitHub's **Settings**, **Saved replies**; then they are on
 
 **Missing doctor output**
 
-> Thank you for the report. To find out where this comes from, I need the output of `talkover doctor --udid <udid>` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone), run with the simulator you used. Please paste all its lines here, with private data removed. Until then this issue has the label `needs-info`; without an answer it closes itself after three weeks. You can open a new issue with the output at any time.
+> Thank you for the report. To find out where this comes from, I need the output of `talkover doctor --udid <udid>` (`npx talkover doctor` with npm, `bin/talkover doctor` in a clone), run with the simulator or emulator you used, with the serial of the emulator as `<udid>`. Please paste all its lines here, with private data removed. Until then this issue has the label `needs-info`; without an answer it closes itself after three weeks. You can open a new issue with the output at any time.
 
 **A question for Discussions**
 
@@ -47,7 +47,7 @@ Save these once under GitHub's **Settings**, **Saved replies**; then they are on
 
 **Out of scope**
 
-> Thank you for the idea. It does not fit TalkOver: TalkOver drives VoiceOver and writes down what it says, and leaves judging the app to other tools. [ROADMAP.md](https://github.com/jeltehomminga/talkover/blob/main/ROADMAP.md) shows what is planned. I am closing this; if I misread what you need, say so here.
+> Thank you for the idea. It does not fit TalkOver: TalkOver drives VoiceOver and TalkBack and writes down what they say, and leaves judging the app to other tools. [ROADMAP.md](https://github.com/jeltehomminga/talkover/blob/main/ROADMAP.md) shows what is planned. I am closing this; if I misread what you need, say so here.
 
 **Thanks, merged**
 

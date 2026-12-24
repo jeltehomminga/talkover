@@ -9,7 +9,7 @@
     {
       "name": "talkover",
       "source": "./",
-      "description": "An Agent Skill for TalkOver: walk an iOS app in the iOS Simulator with real VoiceOver and read what it said at each stop, as JSON lines."
+      "description": "An Agent Skill for TalkOver: walk an app with real VoiceOver in the iOS Simulator, or with real TalkBack on an Android emulator, and read what the screen reader said at each stop, as JSON lines."
     }
   ]
 }

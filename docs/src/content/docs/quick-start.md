@@ -1,30 +1,32 @@
 ---
 title: Quick start
-description: Walk Apple's Settings app with VoiceOver, then your own app, and read what it said.
+description: Walk the Settings app of iOS with VoiceOver or of Android with TalkBack, then your own app, and read what it said.
 ---
 
-You need a Mac with:
+You need a Mac, Node 24 or later for `npx` (no Node? There are [other ways to install](#other-ways-to-install)), and one of these:
 
-- Xcode 27.2 or 27.3, which need macOS Tahoe 26.6 or later
-- a booted iPhone simulator with iOS 27.2
-- Node 24 or later, for `npx`. No Node? There are [other ways to install](#other-ways-to-install).
+- **For iOS:** Xcode 27.2 or 27.3, which need macOS Tahoe 26.6 or later, and a booted iPhone simulator with iOS 27.2. TalkOver accepts newer versions too, but they were not tried. No simulator booted yet? `open -a DeviceHub` opens Device Hub, the app in Xcode 27 where you start one.
+- **For Android:** the Android SDK, a JDK 17 or later, and a running emulator with Google's TalkBack, which an image with Google Play has. No Xcode. Tried on Android 17 only, and on no phone. More: [what you need on Android](/talkover/android/#what-you-need).
 
-TalkOver accepts newer versions of Xcode and iOS too, but they were not tried.
-
-This page is about iOS. For an Android emulator, which needs no Xcode, go to [Android](/talkover/android/). When no simulator is booted and one Android emulator runs, `walk` and `doctor` take that emulator.
-
-No simulator booted yet? `open -a DeviceHub` opens Device Hub, the app in Xcode 27 where you start one.
+**When a simulator and an emulator both run, TalkOver walks the simulator.** To walk the emulator, shut the simulator down, or name the emulator: `npx talkover walk --udid emulator-5554`.
 
 ## Walk Settings
 
-Open Apple's Settings app in the simulator, and walk it:
+Open the Settings app and walk it. On iOS:
 
 ```sh
 xcrun simctl launch booted com.apple.Preferences
 npx talkover walk
 ```
 
-You hear VoiceOver on your Mac, see its ring move in the simulator, and read what it says:
+On Android, with `adb` from `~/Library/Android/sdk/platform-tools`:
+
+```sh
+adb shell am start -a android.settings.SETTINGS
+npx talkover walk
+```
+
+You hear the screen reader, see its ring move from element to element, and read what it says. VoiceOver on iOS:
 
 ```text
 1. Settings Heading
@@ -34,22 +36,34 @@ You hear VoiceOver on your Mac, see its ring move in the simulator, and read wha
 5. Action Button Button
 ```
 
-The walk goes on to the last element, in about a minute. Then VoiceOver is off again. Ctrl+C stops it sooner. `(may be cut off)` marks a text of exactly 64 characters, where VoiceOver sometimes cuts. A line that starts with `In the same place:` is something new that VoiceOver said without moving on, such as a hint or a second element with the same frame. A note at a stop points out [a character of an icon font](/talkover/limits/#what-the-lines-cannot-tell): VoiceOver says other words there. The first time, npx fetches TalkOver, and TalkOver builds its runner, in 5 to 10 seconds.
+TalkBack on Android:
 
-- **Too fast to follow?** Add `--pause 2`: the walk then waits 2 seconds after each stop, so that VoiceOver can finish speaking. Any number from 0 to 10 works, and the text stays the same.
-- **No sound wanted?** Mute the Mac. A muted walk of Settings gave the same texts, word for word.
+```text
+1. Search Settings. Out of list. Double-tap to activate
+2. Google. Services & preferences. 2 of 28. In list. 28 items. Double-tap to select
+3. Network & internet. Mobile, Wi‑Fi, hotspot. Double-tap to activate
+4. Connected devices. Bluetooth, pairing. Double-tap to activate
+5. Apps. Assistant, recent apps, default apps. Double-tap to activate
+```
+
+The walk goes on to the last element, on iOS in about a minute. Then the screen reader is off again; only TalkBack that was on before stays on. Ctrl+C stops it sooner. A line that starts with `In the same place:` is something new that was said without moving on, such as a hint, or on iOS a second element with the same frame. The first time, npx fetches TalkOver, and TalkOver builds a small helper: the runner for iOS in 5 to 10 seconds, or the helper app for Android in a few.
+
+Two marks come only on iOS. `(may be cut off)` is a text of exactly 64 characters, where VoiceOver sometimes cuts. A note at a stop points out [a character of an icon font](/talkover/limits/#what-the-lines-cannot-tell): VoiceOver says other words there.
+
+- **Too fast to follow?** Add `--pause 2`: the walk then waits 2 seconds after each stop, so that the screen reader can finish speaking. Any number from 0 to 10 works, and the text stays the same.
+- **No sound wanted?** Mute the Mac. A muted walk of Settings on iOS gave the same texts, word for word. On Android, `--silent` leaves the voice out.
 
 ## Walk your own app
 
-Open your app in the simulator, on the screen you want to hear, and walk it:
+Open your app in the simulator or the emulator, on the screen you want to hear, and walk it:
 
 ```sh
 npx talkover walk
 ```
 
-TalkOver walks the app in front and does not restart it, so it stays on that screen. The end of the list says why the walk ended. `stayed` means that VoiceOver did not move on: mostly at the last element, but on a screen that scrolls it can also [get stuck before it](/talkover/limits/#what-voiceover-can-get-wrong). All reasons are in [how a walk ends](/talkover/how-it-works/#how-a-walk-ends). When TalkOver sees that VoiceOver was not on some elements above the first stop or below the last one, one more sentence names them.
+TalkOver walks the app in front and does not restart it, so it stays on that screen. The end of the list says why the walk ended. `stayed` means that the screen reader did not move on: mostly at the last element, but on iOS, on a screen that scrolls, it can also [get stuck before it](/talkover/limits/#what-voiceover-can-get-wrong), and Android has [cases of its own](/talkover/android/#what-can-go-wrong). All reasons are in [how a walk ends](/talkover/how-it-works/#how-a-walk-ends). When TalkOver sees that the screen reader was not on some elements above the first stop or below the last one, one more sentence names them.
 
-The recipes for [React Native](/talkover/recipes/react-native/), [Flutter](/talkover/recipes/flutter/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) go from your code to what VoiceOver says.
+The recipes go from your code to the words you hear: [React Native](/talkover/recipes/react-native/) and [Flutter](/talkover/recipes/flutter/), and for iOS [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/).
 
 ## When something does not work
 
@@ -57,7 +71,9 @@ The recipes for [React Native](/talkover/recipes/react-native/), [Flutter](/talk
 npx talkover doctor
 ```
 
-In a second or two it checks macOS, Xcode, the simulator and the tools that TalkOver needs, and says for each problem what to do. It changes nothing, except that on Android it puts back what a broken-off walk left. Its lines are on [JSON output](/talkover/json-output/#doctor).
+In a second or two it checks macOS and the tools that TalkOver needs, with Xcode and the simulator for iOS, or the Android SDK and the emulator, and says for each problem what to do. It changes nothing, except that on Android it puts back what a broken-off walk left. Its lines are on [JSON output](/talkover/json-output/#doctor).
+
+**On Android,** it can talk about Xcode when a simulator is booted, no emulator runs, or `adb` was not found: `npx talkover doctor --android` says which. With more than one emulator, add `--udid <serial>`.
 
 ## More than one simulator
 
@@ -67,6 +83,8 @@ TalkOver uses the one booted simulator with iOS 27.2 or later, so you do not hav
 npx talkover walk --udid <udid>
 ```
 
+For several emulators it is the same, with the serial that `adb devices` shows. TalkOver never takes a phone by itself: [when more is running](/talkover/android/#when-more-is-running).
+
 ## JSON lines for scripts
 
 Into a file or another program, TalkOver writes JSON lines, with more about each stop:
@@ -75,7 +93,7 @@ Into a file or another program, TalkOver writes JSON lines, with more about each
 npx talkover walk --out walk.jsonl
 ```
 
-A walk of Settings on 16 December 2026 began like this. It was run with `--max-steps 12` and `--pictures`; the `picture` field of each line is left out here:
+A walk of Settings on iOS, on 16 December 2026, began like this. It was run with `--max-steps 12` and `--pictures`; the `picture` field of each line is left out here:
 
 ```json
 {"type":"start","schemaVersion":1,"runner":"0.6.0","xcode":"27.2","ios":"27.2","bundleId":"com.apple.Preferences"}
@@ -90,14 +108,16 @@ and ended with:
 {"type":"end","schemaVersion":1,"reason":"limit","steps":13}
 ```
 
+On Android the lines are the same, with a few differences: [a walk there](/talkover/android/#walk-the-screen), and [what is different](/talkover/android/#what-is-different-from-ios).
+
 ### How to read them
 
 - **`schemaVersion`** is on every line, right after `type`. It says which shape the line has, and goes up only when a field is renamed, removed or changes its meaning.
-- **`start`** says which runner, Xcode and iOS made the walk, and which app. Keep it with the lines: it is how you know later what was tested.
-- **`step`** is one place where VoiceOver stopped. `utterance` is what it said, unchanged. `null` means it said nothing there.
-- **`possiblyTruncated`** is `true` when the text is exactly 64 characters long, counted in UTF-16 units. VoiceOver sometimes cuts a text there, as in step 2.
-- **`moved`** says whether the ring went somewhere else: `true` or `false`, and `null` when the screenshot cannot show it, as at step 12, where VoiceOver scrolled. **`ring`** is where the ring stood, in points from the top left of the screen.
-- **`end`** says why the walk stopped. Here it is `limit`: the twelve moves asked for. Without `--max-steps`, a walk mostly ends with `stayed`: VoiceOver stayed in the same place twice, with the same words.
+- **`start`** says which runner made the walk, with which Xcode and iOS, or which Android and TalkBack, and which app. Keep it with the lines: it is how you know later what was tested.
+- **`step`** is one place where the screen reader stopped. `utterance` is what it said, unchanged. `null` means it said nothing there.
+- **`possiblyTruncated`** is `true` when the text is exactly 64 characters long, counted in UTF-16 units. VoiceOver sometimes cuts a text there, as in step 2. On Android it is always `false`.
+- **`moved`** says whether the ring went somewhere else: `true` or `false`, and `null` when the screenshot cannot show it, as at step 12, where VoiceOver scrolled. **`ring`** is where the ring stood, in points, or dp on Android, from the top left of the screen.
+- **`end`** says why the walk stopped. Here it is `limit`: the twelve moves asked for. Without `--max-steps`, a walk mostly ends with `stayed`: the screen reader went no further. On iOS that means that VoiceOver stayed in the same place twice, with the same words.
 
 ## Other ways to install
 
@@ -135,7 +155,7 @@ TalkOver was tried on Xcode 27.2 and 27.3, with iOS 27.2; iOS 27.3 not yet. What
 ## Commands
 
 ```sh
-talkover walk   [--max-steps n] [--max-repeats n] [--max-silent n] [--pause seconds] [--pictures folder] [--out file]
+talkover walk   [--max-steps n] [--max-repeats n] [--max-silent n] [--pause seconds] [--pictures folder] [--silent] [--out file]
 talkover audit  [--kinds contrast,hitRegion] [--out file]
 talkover tree   [--out file]
 talkover turn   --orientation portrait|landscape
@@ -144,16 +164,16 @@ talkover diff   [--ring] [--words] <before.jsonl> <after.jsonl>
 talkover --version
 ```
 
-- **`walk`** gives what VoiceOver says at each stop: words in a terminal, JSON lines in a file or a pipe. `--max-steps 12` stops it after 12 moves.
+- **`walk`** gives what the screen reader says at each stop: words in a terminal, JSON lines in a file or a pipe. `--max-steps 12` stops it after 12 moves. `--max-repeats` and `--max-silent` are only for iOS, `--silent` only for Android.
 - **`audit`** runs Apple's accessibility audit.
 - **`tree`** dumps the accessibility tree as XCUITest sees it.
-- **`turn`** turns the simulator.
-- **`doctor`** checks whether this Mac can run them, and changes nothing.
-- **`diff`** compares the stops of two walks, and needs no simulator.
+- **`turn`** turns the simulator. `audit`, `tree` and `turn` are only for iOS.
+- **`doctor`** checks whether this Mac can run them.
+- **`diff`** compares the stops of two walks, and needs no simulator and no emulator.
 - **`--version`** prints the version of TalkOver.
 
-The first five also take `--udid`, for [more than one simulator](#more-than-one-simulator). `walk`, `audit` and `tree` take the app in front; with `--bundle-id com.example.app`, TalkOver first brings that running app to the front, which is safer in a script. `--out file` writes the lines into that file instead of stdout. `--max-moves` is another name for `--max-steps`.
+The first five also take `--udid`, for [more than one simulator](#more-than-one-simulator). `walk`, `audit` and `tree` take the app in front; with `--bundle-id com.example.app`, TalkOver first brings that running app to the front, which is safer in a script. On Android it is the package name, and the walk does not start when another app is in front. `--out file` writes the lines into that file instead of stdout. `--max-moves` is another name for `--max-steps`.
 
-`talkover --help` prints the commands, examples and the exit codes, and `talkover diff --help` those of `diff`. npm's `talkover` adds `cache clear`, which removes what it built, and `--verbose`, which also shows xcodebuild's output.
+`talkover --help` prints the commands, examples and the exit codes, `talkover help --android` those for Android, and `talkover diff --help` those of `diff`. npm's `talkover` adds `cache clear`, which removes what it built, and `--verbose`, which also shows xcodebuild's output.
 
 The lines of each command are on [JSON output](/talkover/json-output/), with the [exit codes](/talkover/json-output/#exit-codes).

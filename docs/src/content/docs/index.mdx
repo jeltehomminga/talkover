@@ -1,14 +1,14 @@
 ---
 title: TalkOver
-description: TalkOver drives VoiceOver in the iOS Simulator and writes down what it says at each element it reaches.
+description: TalkOver walks an app with real VoiceOver in the iOS Simulator or real TalkBack on an Android emulator, and writes down what it says at each element.
 template: splash
 hero:
-  tagline: TalkOver drives VoiceOver in the iOS Simulator and writes down what it says at each element it reaches, as JSON lines.
+  tagline: TalkOver walks your app with real VoiceOver in the iOS Simulator or real TalkBack on an Android emulator, and writes down what it says at each element, as JSON lines.
   actions:
     - text: Quick start
       link: /talkover/quick-start/
       icon: right-arrow
-    - text: Hear a walk
+    - text: Hear VoiceOver
       link: '#what-voiceover-said-in-settings'
       variant: secondary
     - text: GitHub
@@ -18,7 +18,9 @@ hero:
 ---
 
 import { Card, CardGrid, Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
 import Speech from '../../components/Speech.astro';
+import android from '../../assets/walk-android-still.png';
 import raw from '../../data/settings-walk.jsonl?raw';
 import clip from '../../assets/talkover-settings-walk.mp4?url';
 // no-inline keeps the captions a file of their own: Vite would put a file this small into the page as a data: URL.
@@ -30,82 +32,88 @@ export const all = raw.trim().split('\n');
 export const lines = all.map((line) => JSON.parse(line));
 export const some = [all[0], all[4], all.at(-1)].join('\n');
 
-## What VoiceOver said in an app with mistakes
+## Your first walk
 
-With VoiceOver you swipe from one element to the next, and each element is a stop. In [a small Expo app with mistakes](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/App.js), this is what VoiceOver said at four stops, and the change in the code that repairs each:
-
-- An `Image` with `accessible` but no label: VoiceOver says **nothing**. Add an `alt` that says what it shows.
-- A button with only an icon, without a label: **`Button`**, but no name. Add `accessibilityLabel="Remove milk"`.
-- A `Pressable` without a role: **`Add to basket`**, but not that it is a button. Add `accessibilityRole="button"`.
-- A button with a code name as its label: **`btn_pay Button`**. Move that name to `testID`: without the label, VoiceOver reads the text on the button.
-
-[The whole walk](/talkover/transcripts/#the-same-screen-with-mistakes). TalkOver reports the words and does not judge: the repairs are our advice.
-
-## What TalkOver gives you
+Open the Settings app on a booted simulator or a running emulator, and walk it:
 
 <CardGrid>
-  <Card title="Real VoiceOver" icon="comment-alt">
-    TalkOver drives VoiceOver itself in the iOS Simulator, through Apple's `XCUIVoiceOverService`, and writes down VoiceOver's own words at every stop. [How it works](/talkover/how-it-works/)
-  </Card>
-  <Card title="JSON lines" icon="document">
-    One line per stop: what VoiceOver said, where its ring was, and whether the text may be cut off. A published JSON Schema describes the lines of a walk and of a diff. [JSON output](/talkover/json-output/)
-  </Card>
-  <Card title="A check in CI" icon="approve-check-circle">
-    `talkover diff` compares two walks. With TalkOver's GitHub Action, a CI job fails when VoiceOver says something other than in a walk you checked. [The CI recipe](/talkover/recipes/ci/)
-  </Card>
-  <Card title="For AI agents" icon="puzzle">
-    An Agent Skill and a Claude Code plugin tell an agent when TalkOver fits, how to walk a screen and how to read the lines. [The AI agent recipe](/talkover/recipes/ai-agent/)
-  </Card>
-</CardGrid>
-
-TalkOver needs no source code and no change to your app, and does not depend on its framework: [which ones were tried](/talkover/faq/#which-frameworks-does-it-work-with).
-
-## What VoiceOver said in Settings
-
-One walk of Apple's Settings app, iOS 27.2, on 16 December 2026. The clip has sound: VoiceOver's own voice, 32 seconds, with captions. The list gives each place where VoiceOver stopped, in order, in its own words.
-
-<div class="hear-it">
-  <video controls playsinline preload="metadata" poster={poster} width="588" height="1280" aria-label="The walk of Settings, with VoiceOver's voice">
-    <source src={clip} type="video/mp4" />
-    <track kind="captions" srclang="en" label="English" src={captions} default />
-  </video>
-  <Speech lines={lines} id="settings-walk" />
-</div>
-
-The second stop shows a limit of VoiceOver: it sometimes cuts a text at 64 characters (UTF-16 units), so TalkOver marks every text of exactly that length.
-
-The walk waited 7 seconds after each stop, so that VoiceOver could finish speaking before the next move, and in the clip every silence between two stops is shortened to 0.6 seconds. So stop 2 is heard in full, "Apple Account, Sign in to access your iCloud data, the App Store, Apple services, and more", while its text in the list ends at "App Stor". The sound alone is also there, as an <a href={sound}>M4A file of 32 seconds</a>.
-
-To make the same walk, with Settings open:
-
-```sh
-talkover walk --max-moves 12 --pause 7 --pictures settings-walk --out settings-walk.jsonl
-```
-
-The walk stopped after 12 moves forward, as asked, and wrote 15 lines. The first, the one for stop 4 and the last:
-
-<Code code={some} lang="json" title="settings-walk.jsonl, 3 of 15 lines" />
-
-<details>
-<summary>All 15 lines</summary>
-
-<Code code={raw.trim()} lang="json" title="settings-walk.jsonl" />
-
-</details>
-
-## Install
-
-You need a Mac with Xcode 27.2 or 27.3 and a booted iPhone simulator with iOS 27.2: TalkOver was tested with those. For Xcode 27, Apple asks for [macOS Tahoe 26.6 or later](https://developer.apple.com/support/xcode/). TalkOver accepts newer versions of Xcode and iOS too, but they were not tried.
-
-<Tabs>
-  <TabItem label="npm">
+  <Card title="iOS">
 
     ```sh
     xcrun simctl launch booted com.apple.Preferences
     npx talkover walk
     ```
 
-    Nothing to install first: the first line opens Settings in the simulator, and npx fetches TalkOver and walks it. It needs Node 24 or later. In a project, `npm install --save-dev talkover` also gives tests the [JavaScript API](/talkover/javascript-api/).
+  </Card>
+  <Card title="Android">
+
+    ```sh
+    adb shell am start -a android.settings.SETTINGS
+    npx talkover walk
+    ```
+
+  </Card>
+</CardGrid>
+
+It walks the app that is open, so for your own app, open that first. When a simulator and an emulator both run, it walks the simulator: shut that down, or [name the emulator](/talkover/android/#when-more-is-running). What you need for each is under [Install](#install).
+
+## What was said in an app with mistakes
+
+With a screen reader you swipe from one element to the next, and each element is a stop. In [a small Expo app with mistakes](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/App.js), this is what was said at four stops, and the change in the code that repairs each:
+
+| The mistake | VoiceOver said | TalkBack said | The repair |
+|---|---|---|---|
+| An image without a label: nobody hears what it shows | nothing | `Unlabelled. Image` | Add an `alt` that says what it shows |
+| A button with only an icon, without a label: nobody hears what it does | `Button` | `. Button. Double-tap to activate` | Add `accessibilityLabel="Remove milk"` |
+| A `Pressable` without a role: it is not called a button | `Add to basket` | `Add to basket. Double-tap to activate` | Add `accessibilityRole="button"` |
+| A button with a code name as its label | `btn_pay Button` | `btn_pay. Button. Double-tap to activate` | Move that name to `testID`: without the label, the text on the button is read |
+
+At the icon button, both lines begin with the icon's own character, which is left out here. The whole walks: [with VoiceOver](/talkover/transcripts/#the-same-screen-with-mistakes), [with TalkBack](/talkover/transcripts/#the-same-screen-with-mistakes-with-talkback). TalkOver reports the words and does not judge: the repairs are our advice.
+
+The same screen on Android, with TalkBack's green frame on the image without a label:
+
+<Image
+  src={android}
+  width={320}
+  densities={[1, 2]}
+  alt="The basket app on Android during the walk. TalkBack's green frame is around a picture of a milk carton, the one that has no label. Below it are a button with only a trash can on it, and the buttons Add to basket, Pay 4.20 euros and Delivery: tomorrow, 8 to 12."
+/>
+
+## What TalkOver gives you
+
+<CardGrid>
+  <Card title="Real screen readers" icon="comment-alt">
+    VoiceOver itself in the iOS Simulator, through Apple's `XCUIVoiceOverService`, and Google's TalkBack on an Android emulator. TalkOver writes down their own words at every stop. [How it works](/talkover/how-it-works/)
+  </Card>
+  <Card title="JSON lines" icon="document">
+    One line per stop: what was said, where on the screen, and on iOS whether the text may be cut off. A published JSON Schema describes the lines of a walk and of a diff. [JSON output](/talkover/json-output/)
+  </Card>
+  <Card title="A check for changes" icon="approve-check-circle">
+    `talkover diff` compares two walks, of iOS or of Android. For iOS, a GitHub Action also makes the walk, and fails when VoiceOver says something other than in a walk you checked. [The CI recipe](/talkover/recipes/ci/)
+  </Card>
+  <Card title="For AI agents" icon="puzzle">
+    An Agent Skill and a Claude Code plugin tell an agent when TalkOver fits, how to walk a screen and how to read the lines. [The AI agent recipe](/talkover/recipes/ai-agent/)
+  </Card>
+</CardGrid>
+
+TalkOver needs no source code and no change to your app, and does not look inside it. Not every framework was tried: [which ones were](/talkover/faq/#which-frameworks-does-it-work-with).
+
+## Install
+
+You need a Mac, and your app open in a simulator or an emulator:
+
+- **For both:** Node 24 or later for `npx`. The other ways below need no Node.
+- **For iOS:** Xcode 27.2 or 27.3 and a booted iPhone simulator with iOS 27.2: TalkOver was tested with those. For Xcode 27, Apple asks for [macOS Tahoe 26.6 or later](https://developer.apple.com/support/xcode/). TalkOver accepts newer versions of Xcode and iOS too, but they were not tried.
+- **For Android:** the Android SDK, a JDK 17 or later, and an emulator with Google's TalkBack, which images with Google Play have. No Xcode. Only Android 17 was tried, and no phone. [More on Android](/talkover/android/#what-you-need).
+
+<Tabs>
+  <TabItem label="npm">
+
+    ```sh
+    npx talkover walk
+    ```
+
+    Nothing to install first: npx fetches TalkOver. In a project, `npm install --save-dev talkover` also gives tests the [JavaScript API](/talkover/javascript-api/).
 
   </TabItem>
   <TabItem label="Homebrew">
@@ -140,4 +148,37 @@ You need a Mac with Xcode 27.2 or 27.3 and a booted iPhone simulator with iOS 27
   </TabItem>
 </Tabs>
 
-Then the [Quick start](/talkover/quick-start/) walks Apple's Settings app with VoiceOver, and then your own app.
+More about a first walk, and every command: [Quick start](/talkover/quick-start/).
+
+## What VoiceOver said in Settings
+
+One walk of Apple's Settings app, iOS 27.2, on 16 December 2026. The clip has sound: VoiceOver's own voice, 32 seconds, with captions. The list gives each place where VoiceOver stopped, in order, in its own words.
+
+<div class="hear-it">
+  <video controls playsinline preload="metadata" poster={poster} width="588" height="1280" aria-label="The walk of Settings, with VoiceOver's voice">
+    <source src={clip} type="video/mp4" />
+    <track kind="captions" srclang="en" label="English" src={captions} default />
+  </video>
+  <Speech lines={lines} id="settings-walk" />
+</div>
+
+The second stop shows a limit of VoiceOver: it sometimes cuts a text at 64 characters (UTF-16 units), so TalkOver marks every text of exactly that length.
+
+The walk waited 7 seconds after each stop, so that VoiceOver could finish speaking before the next move, and in the clip every silence between two stops is shortened to 0.6 seconds. So stop 2 is heard in full, "Apple Account, Sign in to access your iCloud data, the App Store, Apple services, and more", while its text in the list ends at "App Stor". The sound alone is also there, as an <a href={sound}>M4A file of 32 seconds</a>.
+
+To make the same walk, with Settings open:
+
+```sh
+talkover walk --max-moves 12 --pause 7 --pictures settings-walk --out settings-walk.jsonl
+```
+
+The walk stopped after 12 moves forward, as asked, and wrote 15 lines. The first, the one for stop 4 and the last:
+
+<Code code={some} lang="json" title="settings-walk.jsonl, 3 of 15 lines" />
+
+<details>
+<summary>All 15 lines</summary>
+
+<Code code={raw.trim()} lang="json" title="settings-walk.jsonl" />
+
+</details>

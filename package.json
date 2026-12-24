@@ -1,7 +1,7 @@
 {
   "name": "talkover",
-  "version": "0.13.0",
-  "description": "Walks an iOS app in the Simulator with real VoiceOver and prints what it says at every stop: a list in the terminal, JSON lines for tests, CI and AI agents. Needs no source code and does not depend on the app's framework: native, React Native, Expo, Flutter or another. Early: an Android emulator, with real TalkBack.",
+  "version": "0.13.1",
+  "description": "Walks your app with a real screen reader, VoiceOver in the iOS Simulator or TalkBack on an Android emulator, and prints what it says at every stop, as a list or as JSON lines for tests, CI and AI agents. Needs no source code, whatever the app's framework.",
   "keywords": [
     "voiceover",
     "talkback",
@@ -11,6 +11,7 @@
     "ios",
     "android",
     "simulator",
+    "emulator",
     "react-native",
     "expo",
     "swiftui",

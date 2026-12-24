@@ -7,48 +7,63 @@
 
 # TalkOver
 
-TalkOver walks an iOS app in the Simulator with real VoiceOver and writes down what VoiceOver says at every stop, as JSON lines.
+TalkOver walks your app with a real screen reader, VoiceOver in the iOS Simulator or TalkBack on an Android emulator, and writes down what it says at every stop, as JSON lines.
 
 by [Jelte Homminga](https://stellar-web.dev)
 
-[Docs](https://jeltehomminga.github.io/talkover/) · [Quick start](https://jeltehomminga.github.io/talkover/quick-start/) · [JSON output](https://jeltehomminga.github.io/talkover/json-output/) · [Recipes](#learn-more) · [Changelog](CHANGELOG.md)
+[Docs](https://jeltehomminga.github.io/talkover/) · [Quick start](https://jeltehomminga.github.io/talkover/quick-start/) · [Android](https://jeltehomminga.github.io/talkover/android/) · [JSON output](https://jeltehomminga.github.io/talkover/json-output/) · [Recipes](#learn-more) · [Changelog](CHANGELOG.md)
 
 [![CI status](https://github.com/jeltehomminga/talkover/actions/workflows/ci.yml/badge.svg)](https://github.com/jeltehomminga/talkover/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/jeltehomminga/talkover)](https://github.com/jeltehomminga/talkover/releases) [![License: Apache 2.0](https://img.shields.io/github/license/jeltehomminga/talkover)](LICENSE)
 
 </div>
 
-It is for iOS developers and testers who want to know what VoiceOver says in their app, and in which order, without walking it by hand. Scripts, CI jobs and AI agents can read what it writes. With VoiceOver you swipe from one element to the next, and each element is a stop. Early: when no simulator is booted, `npx talkover walk` walks [an Android emulator](https://jeltehomminga.github.io/talkover/android/), with real TalkBack.
+It is for people who build or test iOS or Android apps and want to know what the screen reader says, and in which order, without walking the app by hand. Scripts, CI jobs and AI agents can read what it writes. With a screen reader you swipe from one element to the next, and each element is a stop.
 
-In [a small Expo app with mistakes](examples/react-native/App.js), this is what VoiceOver said at four stops, and the change in the code that repairs each:
+In [a small Expo app with mistakes](examples/react-native/App.js), this is what was said at four stops, and the change in the code that repairs each:
 
-- An `Image` with `accessible` but no label: VoiceOver says **nothing**. Add an `alt` that says what it shows.
-- A button with only an icon, without a label: **`Button`**, but no name. Add `accessibilityLabel="Remove milk"`.
-- A `Pressable` without a role: **`Add to basket`**, but not that it is a button. Add `accessibilityRole="button"`.
-- A button with a code name as its label: **`btn_pay Button`**. Move that name to `testID`: without the label, VoiceOver reads the text on the button.
+| The mistake | VoiceOver said | TalkBack said | The repair |
+|---|---|---|---|
+| An image without a label: nobody hears what it shows | nothing | `Unlabelled. Image` | Add an `alt` that says what it shows |
+| A button with only an icon, without a label: nobody hears what it does | `Button` | `. Button. Double-tap to activate` | Add `accessibilityLabel="Remove milk"` |
+| A `Pressable` without a role: it is not called a button | `Add to basket` | `Add to basket. Double-tap to activate` | Add `accessibilityRole="button"` |
+| A button with a code name as its label | `btn_pay Button` | `btn_pay. Button. Double-tap to activate` | Move that name to `testID`: without the label, the text on the button is read |
 
-[The whole walk](https://jeltehomminga.github.io/talkover/transcripts/#the-same-screen-with-mistakes). TalkOver reports the words and does not judge: the repairs are our advice.
+At the icon button, both lines begin with the icon's own character, which is left out here. The whole walks: [with VoiceOver](https://jeltehomminga.github.io/talkover/transcripts/#the-same-screen-with-mistakes), [with TalkBack](https://jeltehomminga.github.io/talkover/transcripts/#the-same-screen-with-mistakes-with-talkback), and [three more](https://jeltehomminga.github.io/talkover/transcripts/). TalkOver reports the words and does not judge: the repairs are our advice.
 
 ## Quick start
 
-Walk Apple's Settings app on a booted iPhone simulator, without installing anything first:
+Walk the Settings app first. You need [Node, and Xcode or the Android SDK](#what-it-needs). On iOS, with a booted iPhone simulator:
 
 ```sh
 xcrun simctl launch booted com.apple.Preferences
 npx talkover walk
 ```
 
-That walk, as the simulator shows it:
+On Android, with a running emulator:
+
+```sh
+adb shell am start -a android.settings.SETTINGS
+npx talkover walk
+```
+
+`adb` not found? It is in `~/Library/Android/sdk/platform-tools`.
+
+In the terminal you read what the screen reader says: `1. Settings Heading` and so on for iOS, `1. Search Settings …` for Android.
 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset=".github/assets/walk-still.png">
-    <img src=".github/assets/walk.gif" width="320" alt="VoiceOver's ring on a row of Apple's Settings app. The caption bar at the bottom shows what VoiceOver says there, such as Accessibility, Button.">
+    <img src=".github/assets/walk.gif" width="320" alt="On iOS: VoiceOver's ring on a row of Apple's Settings app. The caption bar at the bottom shows what VoiceOver says there, such as Accessibility, Button.">
+  </picture>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/assets/walk-android-still.png">
+    <img src=".github/assets/walk-android.gif" width="320" alt="On Android: TalkBack's green frame in the basket app with mistakes, on one element after the other, such as the picture of a milk carton that has no label.">
   </picture>
 </p>
 
-In the terminal you read what VoiceOver says: `1. Settings Heading`, `2. Apple Account …`, `3. General Button`.
+Left: VoiceOver in Apple's Settings. Right: TalkBack in the small app from the table above.
 
-TalkOver walks the app that is open, so for your own app, open that and leave out the first line. It finds the booted simulator by itself. Is more than one booted? Then [say which one](https://jeltehomminga.github.io/talkover/quick-start/#more-than-one-simulator). The first walk builds TalkOver's runner, in 5 to 10 seconds.
+TalkOver walks the app that is open, so for your own app, open that and leave out the first command. It finds the simulator or the emulator by itself. When a simulator and an emulator both run, it walks the simulator: shut that down, or [name the emulator](https://jeltehomminga.github.io/talkover/android/#when-more-is-running). More than one simulator? [Say which one](https://jeltehomminga.github.io/talkover/quick-start/#more-than-one-simulator). The first walk also builds a small helper, in up to 10 seconds. On Android that is an app, which stays on the emulator, switched off.
 
 Or install with [Homebrew](https://brew.sh), and leave out `npx`:
 
@@ -59,24 +74,25 @@ brew install jeltehomminga/tap/talkover
 
 `brew trust` is there because TalkOver is not in Homebrew's own list. It trusts only this one formula.
 
-When something does not work, run `npx talkover doctor` first. It says what to fix, and changes nothing, except that on Android it puts back what a broken-off walk left.
+When something does not work, run `npx talkover doctor` first, or for Android `npx talkover doctor --android`. It says what to fix, and changes nothing, except that on Android it puts back what a broken-off walk left.
 
 Issues and pull requests are welcome. Answers come from 4 January 2027 on.
 
-Other ways to install, and every command, such as one for Apple's accessibility audit: [Quick start page](https://jeltehomminga.github.io/talkover/quick-start/).
+Other ways to install, and every command, such as Apple's accessibility audit for iOS: [Quick start page](https://jeltehomminga.github.io/talkover/quick-start/).
 
 ## What it needs
 
-- **A Mac with Xcode 27.2 or 27.3, and a simulator with iOS 27.2**, not a device. TalkOver refuses older versions; newer ones were not tried.
-- **For Android, no Xcode**, but the Android SDK, a JDK 17 or later, and an emulator with TalkBack. Tried on Android 17 only: [Android](https://jeltehomminga.github.io/talkover/android/).
+- **A Mac**, with your app open in a simulator or an emulator. It does not run on an iPhone, and no Android phone was tried.
+- **For iOS:** Xcode 27.2 or 27.3, and a simulator with iOS 27.2. TalkOver refuses older versions; newer ones were not tried.
+- **For Android:** the Android SDK, a JDK 17 or later, and an emulator with Google's TalkBack, which images with Google Play have. No Xcode. Only Android 17 was tried. [More on Android](https://jeltehomminga.github.io/talkover/android/).
 - **Node 24 or later**, for `npx` and the JavaScript API. Homebrew needs no Node.
-- **Nothing in your app:** no source code, no library, no change. Tried on Apple's Settings, on React Native with Expo and on [Flutter](https://jeltehomminga.github.io/talkover/recipes/flutter/#what-is-different-on-flutter); [others not yet](https://jeltehomminga.github.io/talkover/faq/#which-frameworks-does-it-work-with).
+- **Nothing in your app:** no source code, no library, no change. Tried on both with the Settings app, React Native with Expo, and [Flutter](https://jeltehomminga.github.io/talkover/recipes/flutter/#what-is-different-on-flutter), on Android one screen of it. An app in SwiftUI, UIKit, Jetpack Compose or Android's own views was [not tried yet](https://jeltehomminga.github.io/talkover/faq/#which-frameworks-does-it-work-with).
 
-It plays aloud. You can mute the Mac: the walk gives the same text. A walk can miss elements, and says so only where it knows. More: [Limits](https://jeltehomminga.github.io/talkover/limits/).
+It plays aloud. You can mute the Mac: the walk gives the same text. On Android, `--silent` leaves the voice out. A walk can miss elements, and says so only where it knows. On Android it can also leave out words, such as "4 of 28" in a list. More: [Limits](https://jeltehomminga.github.io/talkover/limits/).
 
 ## What you get
 
-In a terminal, the words of every stop. Into a file or a pipe, one JSON line per stop, between a `start` and an `end` line, and with `--pictures` a screenshot of each stop. Stop 4 of the walk above, here over several lines:
+In a terminal, the words of every stop. Into a file or a pipe, one JSON line per stop, between a `start` and an `end` line, and with `--pictures` a screenshot of each stop. Stop 4 of the walk of Apple's Settings, here over several lines:
 
 ```json
 {
@@ -95,11 +111,7 @@ In a terminal, the words of every stop. Into a file or a pipe, one JSON line per
 }
 ```
 
-Every line and field: [JSON output](https://jeltehomminga.github.io/talkover/json-output/), and the [JSON Schema](schema/walk.schema.json).
-
-## Read real transcripts
-
-Four walks to read before you run one: Apple's Settings, a React Native screen, the same with mistakes, and one that ended early. [Transcripts](https://jeltehomminga.github.io/talkover/transcripts/)
+On Android a line has the same fields, and `texts` when TalkBack said more than one text. Every line and field: [JSON output](https://jeltehomminga.github.io/talkover/json-output/), and the [JSON Schema](schema/walk.schema.json).
 
 ## Use it from JavaScript
 
@@ -112,11 +124,11 @@ const stops = await walkAll({ maxSteps: 12 });
 console.log(stops.map((stop) => stop.utterance));
 ```
 
-`require('talkover')` works too, so a React Native or Expo app's own Jest setup loads it with no flag. `walk()` yields each stop as it comes. An `AbortSignal` or a `break` stops the walk, and TalkOver turns VoiceOver off before the loop ends: [JavaScript API](https://jeltehomminga.github.io/talkover/javascript-api/).
+`require('talkover')` works too, so a React Native or Expo app's own Jest setup loads it with no flag. `walk()` yields each stop as it comes. An `AbortSignal` or a `break` stops the walk, and VoiceOver is off, or TalkBack as it was, before the loop ends: [JavaScript API](https://jeltehomminga.github.io/talkover/javascript-api/).
 
 ## Use it in CI
 
-`talkover diff` compares the stops of two walks and needs no simulator. It exits 1 when a stop was added, removed or changed. In GitHub Actions, `uses: jeltehomminga/talkover@v0.13.0` walks and compares in one step, with a summary on the job's page: [CI recipe](https://jeltehomminga.github.io/talkover/recipes/ci/).
+`talkover diff` compares the stops of two walks and needs no simulator or emulator. It exits 1 when a stop was added, removed or changed. In GitHub Actions, `uses: jeltehomminga/talkover@v0.13.1` walks an iOS app and compares in one step, with a summary on the job's page. GitHub's Apple silicon Macs cannot run an Android emulator, so for Android, walk and compare on your own Mac: [CI recipe](https://jeltehomminga.github.io/talkover/recipes/ci/).
 
 ## Hear it
 
@@ -159,10 +171,11 @@ Other agents that read Agent Skills can use the folder `skills/talkover/`. The [
 ## Learn more
 
 - [Quick start](https://jeltehomminga.github.io/talkover/quick-start/): every way to install, the commands, and what to read in the output
-- [How it works](https://jeltehomminga.github.io/talkover/how-it-works/): the walk, VoiceOver's ring, the lock
+- [How it works](https://jeltehomminga.github.io/talkover/how-it-works/): the walk, how TalkOver knows where the screen reader is, the lock
+- [Android](https://jeltehomminga.github.io/talkover/android/): what a walk changes on the device and puts back, and what can go wrong
 - [JSON output](https://jeltehomminga.github.io/talkover/json-output/): every line and field
 - [JavaScript API](https://jeltehomminga.github.io/talkover/javascript-api/): `walk()` and `walkAll()` in a test
-- Recipes: [React Native](https://jeltehomminga.github.io/talkover/recipes/react-native/), [Flutter](https://jeltehomminga.github.io/talkover/recipes/flutter/), [SwiftUI](https://jeltehomminga.github.io/talkover/recipes/swiftui/), [UIKit](https://jeltehomminga.github.io/talkover/recipes/uikit/), [an AI agent](https://jeltehomminga.github.io/talkover/recipes/ai-agent/), [CI](https://jeltehomminga.github.io/talkover/recipes/ci/)
+- Recipes: [React Native](https://jeltehomminga.github.io/talkover/recipes/react-native/), [Flutter](https://jeltehomminga.github.io/talkover/recipes/flutter/), [SwiftUI](https://jeltehomminga.github.io/talkover/recipes/swiftui/) and [UIKit](https://jeltehomminga.github.io/talkover/recipes/uikit/) for iOS, [an AI agent](https://jeltehomminga.github.io/talkover/recipes/ai-agent/), [CI](https://jeltehomminga.github.io/talkover/recipes/ci/)
 - [EN 301 549](https://jeltehomminga.github.io/talkover/en-301-549/): what a transcript is evidence for
 - [Limits](https://jeltehomminga.github.io/talkover/limits/), [FAQ](https://jeltehomminga.github.io/talkover/faq/) and [the accessibility of the site](https://jeltehomminga.github.io/talkover/accessibility/)
 

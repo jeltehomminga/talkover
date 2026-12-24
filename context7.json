@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "TalkOver",
-  "description": "Drives real VoiceOver in the iOS Simulator and writes down what it says at each stop, as JSON lines with a JSON Schema.",
+  "description": "Drives real VoiceOver in the iOS Simulator and real TalkBack on an Android emulator, and writes down what they say at each stop, as JSON lines with a JSON Schema.",
   "folders": ["docs/src/content/docs", "examples"],
   "excludeFolders": ["docs/node_modules", "docs/dist"]
 }
