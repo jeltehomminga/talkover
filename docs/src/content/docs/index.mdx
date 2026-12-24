@@ -18,9 +18,7 @@ hero:
 ---
 
 import { Card, CardGrid, Code, Tabs, TabItem } from '@astrojs/starlight/components';
-import { Image } from 'astro:assets';
 import Speech from '../../components/Speech.astro';
-import android from '../../assets/walk-android-still.png';
 import raw from '../../data/settings-walk.jsonl?raw';
 import clip from '../../assets/talkover-settings-walk.mp4?url';
 // no-inline keeps the captions a file of their own: Vite would put a file this small into the page as a data: URL.
@@ -69,15 +67,6 @@ With a screen reader you swipe from one element to the next, and each element is
 | A button with a code name as its label | `btn_pay Button` | `btn_pay. Button. Double-tap to activate` | Move that name to `testID`: without the label, the text on the button is read |
 
 At the icon button, both lines begin with the icon's own character, which is left out here. The whole walks: [with VoiceOver](/talkover/transcripts/#the-same-screen-with-mistakes), [with TalkBack](/talkover/transcripts/#the-same-screen-with-mistakes-with-talkback). TalkOver reports the words and does not judge: the repairs are our advice.
-
-The same screen on Android, with TalkBack's green frame on the image without a label:
-
-<Image
-  src={android}
-  width={320}
-  densities={[1, 2]}
-  alt="The basket app on Android during the walk. TalkBack's green frame is around a picture of a milk carton, the one that has no label. Below it are a button with only a trash can on it, and the buttons Add to basket, Pay 4.20 euros and Delivery: tomorrow, 8 to 12."
-/>
 
 ## What TalkOver gives you
 

@@ -35,7 +35,7 @@ An automated check finds only part of the problems. A page without violations ca
 ## Choices we made
 
 - Audio never plays by itself. A recording, when a page has one, has its controls and the same words as text next to it.
-- The home page has one animation, a walk of Settings that plays once, for 4.5 seconds. With reduced motion, a still picture takes its place.
+- The home page has two animations next to each other, a walk on iOS and one on Android. Each plays once, for 4.5 seconds. With reduced motion, still pictures take their place.
 - Every picture has a text alternative.
 - Code wraps to the next line instead of scrolling sideways.
 - A table wider than the window scrolls on its own, and has a tab stop while it does, so that a keyboard can scroll it.

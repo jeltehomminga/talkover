@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: 2026 The TalkOver contributors -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="talkover-social-title">
-  <title id="talkover-social-title">TalkOver logo: VoiceOver's ring around three sound bars. TalkOver: walks an iOS app in the Simulator with real VoiceOver and writes down what it says, as JSON lines. By Jelte Homminga.</title>
+  <title id="talkover-social-title">TalkOver logo: VoiceOver's ring around three sound bars. TalkOver: walks your app with real VoiceOver on iOS or real TalkBack on Android, and writes down what it says. By Jelte Homminga.</title>
   <defs>
     <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
       <path d="M44 .5H.5V44" fill="none" stroke="#efede7"/>
@@ -20,9 +20,9 @@
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace">
     <text x="484" y="240" font-size="88" font-weight="700" fill="#1c1b19">TalkOver</text>
     <text font-size="30" fill="#1c1b19">
-      <tspan x="484" y="306">Walks an iOS app in the Simulator</tspan>
-      <tspan x="484" y="348">with real VoiceOver and writes down</tspan>
-      <tspan x="484" y="390">what it says, as JSON lines.</tspan>
+      <tspan x="484" y="306">Walks your app with real VoiceOver</tspan>
+      <tspan x="484" y="348">on iOS or real TalkBack on Android,</tspan>
+      <tspan x="484" y="390">and writes down what it says.</tspan>
     </text>
     <text x="484" y="456" font-size="26" fill="#63605a">by Jelte Homminga</text>
   </g>

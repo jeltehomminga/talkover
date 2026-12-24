@@ -7,9 +7,9 @@ import { buildEnv, cacheRoot, clearCache } from './cache.js';
 import { start } from './engine.js';
 import { checkEnvironment, docs, goesTo, isAndroid, oldest, TalkOverError, version, xcode } from './environment.js';
 
-const help = () => `TalkOver drives real VoiceOver in a booted iOS Simulator and prints what it says.
-In a terminal, walk prints the words of each stop, and doctor a list. Into a file or a pipe they print JSON lines, as
-the other commands always do. Early: it also walks an Android emulator, with real TalkBack.
+const help = () => `TalkOver walks an app with a real screen reader, VoiceOver in the iOS Simulator or TalkBack on an Android emulator, and
+prints what it says. In a terminal, walk prints the words of each stop, and doctor a list. Into a file or a pipe they
+print JSON lines, as the other commands always do.
 
 Usage: talkover walk [--udid <udid>] [--bundle-id <id>] [--max-steps n] [--max-repeats n] [--max-silent n]
                      [--pause seconds] [--pictures folder] [--out file]
@@ -28,7 +28,8 @@ When no simulator is booted, walk and doctor use the one Android emulator that r
 --verbose, with any command: also xcodebuild's output on stderr, and the stack of an unexpected error.
 The first walk builds the runner, in 5 to 10 seconds, in ~/Library/Caches/talkover; cache clear removes it.
 With a simulator booted too, or for a phone, --udid takes the serial that adb devices shows, and --android the one
-device there. --silent leaves TalkBack's voice out. Android needs its SDK and a JDK, and no Xcode:
+device there. --silent leaves TalkBack's voice out. Android needs its SDK and a JDK, and no Xcode;
+only Android 17 was tried, and no phone:
 https://jeltehomminga.github.io/talkover/android/
 
 Example, with your app open on a booted iPhone simulator:

@@ -1,6 +1,6 @@
 # How to review TalkOver
 
-TalkOver drives real VoiceOver in the iOS Simulator and prints what it says, as JSON lines. The code: zsh scripts (`bin/talkover`, `ios/run.sh`, `lib/diff.zsh`), the checks in bash 3.2 (`ios/test-run.sh`) and Swift (`ios/tests/main.swift`), a Swift UI-test runner (`ios/TalkOverRunner/`), and an Astro Starlight docs site (`docs/`). The rules below come from `AGENTS.md` and `CONTRIBUTING.md`, and the shell habits from the scripts themselves; where they differ, `AGENTS.md` and `CONTRIBUTING.md` win.
+TalkOver drives real VoiceOver in the iOS Simulator and real TalkBack on an Android emulator, and prints what they say, as JSON lines. The code: zsh scripts (`bin/talkover`, `ios/run.sh`, `android/run.sh`, `lib/diff.zsh`), the checks in bash 3.2 (`ios/test-run.sh`, `android/test-run.sh`) and Swift (`ios/tests/main.swift`), a Swift UI-test runner (`ios/TalkOverRunner/`), the part that runs on an Android device (`android/device.sh` and the Java app in `android/helper/`), and an Astro Starlight docs site (`docs/`). The rules below come from `AGENTS.md` and `CONTRIBUTING.md`, and the shell habits from the scripts themselves; where they differ, `AGENTS.md` and `CONTRIBUTING.md` win.
 
 ## Your comments
 
@@ -28,8 +28,8 @@ Every commit needs a `Signed-off-by:` line (the Developer Certificate of Origin,
 
 ## Shell scripts
 
-- `ios/run.sh`, `bin/talkover` and `lib/diff.zsh` are zsh (`#!/bin/zsh -f`) on purpose: bash cannot trap a signal that was ignored at its start. Flag a change that makes them bash.
-- `ios/test-run.sh` is bash 3.2, the one macOS ships: no `mapfile`, no `declare -A`, no `${var,,}`.
+- `ios/run.sh`, `android/run.sh`, `bin/talkover` and `lib/diff.zsh` are zsh (`#!/bin/zsh -f`) on purpose: bash cannot trap a signal that was ignored at its start. Flag a change that makes them bash.
+- `ios/test-run.sh` and `android/test-run.sh` are bash 3.2, the one macOS ships: no `mapfile`, no `declare -A`, no `${var,,}`.
 - Only what macOS ships: zsh, bash 3.2, jq, lockf, perl. Flag a new dependency, such as a Homebrew tool or Python.
 - In zsh: `print -r --` for output, `local` for the variables of a function, and never a variable named `path` (zsh ties it to `PATH`).
 - Xcode 27.2 or later and iOS 27.2 or later: the oldest version is one variable, `oldest`, at the top of `ios/run.sh`, and `recent` compares a version with it as numbers. Flag a second such variable, or a version written out in the code of `ios/run.sh` or `bin/talkover`.
@@ -37,9 +37,9 @@ Every commit needs a `Signed-off-by:` line (the Developer Certificate of Origin,
 
 ## Tests
 
-- The checks run without a simulator: `ios/test-run.sh`, with fakes of `xcodebuild`, `xcrun` and the others, and `ios/tests/main.swift`. The lines that `diff` should print are in `tests/diff/`.
+- The checks run without a simulator or an Android device: `ios/test-run.sh`, with fakes of `xcodebuild`, `xcrun` and the others, `ios/tests/main.swift`, and `android/test-run.sh`, with a fake `adb`. The lines that `diff` should print are in `tests/diff/`.
 - A change in behaviour comes with a check there. Flag one without.
-- The pull request should show the last lines of `ios/test-run.sh`.
+- The pull request should show the last lines of `ios/test-run.sh` or `android/test-run.sh`, whichever platform it changes.
 
 ## Docs
 
@@ -48,7 +48,7 @@ Every commit needs a `Signed-off-by:` line (the Developer Certificate of Origin,
 - Links say where they go, not "click here".
 - No moving picture that loops. One that plays once has a still picture for reduced motion. No sound that plays by itself.
 
-## Private data and later platforms
+## Private data and platforms
 
 - No private data from a real app in examples, tests or issues: names, labels, screenshots. Flag what looks like real people's data.
-- Android is early: real TalkBack on an emulator, with the same JSON lines. Where a name or a field can be neutral, it stays free of iOS.
+- Android has the same JSON lines, from real TalkBack on an emulator. It was tried on Android 17 only, and on no phone: flag a text that promises more, and a text about TalkOver as a whole that names only one platform. Where a name or a field can be neutral, it stays free of iOS.

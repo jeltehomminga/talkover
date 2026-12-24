@@ -12,9 +12,9 @@ TalkOver runs on your Mac and reads the app under test. These count as security 
 
 - A walk, an audit, a tree dump or a turn that writes data from the app under test to a file where the docs do not say it goes. A walk keeps screenshots only with `--pictures`, in the folder you name.
 - A value given to `run.sh`, such as a bundle id or a folder, that makes it run another command, or write or delete outside the place it names.
-- A way for another user or process on the Mac to make TalkOver act on a simulator or a file that its user did not name, for instance through the lock file or the stop file.
+- A way for another user or process on the Mac to make TalkOver act on a simulator, an Android device or a file that its user did not name, for instance through the lock file or the stop file.
 
-These do not count, and are welcome as normal issues: what VoiceOver says about an app, a walk that ends too early, and bugs in Apple's tools.
+These do not count, and are welcome as normal issues: what VoiceOver or TalkBack says about an app, a walk that ends too early, and bugs in the tools of Apple or Google.
 
 ## Which versions get fixes
 

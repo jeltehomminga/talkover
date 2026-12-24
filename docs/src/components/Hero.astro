@@ -2,20 +2,45 @@
 // SPDX-FileCopyrightText: 2026 The TalkOver contributors
 // SPDX-License-Identifier: Apache-2.0
 import Default from '@astrojs/starlight/components/Hero.astro';
-// ?url keeps the GIF out of Astro's image pipeline, which would not keep it animated.
-import walk from '../assets/walk.gif?url';
-import still from '../assets/walk-still.png?url';
+// ?url keeps the GIFs out of Astro's image pipeline, which would not keep them animated.
+import ios from '../assets/walk.gif?url';
+import iosStill from '../assets/walk-still.png?url';
+import android from '../assets/walk-android.gif?url';
+import androidStill from '../assets/walk-android-still.png?url';
 
 // Starlight's hero takes an image file or HTML, not a <picture>; its route data is a copy for each page.
 const { hero } = Astro.locals.starlightRoute.entry.data;
 if (hero && !hero.image) {
-  const alt =
-    "VoiceOver's ring on a row of Apple's Settings app. The caption bar at the bottom shows what VoiceOver says there, such as Accessibility, Button.";
+  const picture = (walk: string, still: string, alt: string) =>
+    `<picture><source srcset="${still}" media="(prefers-reduced-motion: reduce)"><img src="${walk}" width="640" height="956" alt="${alt}"></picture>`;
   hero.image = {
-    alt,
-    html: `<picture><source srcset="${still}" media="(prefers-reduced-motion: reduce)"><img src="${walk}" width="640" height="956" alt="${alt}"></picture>`,
+    alt: '',
+    html:
+      picture(
+        ios,
+        iosStill,
+        "On iOS: VoiceOver's ring on a row of Apple's Settings app. The caption bar at the bottom shows what VoiceOver says there, such as Accessibility, Button.",
+      ) +
+      picture(
+        android,
+        androidStill,
+        "On Android: TalkBack's green frame in a basket app with mistakes, on one element after the other, such as the picture of a milk carton that has no label.",
+      ),
   };
 }
 ---
 
 <Default {...Astro.props} />
+
+<style is:global>
+  /* Two walks side by side, iOS and Android; on a phone they stay side by side, smaller. */
+  .hero > .hero-html.hero-html {
+    gap: 1rem;
+    width: min(100%, 32rem);
+  }
+  @media (min-width: 50rem) {
+    .hero.hero {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

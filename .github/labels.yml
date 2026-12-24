@@ -10,7 +10,7 @@
   description: "A new command, option or field"
 - name: "voiceover-output"
   color: "#5319e7"
-  description: "VoiceOver said something odd in a walk"
+  description: "VoiceOver or TalkBack said something odd in a walk"
 - name: "needs-triage"
   color: "#ededed"
   description: "Not looked at yet"
