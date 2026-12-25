@@ -23,7 +23,7 @@ case $FAKE_RUN in
   no-end) step 1; exit 0 ;;
   texts)
     print -r -- '{"type":"step","schemaVersion":1,"index":1,"utterance":"Pay. Button. Double-tap to activate","possiblyTruncated":false,"texts":["Pay. Button","Double-tap to activate"],"moved":false,"ring":null,"seconds":1.2}'
-    print -r -- '{"type":"end","schemaVersion":1,"reason":"limit","steps":1}' ;;
+    print -r -- '{"type":"end","schemaVersion":1,"reason":"stayed","steps":1,"notReached":{"before":[],"after":[],"between":[{"type":"TextView","label":"Milk","identifier":"","frame":{"x":16,"y":136,"width":27.05,"height":20.19}}]}}' ;;
   *)
     step 1
     print -r -- '{"type":"stay","schemaVersion":1,"utterance":"Stop 1","possiblyTruncated":false,"moved":false,"ring":null,"seconds":0.4}'

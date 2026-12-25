@@ -133,6 +133,10 @@ while read -r line; do
     elif [[ $FAKE_MODE == late-move* && $at == 2 && ! -e $FAKE/slow ]]; then
       touch "$FAKE/slow"
       notes=$FAKE/later; go 3; notes=$FAKE/notes
+    elif [[ $FAKE_MODE == two-late && $at == 2 && ! -e $FAKE/slow ]]; then
+      touch "$FAKE/slow"
+      notes=$FAKE/later; go 3; go 4; notes=$FAKE/notes
+    elif [[ $FAKE_MODE == jump* && $at == 2 ]]; then go 4; edge=
     elif ((to <= last)); then
       go $to; edge=
       [[ $FAKE_MODE != says-again ]] || { notes=$FAKE/later; go $to; notes=$FAKE/notes; }
@@ -141,6 +145,7 @@ while read -r line; do
     fi
   elif [[ $FAKE_MODE == slow-back && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
   elif [[ $FAKE_MODE == late-back* && $at == 2 && $(grep -c . "$FAKE/swipes") -le 3 ]]; then notes=$FAKE/later; go 1; notes=$FAKE/notes
+  elif [[ $FAKE_MODE == late-round && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go $last; notes=$FAKE/notes
   elif ((to >= 1)); then go $to; edge=
   elif [[ -z $edge ]]; then edge=1
   else go $last; edge=
@@ -164,9 +169,16 @@ case $1 in
       about)
         [[ -e $FAKE/rtl ]] && rtl=true || rtl=false
         echo "    {\"android\":\"17\",\"talkback\":\"17.0\",\"density\":2,\"rotation\":$(cat "$FAKE/rotation"),\"rtl\":$rtl,\"n\":0}" ;;
-      on) [[ $FAKE_MODE == goes-off && $(grep -c . "$FAKE/swipes") -ge 3 ]] && echo '{"on":false}' || echo '{"on":true}' ;;
+      on)
+        echo asked >> "$FAKE/on"
+        if [[ $FAKE_MODE == never-on || $FAKE_MODE == goes-off && $(grep -c . "$FAKE/swipes") -ge 3 ||
+          $FAKE_MODE == on-late && $(grep -c . "$FAKE/on") -le 3 ]]; then echo '{"on":false}'; else echo '{"on":true}'; fi ;;
       voice) echo "$5" > "$FAKE/voice" ;;
-      tree) cat "$FAKE/tree" 2> /dev/null ;;
+      tree)
+        if [[ $FAKE_MODE == *one-tree && ! -e $FAKE/tree-1 ]]; then grep -v Bread "$FAKE/tree"
+        elif [[ $FAKE_MODE == *scrolled && ! -e $FAKE/tree-1 ]]; then sed '/Milk/s/"y":330/"y":331/' "$FAKE/tree"
+        else cat "$FAKE/tree" 2> /dev/null; fi
+        touch "$FAKE/tree-1" ;;
       wait | round)
         if [[ $6 == start && ! -s $FAKE/notes ]]; then
           at=1
@@ -358,8 +370,13 @@ broken_off() {
   check "by the next walk, before it installs its helper, and with the values from before the broken one"
   fresh
   FAKE_MODE=goes-off walk
-  [[ $? == 1 ]] && as_before && [[ $(grep -c . "$FAKE/swipes") == 3 ]] && said "TalkBack went off, so no swipe was made."
+  [[ $? == 1 ]] && as_before && [[ $(grep -c . "$FAKE/swipes") == 3 ]] && said "TalkBack is not on any more, or gave no answer, so no swipe was made."
   check "when TalkBack goes off in the middle: no more swipe, exit 1"
+  fresh
+  cp -R "$work/repo" "$here/" && sed -i '' 's/^talkback_limit=[0-9]*/talkback_limit=1/' "$here/repo/android/run.sh"
+  FAKE_MODE=never-on "$here/repo/bin/talkover" walk --udid $D > "$here/out" 2> "$here/err"
+  [[ $? == 1 && ! -s $here/out && ! -e $FAKE/swipes ]] && as_before && said "TalkBack did not come on within 1 seconds."
+  check "when TalkBack never comes on: no swipe, no line, exit 1"
   fresh
   FAKE_MODE=writes-late walk && as_before && [[ -e $FAKE/late ]]
   check "when Android writes its list once more"
@@ -421,6 +438,17 @@ END
   fresh
   FAKE_MODE=says-again walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "an element that TalkBack says once more is one step"
+  fresh
+  FAKE_MODE=on-late walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+  check "a walk waits until TalkBack is on"
+  fresh
+  FAKE_MODE=late-round walk
+  [[ $? == 1 && $(lines -r '.message // .index // .type' | tr '\n' ' ') == "start 1 TalkBack left the first element by itself"* ]] && as_before
+  check "a late move back, round to the last element, is no step: it ends the walk with an error"
+  fresh
+  printf '100|A\n200|B\n300|C\n400|D\n500|E\n' > "$FAKE/app"
+  FAKE_MODE=two-late walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B stay C D E stay end " ]]
+  check "two elements that TalkBack came to late are both there"
   fresh
   FAKE_MODE=cut-off walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "an answer that was cut off is asked for again"
@@ -485,6 +513,38 @@ more_lines() {
   { item Back 20; item Basket 110; item "Pay. Button" 500; item Help 500; } > "$FAKE/tree"
   walk && [[ $(lines 'select(.type == "end") | .notReached | [.before[], .after[]] | map([.label, .frame.y])') == '[["Back",10],["Help",250]]' ]]
   check "notReached: above the first stop and below the last, without what was heard"
+  between() { # what `between` has to be, then the walk's options; the app has four elements, and the tree what is in it
+    walk "${@:2}" && [[ $(lines -r 'select(.type == "end") | .notReached.between // [] | map(.label) | join(",")') == "$1" ]]
+  }
+  four() {
+    fresh
+    printf '100|Basket\n300|Milk\n500|Bread\n700|Pay\n' > "$FAKE/app"
+    { item Basket 130; item Milk 330; item Bread 530; item Pay 730; } > "$FAKE/tree"
+  }
+  four
+  FAKE_MODE=jump between Bread && [[ $(lines -c 'select(.type == "end") | .notReached | [.before, .after]') == "[[],[]]" ]]
+  check "notReached.between: an element that TalkBack went past"
+  four
+  between ""
+  check "not in a full walk"
+  four
+  FAKE_MODE=jump between "" --max-steps 2
+  check "not with --max-steps, which has no tree of the end"
+  four
+  item "The whole list" 90 | sed 's/"width":100,"height":40/"width":400,"height":700/' >> "$FAKE/tree"
+  item "4.20 euros" 710 >> "$FAKE/tree"
+  between ""
+  check "not a group around stops, and not a part of a stop"
+  four
+  item bread 1 >> "$FAKE/tree"
+  FAKE_MODE=jump between ""
+  check "not a label that is there twice"
+  four
+  FAKE_MODE="jump one-tree" between ""
+  check "not an element that is in one of the two trees only"
+  four
+  FAKE_MODE="jump scrolled" between ""
+  check "not when something moved between the two trees"
   fresh
   { item Basket 110; for ((i = 0; i < 6000; i++)); do echo "{\"type\":\"T\",\"label\":\"Row $i of a long page of the shop, with words\",\"identifier\":\"\",\"frame\":{\"x\":0,\"y\":500,\"width\":9,\"height\":9}}"; done; } > "$FAKE/tree"
   walk && [[ $(lines 'select(.type == "end") | .notReached.after | length') == 6000 ]]

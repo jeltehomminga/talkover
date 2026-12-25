@@ -109,10 +109,20 @@
           "description": "Wholly below the ring of the last stop, in a tree taken after VoiceOver is off again, on Android before TalkBack goes off. Empty with the reason limit.",
           "type": "array",
           "items": { "$ref": "#/$defs/missedElement" }
+        },
+        "between": {
+          "description": "Only on Android, and only when it is not empty: between the first and the last stop, in the trees of before and after with the same frame, with a label that no stop said and no other element has. Not with the reason limit.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/missedElement" },
+          "minItems": 1
         }
       },
       "required": ["before", "after"],
-      "anyOf": [{ "properties": { "before": { "type": "array", "minItems": 1 } } }, { "properties": { "after": { "type": "array", "minItems": 1 } } }]
+      "anyOf": [
+        { "properties": { "before": { "type": "array", "minItems": 1 } } },
+        { "properties": { "after": { "type": "array", "minItems": 1 } } },
+        { "required": ["between"] }
+      ]
     },
     "missedElement": {
       "description": "An element of the app's tree that VoiceOver was not on.",

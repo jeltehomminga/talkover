@@ -174,7 +174,7 @@ The walk ended: it made all the moves it was allowed (limit). The screen may go 
 
 ### Elements that the walk missed
 
-A walk can begin after the first element or end before the last one. So the runner compares its stops with the app's tree. It looks for controls and texts with a label above the ring of the first stop, in the tree from before VoiceOver came on, and leaves out those that are gone or in another place when it is off again. It looks for them below the ring of the last stop too, in a tree it takes when VoiceOver is off again, but not after `limit`. After `error` it does not look. An element counts as missed when no stop had its ring around it and no stop said its label.
+A walk can begin after the first element or end before the last one. So the runner compares its stops with the app's tree. It looks for controls and texts with a label above the ring of the first stop, in the tree from before VoiceOver came on, and leaves out those that are gone or in another place when it is off again. It looks for them below the ring of the last stop too, in a tree it takes when VoiceOver is off again, but not after `limit`. After `error` it does not look. An element counts as missed when no stop had its ring around it and no stop said its label. On Android it also looks between the first and the last stop, when nothing moved on the screen during the walk.
 
 What it finds is in the `notReached` field of the `end` line, and in a terminal in one more sentence. In doubt it leaves an element out. The field changes neither the `reason` nor the exit code. What it holds and leaves out: [end of a walk](/talkover/json-output/#end-of-a-walk).
 

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { after, beforeEach, test } from 'node:test';
+import type { End } from '../src/index.ts';
 import { cleanup, env, kept, pkg, reset } from './fakes.ts';
 
 after(cleanup);
@@ -39,11 +40,13 @@ test('walkAll without options: the app in front, which run.sh finds', async () =
   assert.equal(kept('args'), 'walk');
 });
 
-test('Android: without Xcode, with --android and --silent, and the texts of a stop', async () => {
+test('Android: without Xcode, with --android and --silent, the texts of a stop, and what was missed between stops', async () => {
   Object.assign(process.env, { FAKE_XCODE: 'none', FAKE_RUN: 'texts' });
-  const [stop] = await walkAll({ android: true, silent: true });
+  let end: End | undefined;
+  const [stop] = await walkAll({ android: true, silent: true, onEnd: (line) => (end = line) });
   assert.equal(kept('args'), 'walk --android --silent');
   assert.deepEqual(stop.texts, ['Pay. Button', 'Double-tap to activate']);
+  assert.deepEqual(end?.notReached?.between?.map(({ label }) => label), ['Milk']);
   await walkAll({ udid: 'emulator-5554' });
   assert.equal(kept('args'), 'walk --udid emulator-5554');
   process.env.FAKE_DEVICE = 'emulator-5556';

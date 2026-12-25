@@ -116,7 +116,7 @@ In the same basket, without the tooltip of the first remove button, one line cha
 
 ## What is different on Flutter
 
-On Android, one of the four walks went from the heading straight to the last button, and ended with `stayed` and exit code 0. That was right after the first start of the app, on a very busy Mac. The other three had all 8 stops. So compare the list with the screen, and walk again when stops are missing.
+On Android, one of the first four walks went from the heading straight to the last button, and ended with `stayed` and exit code 0. That was right after the first start of the app, on a very busy Mac. Since 0.14.0 such a walk ends with an error that asks you to walk again.
 
 On iOS:
 

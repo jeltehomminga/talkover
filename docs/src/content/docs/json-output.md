@@ -78,9 +78,9 @@ The walk of Settings has no `stay` line: it ended at its limit before VoiceOver 
 | `reason` | string | `"stayed"`, `"repeat"`, `"silent"`, `"limit"` or `"error"`. What each one means: [how a walk ends](/talkover/how-it-works/#how-a-walk-ends). On Android, `"stayed"` means that TalkBack stood still and then went round to the first element, or to a button of the system. That last move has no line |
 | `message` | string | Only with `"error"`: what went wrong, for instance `"The walk was stopped."` |
 | `steps` | number | The number of `step` lines without `repeat`. After an error, the number so far |
-| `notReached` | object | Only when the walk missed elements: those that the app's tree has above the first stop or below the last one, and that VoiceOver was not on |
+| `notReached` | object | Only when the walk missed elements: those that the app's tree has above the first stop or below the last one, on Android also between them, and that VoiceOver or TalkBack was not on |
 
-`notReached` always has both arrays, and at least one of them is not empty:
+`notReached` always has `before` and `after`, and at least one of its arrays is not empty:
 
 ```json
 "notReached":{"before":[{"type":"button","label":"Back","identifier":"","frame":{"x":1,"y":2,"width":3,"height":4}}],"after":[]}
@@ -90,11 +90,12 @@ The walk of Settings has no `stay` line: it ended at its limit before VoiceOver 
 |---|---|---|
 | `before` | array | Controls and texts with a label that are wholly above the ring of the first stop. From a tree taken before VoiceOver goes on, and only when they are still at that place after it is off again |
 | `after` | array | The same, wholly below the ring of the last stop. From a tree taken after VoiceOver is off again. Always empty with the reason `limit` |
+| `between` | array | Only on Android, and only when it is not empty: what lies between the first and the last stop, with the same frame in the tree of the first stop and in that of the end, and with a label that no stop said and no other element has. No stop's ring lies on it, and it lies around no stop. Not there with the reason `limit`, or when an element had moved at the end |
 
 Each element has `type`, `label`, `identifier` and `frame`, as in [a tree dump](#a-tree-dump). Here `label` is never empty and `frame` is never `null`.
 
 - **No `notReached` does not prove that VoiceOver reached everything.** In doubt an element is left out: a cell or a group with a label and what is inside it, the keyboard, an element partly off the screen, and an element whose label was heard. When the `ring` of the first or the last stop is `null`, that side stays empty.
-- **On Android the list can be longer.** Both trees are taken while TalkBack is on, and less is left out: a group with a label, what is inside it, and an element partly off the screen can be in it. There `type` is the last part of the class, such as `Button`, and `identifier` is the resource ID.
+- **On Android the list can be longer.** Both trees are taken while TalkBack is on, and less is left out of `before` and `after`: a group with a label, what is inside it, and an element partly off the screen can be in them. There `type` is the last part of the class, such as `Button`, and `identifier` is the resource ID.
 - **It is no judgement.** It says what the tree has and the walk has not. An app can hide an element from VoiceOver on purpose, or give it another place in the order.
 - With the reason `error` there is no `notReached`. The exit code of any other walk stays 0. In a terminal, a sentence after the end of the walk says how many elements there are, with at most three of their labels.
 

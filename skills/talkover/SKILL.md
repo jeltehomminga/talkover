@@ -119,7 +119,8 @@ The lines and the exit codes are as on iOS, except:
 - A row can lack its place in the list, such as "4 of 28", because TalkBack came on after the app drew the row. That is not a mistake in the app. To be sure, ask the user to turn TalkBack on, open the app again, and walk.
 - No text is cut off, so `possiblyTruncated` is always `false`, and `moved` is never `null`. `ring` is in dp.
 - `audit`, `tree`, `turn`, `--max-repeats` and `--max-silent` do not exist. After `stayed`, compare the steps with a screenshot from `--pictures` in place of the tree.
-- A walk can skip elements in the middle and still end with `stayed` and exit 0; `notReached` does not name those. It was seen once, on a very busy Mac. Walk again when elements are missing.
+- `notReached` can have `between`: elements between the first and the last stop that TalkBack went past. Name them and walk again. It holds only what is sure, so look at the screen too.
+- "TalkBack left the first element by itself" or "TalkBack did not come on within 60 seconds": the device is slow. Walk again when it is less busy.
 - A second element with the same frame is a `step` of its own. One `stay` line before the end is normal.
 - The first run says `Building the helper first, in <folder>.` and installs it. A silent stop takes a few seconds, not 9.
 - No `end` line and exit 1: the walk did not start. stderr says why, and there is no log of xcodebuild.
