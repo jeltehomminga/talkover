@@ -154,7 +154,7 @@ Look for five things. The lines are from walks of the small app, and most are in
 | An odd order | `Remove milk Button`, and then `Milk` | `Milk`, and then `Remove milk. Button. Double-tap to activate` | On iOS you hear the button before you hear what it is about |
 | The same words twice | `Gift wrap`, and then `Gift wrap Switch button off Double tap to toggle setting.` | `Gift wrap`, and then `OFF. Gift wrap. Switch. Double-tap to toggle` | A text and its control are two stops, where one would do |
 
-The icon's own character is often invisible in a terminal: `3. . Button` is such a button.
+The icon's own character is often invisible in a terminal: `3. . Button` is such a button. On iOS, the picture of a silent stop can still show the words of the stop before, so go by the line.
 
 The two screen readers can go through one screen in another order, as with the milk, so walk both.
 
@@ -193,7 +193,7 @@ In GitHub Actions, for iOS, TalkOver [walks and compares in one step](/talkover/
 - **What nobody opened:** a menu, a sheet, the next tab.
 - **Whether it is good.** TalkOver reports the words and does not judge.
 
-So at the end, turn the screen reader on and do the journey once yourself, with your eyes closed: from the first screen to the confirmation, with a mistake in the form on the way.
+So at the end, turn the screen reader on and do the journey once yourself, with your eyes closed: from the first screen to the confirmation, with a mistake in the form on the way. Someone who uses a screen reader every day hears more than we do, so ask them when you can.
 
 ## Add a link to a React Native app
 
