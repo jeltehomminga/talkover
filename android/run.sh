@@ -128,7 +128,7 @@ put_back() {
   [[ $went == back ]]
 }
 elsewhere="A run from another Mac or another user is up on this device."
-automation="A program that reads the screen through UiAutomation can have turned it off, such as uiautomator, Appium or Maestro."
+automation="A program that reads the screen through UiAutomation can be the cause, such as uiautomator, Appium or Maestro."
 
 doctor() {
   local -a failed devices
@@ -465,7 +465,7 @@ walk() {
     ask "about - - -" || { broken="The connection with the device broke off."; return 1; }
     about=$(print -rl -- $answer | jq -Rrc 'fromjson? | select(.android)')
     [[ -n $about ]] && break
-    ((SECONDS < back)) || { broken="The helper did not come on within $helper_limit seconds."; return 1; }
+    ((SECONDS < back)) || { broken="The helper did not come on within $helper_limit seconds. $automation"; return 1; }
     sleep 0.25
   done
   # The helper can be there long before TalkBack. Only asked, never turned on again: that would hide a TalkBack that ends.

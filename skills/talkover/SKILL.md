@@ -120,8 +120,9 @@ The lines and the exit codes are as on iOS, except:
 - No text is cut off, so `possiblyTruncated` is always `false`, and `moved` is never `null`. `ring` is in dp.
 - `audit`, `tree`, `turn`, `--max-repeats` and `--max-silent` do not exist. After `stayed`, compare the steps with a screenshot from `--pictures` in place of the tree.
 - `notReached` can have `between`: elements between the first and the last stop, or beside one of them, that TalkBack was not on. Name them and walk again. It holds only what is sure, and nothing after a scroll, so look at the screen too.
+- On a busy machine the name of an element can be missing, or stand in the next line, while the walk ends as normal. Walk again before you call it an unlabelled element.
 - "TalkBack left the first element by itself": the device is slow. Walk again when it is less busy.
-- "TalkBack did not come on within 90 seconds", on stderr and without any line: the same, or a program such as `uiautomator`, Appium or Maestro turned it off. Ask the user to stop that first.
+- "TalkBack did not come on within 90 seconds" or "The helper did not come on within 60 seconds", on stderr and without any line: the same, or a program such as `uiautomator`, Appium or Maestro turned it off. Ask the user to stop that first.
 - A second element with the same frame is a `step` of its own. One `stay` line before the end is normal.
 - The first run says `Building the helper first, in <folder>.` and installs it. A silent stop takes a few seconds, not 9.
 - No `end` line and exit 1: the walk did not start. stderr says why, and there is no log of xcodebuild.

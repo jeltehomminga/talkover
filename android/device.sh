@@ -126,7 +126,7 @@ warm_up() {
 }
 
 # Right after an install Android may not know the helper yet, and then takes it out of the list for good. Only the
-# helper goes back in: TalkBack that is gone was turned off.
+# helper goes back in: a person can have turned TalkBack off.
 again() {
   list=$(get enabled_accessibility_services) || return
   case $list in
@@ -152,10 +152,11 @@ exec 3>&1
   [ $question != voice ] || n=${engine:-null}
   case $question in
     off) echo '{"type":"off"}' >&3 ;;
-    about)
-      about=$(ask about)
-      case $about in
-        *'"android"'*) echo "$about" >&3 ;;
+    about | on) # before the first swipe
+      said=$(ask $question)
+      printf '%s\n' "$said" >&3
+      case $said in
+        *'"android"'* | *'"on"'*) ;;
         *) again ;;
       esac ;;
     *) ask $question $n $touch $most >&3 ;;

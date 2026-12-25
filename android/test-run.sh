@@ -70,7 +70,7 @@ case $1 in
       touch "$FAKE/late"
     elif [[ $FAKE_MODE == uninstalled ]]; then
       echo "${4/com.example\/.Other/}" > "$file"
-    elif [[ $FAKE_MODE == forgets && $3 == enabled* && ! -e $FAKE/forgot ]]; then # Android does not know the helper yet
+    elif [[ $FAKE_MODE == forgets-about && $3 == enabled* && ! -e $FAKE/forgot ]]; then # Android does not know the helper yet
       touch "$FAKE/forgot"
       echo "$4" | sed 's/dev.talkover[^:]*:*//' > "$file"
     else
@@ -199,7 +199,9 @@ case $1 in
         echo asked >> "$FAKE/about"
         [[ $FAKE_MODE != helper-never && ( $FAKE_MODE != helper-late || $(grep -c . "$FAKE/about") -gt 40 ) ]] || exit 0
         [[ -e $FAKE/rtl ]] && rtl=true || rtl=false
-        echo "    {\"android\":\"17\",\"talkback\":\"17.0\",\"density\":${FAKE_DENSITY:-2},\"rotation\":$(cat "$FAKE/rotation"),\"rtl\":$rtl,\"n\":0}" ;;
+        echo "    {\"android\":\"17\",\"talkback\":\"17.0\",\"density\":${FAKE_DENSITY:-2},\"rotation\":$(cat "$FAKE/rotation"),\"rtl\":$rtl,\"n\":0}"
+        [[ $FAKE_MODE != forgets-on || -e $FAKE/forgot ]] ||
+          { touch "$FAKE/forgot"; sed -i '' 's/dev.talkover[^:]*:*//' "$FAKE/settings/enabled_accessibility_services"; } ;;
       on)
         echo asked >> "$FAKE/on"
         if [[ $FAKE_MODE == never-on || $FAKE_MODE == goes-off && $(grep -c . "$FAKE/swipes") -ge 3 ||
@@ -481,8 +483,11 @@ END
   FAKE_MODE=says-again walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "an element that TalkBack says once more is one step"
   fresh
-  FAKE_MODE=forgets walk && as_before && [[ -e $FAKE/forgot && $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
-  check "a helper that Android took out of the list goes back in"
+  for question in about on; do
+    fresh
+    FAKE_MODE=forgets-$question walk && as_before && [[ -e $FAKE/forgot && $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+    check "a helper that Android took out of the list goes back in: at $question"
+  done
   fresh
   FAKE_MODE=on-late walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "a walk waits until TalkBack is on"
