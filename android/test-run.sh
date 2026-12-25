@@ -102,8 +102,10 @@ go() { # to an element
   IFS='|' read -r top words hint app <<< "$(sed -n "$1p" "$FAKE/app")"
   [[ $1 == "$(cat "$FAKE/at")" ]] && same=true || same=false
   echo $1 > "$FAKE/at"
+  frame="{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}"
+  [[ $top != - ]] || frame=null
   for same in $same ${FAKE_MODE:+$([[ $FAKE_MODE != *focus-twice ]] || echo true)}; do
-    note 600 "\"type\":\"focus\",\"package\":\"${app:-com.example.app}\",\"same\":$same,\"frame\":{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}"
+    note 600 "\"type\":\"focus\",\"package\":\"${app:-com.example.app}\",\"same\":$same,\"frame\":$frame"
   done
   [[ -z $words ]] || note 600 "\"type\":\"speech\",\"text\":\"$words\""
   [[ -z $hint ]] || note 900 "\"type\":\"speech\",\"text\":\"$hint\""
@@ -136,6 +138,11 @@ while read -r line; do
     elif [[ $FAKE_MODE == two-late && $at == 2 && ! -e $FAKE/slow ]]; then
       touch "$FAKE/slow"
       notes=$FAKE/later; go 3; go 4; notes=$FAKE/notes
+    elif [[ $FAKE_MODE == late-scroll && $at == 2 && ! -e $FAKE/slow ]]; then
+      touch "$FAKE/slow"
+      notes=$FAKE/later
+      note 600 '"type":"focus","package":"com.example.app","same":false,"frame":{"x":21,"y":700,"width":210,"height":100}'
+      go 3; notes=$FAKE/notes
     elif [[ $FAKE_MODE == jump* && $at == 2 ]]; then go 4; edge=
     elif ((to <= last)); then
       go $to; edge=
@@ -146,6 +153,8 @@ while read -r line; do
   elif [[ $FAKE_MODE == slow-back && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
   elif [[ $FAKE_MODE == late-back* && $at == 2 && $(grep -c . "$FAKE/swipes") -le 3 ]]; then notes=$FAKE/later; go 1; notes=$FAKE/notes
   elif [[ $FAKE_MODE == late-round && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go $last; notes=$FAKE/notes
+  elif [[ $FAKE_MODE == drawn-again && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
+    notes=$FAKE/later; echo 0 > "$FAKE/at"; go 1; notes=$FAKE/notes
   elif ((to >= 1)); then go $to; edge=
   elif [[ -z $edge ]]; then edge=1
   else go $last; edge=
@@ -175,7 +184,7 @@ case $1 in
           $FAKE_MODE == on-late && $(grep -c . "$FAKE/on") -le 3 ]]; then echo '{"on":false}'; else echo '{"on":true}'; fi ;;
       voice) echo "$5" > "$FAKE/voice" ;;
       tree)
-        if [[ $FAKE_MODE == *one-tree && ! -e $FAKE/tree-1 ]]; then grep -v Bread "$FAKE/tree"
+        if [[ $FAKE_MODE == *one-tree && -e $FAKE/tree-1 ]]; then grep -v Bread "$FAKE/tree"
         elif [[ $FAKE_MODE == *scrolled && ! -e $FAKE/tree-1 ]]; then sed '/Milk/s/"y":330/"y":331/' "$FAKE/tree"
         else cat "$FAKE/tree" 2> /dev/null; fi
         touch "$FAKE/tree-1" ;;
@@ -184,7 +193,9 @@ case $1 in
           at=1
           [[ $FAKE_MODE != late-start && $FAKE_MODE != late-back ]] || at=2
           [[ $FAKE_MODE != slow-back ]] || at=3
+          [[ $FAKE_MODE != no-element ]] || at=0
           echo $at > "$FAKE/at"
+          [[ $at != 0 ]] || { echo '{"at":1,"type":"speech","text":"TalkBack on"}' | tee "$FAKE/notes"; echo '{"type":"now","at":2000,"n":1}'; exit; }
           IFS='|' read -r top words hint <<< "$(sed -n ${at}p "$FAKE/app")"
           printf '%s\n' '{"at":1,"type":"speech","text":"TalkBack on"}' \
             "{\"at\":1,\"type\":\"focus\",\"package\":\"com.example.app\",\"same\":false,\"frame\":{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}}" \
@@ -446,6 +457,20 @@ END
   [[ $? == 1 && $(lines -r '.message // .index // .type' | tr '\n' ' ') == "start 1 TalkBack left the first element by itself"* ]] && as_before
   check "a late move back, round to the last element, is no step: it ends the walk with an error"
   fresh
+  printf '100|A\n200|B\n300|Back||com.android.systemui\n' > "$FAKE/app"
+  FAKE_MODE=late-round walk
+  [[ $? == 1 ]] && said "TalkBack left the first element by itself"
+  check "also when it goes to a button of the system"
+  fresh
+  FAKE_MODE=drawn-again walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+  check "not when the app only drew the first element again"
+  fresh
+  FAKE_MODE=no-element walk && [[ $(lines -r '.utterance // .type' | cut -c1-6 | tr '\n' ' ') == "start Basket Remove Pay. B stay end " && $(grep -c . "$FAKE/swipes") == 7 ]]
+  check "TalkBack that comes on without an element does not go round to the last one"
+  fresh
+  FAKE_MODE=late-scroll walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 stay 3 stay end " ]]
+  check "an element that scrolls while TalkBack comes to it late is one step"
+  fresh
   printf '100|A\n200|B\n300|C\n400|D\n500|E\n' > "$FAKE/app"
   FAKE_MODE=two-late walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B stay C D E stay end " ]]
   check "two elements that TalkBack came to late are both there"
@@ -511,7 +536,7 @@ more_lines() {
   fresh
   item() { echo "{\"type\":\"TextView\",\"label\":\"$1\",\"identifier\":\"\",\"frame\":{\"x\":0,\"y\":$2,\"width\":100,\"height\":40}}"; }
   { item Back 20; item Basket 110; item "Pay. Button" 500; item Help 500; } > "$FAKE/tree"
-  walk && [[ $(lines 'select(.type == "end") | .notReached | [.before[], .after[]] | map([.label, .frame.y])') == '[["Back",10],["Help",250]]' ]]
+  walk && [[ $(lines 'select(.type == "end") | .notReached | [.before, .after, .between] | map(map([.label, .frame.y])?)') == '[[["Back",10]],[["Help",250]]]' ]]
   check "notReached: above the first stop and below the last, without what was heard"
   between() { # what `between` has to be, then the walk's options; the app has four elements, and the tree what is in it
     walk "${@:2}" && [[ $(lines -r 'select(.type == "end") | .notReached.between // [] | map(.label) | join(",")') == "$1" ]]
@@ -530,11 +555,22 @@ more_lines() {
   four
   FAKE_MODE=jump between "" --max-steps 2
   check "not with --max-steps, which has no tree of the end"
+  for app in '700|Pay. 4 euros' '-|Pay'; do
+    four
+    sed -i '' "s/^700.*/$app/" "$FAKE/app" && item "Euros!" 430 >> "$FAKE/tree"
+    [[ $app == 7* ]] || printf '900|Terms\n' >> "$FAKE/app"
+    walk && [[ $(lines 'select(.type == "end") | .notReached.between') == null ]]
+    check "not what a stop said, and nothing when a stop has no ring: $app"
+  done
+  four
+  sed -i '' '/Milk/s/"y":330/"y":930/' "$FAKE/tree"
+  FAKE_MODE=jump between ""
+  check "not when a stop was in another place than in the trees"
   four
   item "The whole list" 90 | sed 's/"width":100,"height":40/"width":400,"height":700/' >> "$FAKE/tree"
-  item "4.20 euros" 710 >> "$FAKE/tree"
+  item "4.20 euros" 790 >> "$FAKE/tree"
   between ""
-  check "not a group around stops, and not a part of a stop"
+  check "not a group around stops, and not a part that hangs over the edge of a stop"
   four
   item bread 1 >> "$FAKE/tree"
   FAKE_MODE=jump between ""
