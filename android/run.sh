@@ -333,7 +333,7 @@ ask() {
 # app is not in front any more, $round when TalkBack went round to where it started, and the $fields of a line. $late
 # has the fields of each element that TalkBack came to after the last answer. An error goes to $broken.
 listen() { # the question, whether a swipe goes first, the swipe
-  local up explored off away turned try text lost
+  local up explored off away turned try text lost longer=0
   local -a all=()
   for ((try = 0; try < 3; try++)); do
     ask "$1 $n $2 4000 $3" || {
@@ -341,9 +341,10 @@ listen() { # the question, whether a swipe goes first, the swipe
       return 1
     }
     all+=($answer)
-    # Android breaks off an answer after 5 seconds, and a slow TalkBack can need longer for the name of an element.
-    if [[ $answer == *'"more":true'* && -z $stopped ]]; then
-      ((try -= 1))
+    # Android breaks off an answer after 5 seconds, and a slow TalkBack can need longer for the name of an element. Not
+    # without an end: an app can make its element anew again and again.
+    if [[ $answer == *'"more":true'* && longer -lt 4 ]] && may_go_on; then
+      ((longer += 1, try = -1))
       all=()
       set -- "$1" "$2" ""
       continue
@@ -391,8 +392,10 @@ listen() { # the question, whether a swipe goes first, the swipe
           | select(test("\\S") and (. as $text | $last.utterance // "" | contains($text) | not)) | tojson) | join(", ")),
       ([range($moved_late | length) as $i | $earlier[$moved_late[$i]:$moved_late[$i + 1]]
           # After the first element another app counts too: a move back can go to a button of the system.
-          | select(.[0].package == $app or $moves == 1) | fields(0)] as $late
-        | $late[] | tojson)')"
+          | select(.[0].package == $app or $moves == 1)] as $late
+        | range($late | length) as $i | ($late[$i] | fields(0))
+        # A row with its words in its children, that was drawn again before TalkBack said them.
+        | select(.utterance or $late[$i + 1][0].view != true) | tojson)')"
     [[ $now == (-1|<->) ]] || now=-1
     [[ $off == true || $explored == true ]] && break
     # Without the last line it took too long. The same notes come again with the next answer.
@@ -417,7 +420,7 @@ listen() { # the question, whether a swipe goes first, the swipe
     broken="TalkBack is not in $front: something else is over it."
   fi
   n=$now
-  [[ -z $lost ]] || ((! index)) || say "TalkBack was late: around step $index it still said $lost when the walk had gone on. No line has these words."
+  [[ -z $lost ]] || ((! index)) || say "After step $index TalkBack also said $lost, too late for its line. No line has these words."
   [[ -z $broken ]]
 }
 
@@ -554,14 +557,14 @@ walk() {
     if (($#late && moves == 1)); then
       # Only its place and its words tell it when TalkBack went away and came back, or when the app made it anew.
       if jq -e --argjson late "$late[-1]" --argjson count $#late '.ring and $late.ring and ([.ring, $late.ring | [.width, .height]] | .[0] == .[1]) and
-        (if $late.utterance then .utterance == $late.utterance else $count > 1 end) and
+        (if $late.utterance then .utterance == $late.utterance else $count > 1 or .ring == $late.ring end) and
           (.ring.x - $late.ring.x | fabs) < .ring.width / 2 and (.ring.y - $late.ring.y | fabs) < .ring.height / 2' <<< "$first" > /dev/null; then
         late=()
-      elif { [[ $moved != true ]] && ! after_first; } || [[ $out == true ]] || jq -e --argjson now "$fields" '.ring and .ring == $now.ring' <<< "$first" > /dev/null ||
+      elif if [[ $moved != true ]]; then ! after_first; else [[ $out == true ]] || jq -e --argjson now "$fields" '.ring and .ring == $now.ring' <<< "$first" > /dev/null ||
         # But below the last row that shows, a list can go on. Then something lies between the first element and that row.
         jq -nRe --argjson late "$late[-1]" --argjson first "$first" --argjson density $density '$first.ring and $late.ring and
           any(inputs | fromjson? | .frame | map_values(. / $density); .y + 0.1 > $first.ring.y + $first.ring.height
-            and .y + .height < $late.ring.y + 0.1)' "$run/above" > /dev/null; then
+            and .y + .height < $late.ring.y + 0.1)' "$run/above" > /dev/null; fi; then
         broken=${broken:-TalkBack left the first element by itself: the device was slow. Walk again.}
         return 1
       fi

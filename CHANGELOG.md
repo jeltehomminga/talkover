@@ -8,7 +8,7 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- On Android, words that TalkBack says after the walk has gone on are no longer in the line of the next element. A message on stderr names them, because no line has them.
+- On Android, words that TalkBack says after the walk has gone on, and before it is on the next element, are no longer in the line of that element. A message on stderr names them, because no line has them. The npm library shows it with `verbose: true`.
 
 ### Fixed
 

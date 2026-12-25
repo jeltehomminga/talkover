@@ -5,6 +5,7 @@ package dev.talkover.helper;
 import android.os.SystemClock;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.function.Supplier;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -51,7 +52,8 @@ final class Notes {
         case "up" -> move.up = true;
         case "focus" -> {
           move.moved = true;
-          if (note.optBoolean("element")) break;
+          // Drawn again, or an element that cannot be told: neither gets the time of a new one.
+          if (note.optBoolean("element") || note.optBoolean("view") && move.came != 0 || !note.has("same")) break;
           move.came = note.getLong("at");
           // A late hint of the element before can come after the finger too.
           if (move.last >= note.optLong("made") && move.texts > 0) break;
@@ -97,15 +99,15 @@ final class Notes {
 
   /**
    * How long TalkBack may take for its next word, because it did not say a name of the element that it came to: any line
-   * of `names`. 0 when it did, when there is none, and when its time is up.
+   * of `names`, which can take a question to the app. 0 when it did, when there is none, and when its time is up.
    */
-  static long patience(Move move, String names) {
+  static long patience(Move move, Supplier<String> names) {
     long now = SystemClock.uptimeMillis();
     long most = move.texts == 0 ? NAME : 2500;
     if (move.came == 0 || now - move.came >= NAME || now - move.last >= most) return 0;
     String said = letters(move.said.toString());
     boolean named = false;
-    for (String name : names.split("\n")) {
+    for (String name : names.get().split("\n")) {
       String letters = letters(name);
       if (letters.isEmpty()) continue; // such as the sign of an icon font
       if (said.contains(letters)) return 0;

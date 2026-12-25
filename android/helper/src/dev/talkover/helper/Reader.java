@@ -88,7 +88,8 @@ public final class Reader extends AccessibilityService {
     if (node == null) return note.put("frame", JSONObject.NULL);
     JSONObject frame = frame(node);
     boolean same = node.equals(here) && frame.toString().equals(frame(here).toString());
-    note.put("frame", frame).put("same", same).put("element", node.equals(here) && sameWords(node, here, same));
+    note.put("frame", frame).put("same", same).put("view", node.equals(here))
+        .put("element", node.equals(here) && sameWords(node, here, same));
     if (!same) before = here; // Android can name an element twice in one move
     here = node;
     return note;
@@ -184,7 +185,7 @@ public final class Reader extends AccessibilityService {
         long end = SystemClock.uptimeMillis() + Long.parseLong(args[3]);
         Notes.settle(n, touch, end - SystemClock.uptimeMillis(), 0);
         long least;
-        while ((least = Notes.patience(Notes.move(n, touch), words(here))) > 0
+        while ((least = Notes.patience(Notes.move(n, touch), () -> words(here))) > 0
             && Notes.settle(n, touch, end - SystemClock.uptimeMillis(), least)) {}
         ArrayList<JSONObject> notes = Notes.after(n);
         for (JSONObject note : notes) out.println(note);

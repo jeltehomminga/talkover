@@ -146,6 +146,12 @@ while read -r line; do
     elif [[ $FAKE_MODE == late-move* && $at == 2 && ! -e $FAKE/slow ]]; then
       touch "$FAKE/slow"
       notes=$FAKE/later; go 3; notes=$FAKE/notes
+    elif [[ $FAKE_MODE == late-row && $at == 2 && ! -e $FAKE/slow ]]; then
+      touch "$FAKE/slow"
+      notes=$FAKE/later
+      note 600 '"type":"focus","package":"com.example.app","same":false,"frame":{"x":21,"y":700,"width":210,"height":100}'
+      go 3; notes=$FAKE/notes
+      sed -i '' '2s/"same":false/"same":false,"view":true/' "$FAKE/later"
     elif [[ $FAKE_MODE == two-late && $at == 2 && ! -e $FAKE/slow ]]; then
       touch "$FAKE/slow"
       notes=$FAKE/later; go 3; go 4; notes=$FAKE/notes
@@ -180,6 +186,8 @@ while read -r line; do
     notes=$FAKE/later; low "Basket. Heading"; notes=$FAKE/notes
   elif [[ $FAKE_MODE == drawn-silent && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
     notes=$FAKE/later; note 600 '"type":"focus","package":"com.example.app","same":false,"element":true,"frame":{"x":21,"y":120,"width":210,"height":100}'; notes=$FAKE/notes
+  elif [[ $FAKE_MODE == made-anew && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
+    notes=$FAKE/later; note 600 '"type":"focus","package":"com.example.app","same":false,"frame":{"x":21,"y":100,"width":210,"height":100}'; notes=$FAKE/notes
   elif [[ $FAKE_MODE == there-and-back && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go 2; go 1; notes=$FAKE/notes
   elif [[ $FAKE_MODE == round-again && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
     notes=$FAKE/later; go $last; notes=$FAKE/notes; edge=1
@@ -256,7 +264,7 @@ case $1 in
         round=false
         [[ $4 == wait ]] || round=$(cat "$FAKE/round")
         [[ $FAKE_MODE != turns || $(grep -c . "$FAKE/swipes") -lt 5 ]] || echo 1 > "$FAKE/rotation"
-        echo "{\"type\":\"now\",\"at\":2000,\"n\":$(grep -c . "$FAKE/notes"),\"round\":$round,\"rotation\":$(cat "$FAKE/rotation"),\"front\":\"$(cat "$FAKE/front")\"}" ;;
+        echo "{\"type\":\"now\",\"at\":2000,\"n\":$(grep -c . "$FAKE/notes"),\"round\":$round,\"more\":$([[ $FAKE_MODE == more-always ]] && echo true || echo false),\"rotation\":$(cat "$FAKE/rotation"),\"front\":\"$(cat "$FAKE/front")\"}" ;;
     esac ;;
 esac
 exit 0
@@ -526,10 +534,13 @@ END
   sed -i '' 's/|Double-tap to activate$//' "$FAKE/app"
   FAKE_MODE=late-hint walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start Basket. Heading Remove milk. Button Pay. Button stay end " ]]
   check "a hint that comes after the finger is not given to the next element"
-  said 'around step 2 it still said "Double-tap to activate" when the walk had gone on. No line has these words.'
+  said 'After step 2 TalkBack also said "Double-tap to activate", too late for its line. No line has these words.'
   check "and a message says so"
   fresh
-  FAKE_MODE=late-hint walk && diff "$here/out" "$here/whole" && ! said "TalkBack was late"
+  FAKE_MODE=more-always walk && diff "$here/out" "$here/whole"
+  check "and not without an end"
+  fresh
+  FAKE_MODE=late-hint walk && diff "$here/out" "$here/whole" && ! said "TalkBack also said"
   check "not when the line has these words"
   fresh
   FAKE_MODE=early-words walk && [[ $(lines -r 'select(.index == 3) | .utterance') == "To pay. Pay. Button. Double-tap to activate" ]]
@@ -540,6 +551,9 @@ END
   fresh
   FAKE_MODE=helper-late walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "and until the helper answers, also after more than 40 questions"
+}
+
+the_first() { # how TalkBack comes to the first element, and what it does right after that
   fresh
   FAKE_MODE=late-round walk
   [[ $? == 1 && $(lines -r '.message // .index // .type' | tr '\n' ' ') == "start 1 TalkBack left the first element by itself"* ]] && as_before
@@ -565,7 +579,7 @@ END
   printf '100|Offer 1\n100|Offer 2\n300|Pay\n' > "$FAKE/app"
   FAKE_MODE=app-moves walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start Offer 1 Offer 2 Pay stay end " ]]
   check "and a new element in the place of the first is a step"
-  for mode in drawn-low drawn-silent there-and-back; do
+  for mode in drawn-low drawn-silent made-anew there-and-back; do
     fresh
     FAKE_MODE=$mode walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
     check "not when the first element is where TalkBack is again: $mode"
@@ -577,6 +591,11 @@ END
   printf '100|A\n200|B\n' > "$FAKE/app"
   FAKE_MODE=app-moves walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B stay end " ]]
   check "not on a screen with two elements, when the app put TalkBack on the second"
+  fresh
+  printf '100|A\n400|B\n' > "$FAKE/app"
+  echo '{"type":"TextView","label":"Text","identifier":"","frame":{"x":21,"y":220,"width":100,"height":40}}' > "$FAKE/tree"
+  FAKE_MODE=app-moves walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B stay end " ]]
+  check "also with a text between them that TalkBack does not stop at"
   for second in '100,"x":300' '100,"x":22'; do
     fresh
     printf '100|A\n%s|B\n300|C\n' "$second" > "$FAKE/app"
@@ -632,9 +651,16 @@ END
   FAKE_MODE=round-list walk
   [[ $? == 1 ]] && said "TalkBack left the first element by itself"
   check "also when that row has the size and the words of the first"
+}
+
+late_ones() {
   fresh
   FAKE_MODE=late-scroll walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 stay 3 stay end " ]]
   check "an element that scrolls while TalkBack comes to it late is one step"
+  fresh
+  printf '100|A\n200|B\n300|C\n400|D\n500|E\n' > "$FAKE/app"
+  FAKE_MODE=late-row walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B stay C D E stay end " ]]
+  check "a row that comes late and is drawn again before its words is one step"
   fresh
   printf '100|A\n200|B\n300|C\n400|D\n500|E\n' > "$FAKE/app"
   FAKE_MODE=two-late walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B stay C D E stay end " ]]
@@ -884,11 +910,12 @@ public class JSONObject {
   public String getString(String key) { return (String) map.get(key); }
   public long getLong(String key) { return (Long) map.get(key); }
   public long optLong(String key) { return map.get(key) == null ? 0 : getLong(key); }
+  public boolean has(String key) { return map.containsKey(key); }
   public boolean optBoolean(String key) { return map.get(key) == Boolean.TRUE; }
 }
 END
-  # Its arguments: most, least, the name of the element, then the notes, each as type:milliseconds, speech:milliseconds:text or, for the
-  # element of before, focus:milliseconds:again.
+  # Its arguments: most, least, the name of the element, then the notes, each as type:milliseconds, speech:milliseconds:text or
+  # focus:milliseconds:what, with "element" for the one of before, "view" for its view alone and "none" for nothing.
   cat > "$here/Wait.java" << 'END'
 package dev.talkover.helper;
 import org.json.JSONObject;
@@ -900,8 +927,10 @@ class Wait {
         for (int i = 3; i < args.length; i++) {
           String[] note = args[i].split(":", 3);
           Thread.sleep(Math.max(0, start + Long.parseLong(note[1]) - System.nanoTime() / 1000000));
-          Notes.add(note[0], new JSONObject().put("text", note.length > 2 ? note[2] : null)
-              .put("element", note[0].equals("focus") && note.length > 2).put("made", android.os.SystemClock.uptimeMillis()));
+          String what = note.length > 2 ? note[2] : "";
+          JSONObject json = new JSONObject().put("text", what).put("made", android.os.SystemClock.uptimeMillis())
+              .put("element", what.equals("element")).put("view", what.equals("element") || what.equals("view"));
+          Notes.add(note[0], what.equals("none") ? json : json.put("same", false));
         }
       } catch (Exception e) {
         throw new IllegalStateException(e);
@@ -910,7 +939,7 @@ class Wait {
     notes.setDaemon(true);
     notes.start();
     boolean quiet = Notes.settle(0, true, Long.parseLong(args[0]), Long.parseLong(args[1]));
-    System.out.println(quiet + " " + (System.nanoTime() / 1000000 - start) + " " + Notes.patience(Notes.move(0, true), args[2]));
+    System.out.println(quiet + " " + (System.nanoTime() / 1000000 - start) + " " + Notes.patience(Notes.move(0, true), () -> args[2]));
   }
 }
 END
@@ -925,7 +954,9 @@ END
   waits after 4000 3000 'Gift wrap' down:0 up:50 focus:100 'speech:400:Gift-wrap. Switch'
   waits most 1300 0 Pay down:0 up:50 focus:100
   waits hint 4000 0 Pay down:0 speech:50:Double-tap up:60 focus:100
-  waits again 4000 0 Pay down:0 up:50 focus:100 speech:200:Pay focus:300:again
+  waits again 4000 0 Pay down:0 up:50 focus:100 speech:200:Pay focus:300:element
+  waits row 4000 0 Pay down:0 up:50 focus:100 speech:200:Pay focus:300:view
+  waits lost 4000 0 Pay down:0 up:50 focus:100:none
   waits before 4000 0 Pay focus:0 speech:10:Milk speech:20:Button down:100 up:150 focus:200
   wait
   waited() { # which one, what it says, the milliseconds it takes at least and less than, and those TalkBack still gets
@@ -943,6 +974,8 @@ END
   waited most false 1300 2000 15000 "an end before TalkBack was quiet is told"
   waited hint true 2600 3300 15000 "nor is a hint that comes before the next element a word of it"
   waited again true 1300 2000 0 "an element that is named again after its words has them"
+  waited row true 1300 2000 0 "also when only its view is known to be the same"
+  waited lost true 2600 3300 0 "an element that cannot be told gets no more time"
   waited before true 2700 3400 15000 "words from before the finger do not count"
 }
 
@@ -1005,7 +1038,7 @@ which_run() {
 }
 
 # The groups side by side, each with its own folder, and what they print one after the other.
-groups=(goes_back broken_off old_values by_hand the_lines the_screen more_lines refusals the_build the_wait which_run)
+groups=(goes_back broken_off old_values by_hand the_lines the_first late_ones the_screen more_lines refusals the_build the_wait which_run)
 for group in "${groups[@]}"; do
   mkdir "$work/$group"
   (trap - EXIT; here=$work/$group; : > "$here/err"; $group; exit $failed) > "$work/$group.log" 2>&1 &
