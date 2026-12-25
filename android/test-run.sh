@@ -54,7 +54,7 @@ printf '#!/bin/bash\n[[ ! -e $FAKE/no-xcode ]]\n' > "$work/bin/xcode-select"
 printf '#!/bin/bash\n[[ ! -e $FAKE/no-xcode ]] || touch "$FAKE/window"\n[[ ! -e $FAKE/booted ]] || echo "    iPhone (A) (Booted) "\n' > "$work/bin/xcrun"
 printf '#!/bin/bash\n[[ -e $FAKE/booting ]]\n' > "$work/bin/pgrep"
 
-printf '#!/bin/bash\n[[ $1 != 0.25 ]] || echo pause >> "$FAKE/pauses"\nexec /bin/sleep "$1"\n' > "$work/bin/sleep"
+printf '#!/bin/bash\n[[ $1 != 0.25 ]] || echo pause >> "$FAKE/pauses"\n[[ $FAKE_MODE != helper-late || $1 != 0.25 ]] || exit 0\nexec /bin/sleep "$1"\n' > "$work/bin/sleep"
 
 cat > "$work/android-bin/settings" << 'END'
 #!/bin/bash
@@ -70,6 +70,9 @@ case $1 in
       touch "$FAKE/late"
     elif [[ $FAKE_MODE == uninstalled ]]; then
       echo "${4/com.example\/.Other/}" > "$file"
+    elif [[ $FAKE_MODE == forgets && $3 == enabled* && ! -e $FAKE/forgot ]]; then # Android does not know the helper yet
+      touch "$FAKE/forgot"
+      echo "$4" | sed 's/dev.talkover[^:]*:*//' > "$file"
     else
       echo "$4" > "$file"
     fi ;;
@@ -193,6 +196,8 @@ case $1 in
     echo "SERVICE dev.talkover.helper/.Reader"
     case $4 in
       about)
+        echo asked >> "$FAKE/about"
+        [[ $FAKE_MODE != helper-never && ( $FAKE_MODE != helper-late || $(grep -c . "$FAKE/about") -gt 40 ) ]] || exit 0
         [[ -e $FAKE/rtl ]] && rtl=true || rtl=false
         echo "    {\"android\":\"17\",\"talkback\":\"17.0\",\"density\":${FAKE_DENSITY:-2},\"rotation\":$(cat "$FAKE/rotation"),\"rtl\":$rtl,\"n\":0}" ;;
       on)
@@ -401,10 +406,14 @@ broken_off() {
   [[ $? == 1 ]] && as_before && [[ $(grep -c . "$FAKE/swipes") == 3 ]] && said "TalkBack is not on any more, or gave no answer, so no swipe was made."
   check "when TalkBack goes off in the middle: no more swipe, exit 1"
   fresh
-  cp -R "$work/repo" "$here/" && sed -i '' 's/^talkback_limit=[0-9]*/talkback_limit=1/' "$here/repo/android/run.sh"
+  cp -R "$work/repo" "$here/" && sed -i '' -E 's/^(helper|talkback)_limit=[0-9]+/\1_limit=1/' "$here/repo/android/run.sh"
   FAKE_MODE=never-on "$here/repo/bin/talkover" walk --udid $D > "$here/out" 2> "$here/err"
   [[ $? == 1 && ! -s $here/out && ! -e $FAKE/swipes ]] && as_before && said "TalkBack did not come on within 1 seconds."
   check "when TalkBack never comes on: no swipe, no line, exit 1"
+  fresh
+  FAKE_MODE=helper-never "$here/repo/bin/talkover" walk --udid $D > "$here/out" 2> "$here/err"
+  [[ $? == 1 && ! -s $here/out && ! -e $FAKE/swipes ]] && as_before && said "The helper did not come on within 1 seconds."
+  check "when the helper never answers: the same"
   fresh
   FAKE_MODE=never-on /usr/bin/perl -e 'setpgrp; exec @ARGV' "$talkover" walk --udid $D > "$here/out" 2> "$here/err" &
   pid=$!
@@ -472,8 +481,14 @@ END
   FAKE_MODE=says-again walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "an element that TalkBack says once more is one step"
   fresh
+  FAKE_MODE=forgets walk && as_before && [[ -e $FAKE/forgot && $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+  check "a helper that Android took out of the list goes back in"
+  fresh
   FAKE_MODE=on-late walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "a walk waits until TalkBack is on"
+  fresh
+  FAKE_MODE=helper-late walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+  check "and until the helper answers, also after more than 40 questions"
   fresh
   FAKE_MODE=late-round walk
   [[ $? == 1 && $(lines -r '.message // .index // .type' | tr '\n' ' ') == "start 1 TalkBack left the first element by itself"* ]] && as_before

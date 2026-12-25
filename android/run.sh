@@ -15,7 +15,8 @@ source "$here/adb.zsh"
 oldest=12 # of Android: the first with the shell tool uinput
 tried=17
 talkback=com.google.android.marvin.talkback
-talkback_limit=90 # seconds for it to come on: on a new, very busy emulator it took 48
+helper_limit=60   # seconds for the helper to answer after it was turned on: on a new, very busy emulator it took 17
+talkback_limit=90 # seconds for TalkBack to come on after that: there it took 48
 page=https://jeltehomminga.github.io/talkover/android/
 usage="Usage: $0 walk [--udid <serial>] [--bundle-id <package>] [--max-steps n] [--pause seconds] [--pictures folder] [--silent] [--out file]
        $0 doctor [--udid <serial>]
@@ -459,14 +460,14 @@ walk() {
   [[ $ready != busy ]] || { broken="$elsewhere"; return 1; }
   [[ $ready == ready ]] || { broken="TalkBack could not be turned on."; return 1; }
   # The question of `about` has no use for the other words of the line.
-  for back in {1..40}; do
-    [[ -z $stopped ]] || return 1
+  for ((back = SECONDS + helper_limit; 1; )); do
+    may_go_on || return 1
     ask "about - - -" || { broken="The connection with the device broke off."; return 1; }
     about=$(print -rl -- $answer | jq -Rrc 'fromjson? | select(.android)')
     [[ -n $about ]] && break
+    ((SECONDS < back)) || { broken="The helper did not come on within $helper_limit seconds."; return 1; }
     sleep 0.25
   done
-  [[ -n $about ]] || { broken="The helper did not come on."; return 1; }
   # The helper can be there long before TalkBack. Only asked, never turned on again: that would hide a TalkBack that ends.
   for ((back = SECONDS + talkback_limit; 1; )); do
     may_go_on || return 1
