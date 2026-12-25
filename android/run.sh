@@ -371,16 +371,18 @@ listen() { # the question, whether a swipe goes first, the swipe
       | ($notes | last_of("now")) as $now | ($notes | last_of("down")) as $down
       # What came before the swipe belongs to the element before; at the start only the words of the element count.
       | ($notes | map(.type) | rindex(if $touch == "touch" then "down" else "focus" end) // 0) as $from
-      | $notes[$from:] as $since | ($since | map(.type == "focus" and .element != true) | index(true) // 0) as $new
-      # So does a hint that comes after the finger, but was said before TalkBack went on. That line is out already.
-      | ($since[:$new] | map(select(.type == "speech" and .at < ($since[$new].made // 0)))) as $behind
-      | ($since - $behind) as $own
-      | ($own | last_of("focus")) as $focus
-      | ($own | fields(((($now.at // 0) - ($down.at // $now.at // 0)) / 10 | round) / 100)) as $fields
       | (if $touch == "touch" then $notes[:$from] else [] end) as $earlier
       # The element of before that was drawn again, at another place too, is not one more. On the way to the first
       # element its new place counts.
       | ($earlier | map(.type == "focus" and .same != true and (.element != true or $moves == 0)) | indices(true)) as $moved_late
+      | $notes[$from:] as $since | ($since | map(.type == "focus" and .element != true) | index(true)) as $new
+      # So do words that come after the finger, but before TalkBack went on. When the line of that element is out, they
+      # are in no line; an element that came late still gets them.
+      | ($since[:$new // if $moved_late == [] then 0 else null end]
+          | map(select(.type == "speech" and ($new == null or .at < ($since[$new].made // 0))))) as $behind
+      | ($since - $behind) as $own
+      | ($own | last_of("focus")) as $focus
+      | ($own | fields(((($now.at // 0) - ($down.at // $now.at // 0)) / 10 | round) / 100)) as $fields
       | ([($notes | last_of("off") != null), ($now.n // -1), ($notes | last_of("up") != null),
           ($notes | last_of("explore") != null), $fields.moved, ($fields.moved and $focus.package != $app),
           # From the first element to itself: there is no other one.
@@ -388,9 +390,10 @@ listen() { # the question, whether a swipe goes first, the swipe
             or $index <= 1 and $focus != null and all($own[]; .type != "focus" or .same == true)), ($now.front != null and $now.front != $app),
           ($now.rotation != null and $now.rotation != $rotation)] | map(tostring | gsub("\\s"; "")) | join(" ")),
       ($fields | tojson),
-      ($earlier[:$moved_late[0]] + $behind | map(select(.type == "speech") | .text
+      ($earlier[:$moved_late[0]] + if $moved_late == [] then $behind else [] end | map(select(.type == "speech") | .text
           | select(test("\\S") and (. as $text | $last.utterance // "" | contains($text) | not)) | tojson) | join(", ")),
       ([range($moved_late | length) as $i | $earlier[$moved_late[$i]:$moved_late[$i + 1]]
+            + if $i + 1 == ($moved_late | length) then $behind else [] end
           # After the first element another app counts too: a move back can go to a button of the system.
           | select(.[0].package == $app or $moves == 1)] as $late
         | range($late | length) as $i | ($late[$i] | fields(0))

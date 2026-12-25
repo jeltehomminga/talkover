@@ -135,6 +135,7 @@ while read -r line; do
   [[ ! -e $FAKE/later ]] || { cat "$FAKE/later" >> "$notes"; mv "$FAKE/later" "$FAKE/was-later"; }
   note 500 '"type":"down"'
   [[ $FAKE_MODE != touch ]] || note 500 '"type":"explore"'
+  [[ $FAKE_MODE != late-words* || ! -s $FAKE/was-later || $at != 3 || -e $FAKE/said ]] || { touch "$FAKE/said"; note 520 '"type":"speech","text":"C"'; }
   [[ $FAKE_MODE != late-hint || $at != 2 ]] || note 520 '"type":"speech","text":"Double-tap to activate"'
   [[ $FAKE_MODE != early-words || $at != 2 ]] || note 580 '"type":"speech","text":"To pay"'
   [[ $FAKE_MODE != late-start || $(grep -c . "$FAKE/swipes") != 1 ]] || note 500 '"type":"speech","text":"Remove milk"'
@@ -152,6 +153,10 @@ while read -r line; do
       note 600 '"type":"focus","package":"com.example.app","same":false,"frame":{"x":21,"y":700,"width":210,"height":100}'
       go 3; notes=$FAKE/notes
       sed -i '' '2s/"same":false/"same":false,"view":true/' "$FAKE/later"
+    elif [[ $FAKE_MODE == late-words && $at == 2 && ! -e $FAKE/slow ]]; then
+      touch "$FAKE/slow"
+      notes=$FAKE/later; go 3; notes=$FAKE/notes
+      sed -i '' '/speech/d' "$FAKE/later"
     elif [[ $FAKE_MODE == two-late && $at == 2 && ! -e $FAKE/slow ]]; then
       touch "$FAKE/slow"
       notes=$FAKE/later; go 3; go 4; notes=$FAKE/notes
@@ -660,6 +665,13 @@ late_ones() {
   FAKE_MODE=late-scroll walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 stay 3 stay end " ]]
   check "an element that scrolls while TalkBack comes to it late is one step"
   fresh
+  printf '100|A\n200|B\n300|C\n400|D\n500|E\n' > "$FAKE/app"
+  for last in '400|D' ''; do
+    printf '100|A\n200|B\n300|C\n%s\n' "$last" | grep . > "$FAKE/app"
+    FAKE_MODE=late-words walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B stay C ${last:+D stay }"* ]] && ! said "also said"
+    check "an element that comes late has the words that TalkBack says after the finger: ${last:-the last one}"
+    fresh
+  done
   printf '100|A\n200|B\n300|C\n400|D\n500|E\n' > "$FAKE/app"
   FAKE_MODE=late-row walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B stay C D E stay end " ]]
   check "a row that comes late and is drawn again before its words is one step"
