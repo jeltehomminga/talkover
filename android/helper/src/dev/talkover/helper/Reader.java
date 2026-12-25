@@ -30,7 +30,8 @@ import org.json.JSONObject;
  * <pre>
  *   about                         the versions, the screen, whether it reads from right to left, and the notes so far
  *   on                            whether TalkBack is on and takes the touches, so that no swipe reaches the app
- *   wait n touch|start most       waits until TalkBack is done, then the notes after number n and a `now` line
+ *   wait n touch|start most       waits until TalkBack is done, then the notes after number n and a `now` line; with
+ *                                 `more` in it TalkBack is not done, and the same question has to come again
  *   round n touch|start most      the same; `now` also says whether the last move went round to the start
  *   tree package                  the elements with a label that the package shows; where TalkBack is now is the start
  *   voice engine                  from now on, say the texts aloud with that engine
@@ -38,6 +39,7 @@ import org.json.JSONObject;
  */
 public final class Reader extends AccessibilityService {
   static final String TALKBACK = "com.google.android.marvin.talkback";
+  private static final long NAME = 15000; // milliseconds for the first word about an element that has a name
 
   // After an update of this app Android can bind the service twice: only the newest one counts.
   private static volatile Reader current;
@@ -105,7 +107,11 @@ public final class Reader extends AccessibilityService {
 
   private static String words(AccessibilityNodeInfo node) {
     if (node == null) return "";
-    StringBuilder words = new StringBuilder(node.getText() + "\n" + node.getContentDescription() + "\n");
+    StringBuilder words = new StringBuilder();
+    if (node.getText() != null) words.append(node.getText());
+    words.append('\n');
+    if (node.getContentDescription() != null) words.append(node.getContentDescription());
+    words.append('\n');
     for (int i = 0; i < node.getChildCount(); i++) words.append(words(node.getChild(i)));
     return words.toString();
   }
@@ -166,12 +172,18 @@ public final class Reader extends AccessibilityService {
       }
       case "wait", "round" -> {
         int n = Integer.parseInt(args[1]);
-        Notes.settle(n, args[2].equals("touch"), Long.parseLong(args[3]), 2500);
+        boolean touch = args[2].equals("touch");
+        long end = SystemClock.uptimeMillis() + Long.parseLong(args[3]);
+        Notes.settle(n, touch, end - SystemClock.uptimeMillis(), 2500);
+        // With words in the app's tree, silence means that TalkBack is slow.
+        long silence = Notes.silence(n, touch);
+        boolean more = silence > 0 && silence < NAME && !words(here).isBlank()
+            && !Notes.settle(n, touch, end - SystemClock.uptimeMillis(), NAME);
         ArrayList<JSONObject> notes = Notes.after(n);
         for (JSONObject note : notes) out.println(note);
         out.println(new JSONObject().put("type", "now").put("at", SystemClock.uptimeMillis()).put("n", Math.min(n, Notes.count()) + notes.size())
             .put("round", args[0].equals("round") && (atStart() || wentBack())).put("rotation", rotation())
-            .put("front", front()));
+            .put("front", front()).put("more", more));
       }
       case "tree" -> {
         start = here;

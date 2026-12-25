@@ -335,12 +335,19 @@ ask() {
 listen() { # the question, whether a swipe goes first, the swipe
   local up explored off away turned try text
   local -a all=()
-  for try in 1 2 3; do
+  for ((try = 0; try < 3; try++)); do
     ask "$1 $n $2 4000 $3" || {
       broken="The connection with the device broke off."
       return 1
     }
     all+=($answer)
+    # Android breaks off an answer after 5 seconds, and a slow TalkBack can need longer for the name of an element.
+    if [[ $answer == *'"more":true'* && -z $stopped ]]; then
+      ((try -= 1))
+      all=()
+      set -- "$1" "$2" ""
+      continue
+    fi
     {
       read -r off now up explored moved out round away turned
       IFS= read -r fields

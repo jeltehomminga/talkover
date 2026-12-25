@@ -28,6 +28,17 @@ final class Notes {
     return new ArrayList<>(notes.subList(Math.min(n, notes.size()), notes.size()));
   }
 
+  /** For how long TalkBack is on an element that it came to after note n without a word about it; 0 when that is not so. */
+  static synchronized long silence(int n, boolean touch) throws JSONException {
+    long since = 0;
+    for (JSONObject note : after(n)) {
+      String type = note.getString("type");
+      if (touch && type.equals("down") || type.equals("speech") && !note.getString("text").isBlank()) since = 0;
+      if (type.equals("focus")) since = note.getLong("at");
+    }
+    return since == 0 ? 0 : SystemClock.uptimeMillis() - since + 1;
+  }
+
   /**
    * Waits until TalkBack is done with what came after note n: with `touch` the finger has to be up first. A move
    * without a word has `silent` milliseconds for one. False when `most` milliseconds were not enough.
