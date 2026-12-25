@@ -14,7 +14,7 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 - On Android, a first walk could end with "The helper did not come on." Right after an install, Android can take the helper out of its list of services. The walk now puts it back, and waits for it by the clock, at most 60 seconds.
 - On Android, a walk waits until TalkBack is on, at most 90 seconds. On a new or busy emulator it could begin before that, and end at once with "TalkBack went off".
-- On Android, a walk on a slow device could go from the first element to the last, and end as normal without the ones between them. It now ends with an error that asks to walk again.
+- On Android, a walk on a slow device could go from the first element to the last, and end as normal without the ones between them. It now guards against that, and ends with an error that asks to walk again when it sees such a jump.
 - On Android, TalkBack can come on without being on any element. The walk then begins at the first one that TalkBack goes to, and does not go round to the last one first.
 - On Android, two elements that TalkBack came to late, in one move, are both in the walk. Before, only the last one was.
 - The message when TalkBack is not on any more during a walk says what is known, and names UiAutomation as one possible cause.
