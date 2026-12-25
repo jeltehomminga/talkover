@@ -6,6 +6,8 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-25
+
 ### Added
 
 - On Android, `notReached` can have `between`: elements between the first and the last stop, or beside one of them, that TalkBack was not on. Only what is sure is in it, so a walk without it can still have missed something. `schemaVersion` stays 1, and the lines on iOS are as they were.
@@ -183,7 +185,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/jeltehomminga/talkover/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/jeltehomminga/talkover/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/jeltehomminga/talkover/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/jeltehomminga/talkover/compare/v0.11.1...v0.12.0
