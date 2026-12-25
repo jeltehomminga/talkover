@@ -1,0 +1,40 @@
+# TalkOver on Android: TalkBack on an emulator
+
+What `SKILL.md` leaves out, for Android only. TalkOver was tried on Android 17 only, and on no phone. A walk there needs TalkOver 0.13.0 or later (`talkover --version`; 0.12.0 can do it too, but needs `--udid` or `--android` on every command), the Android SDK and a JDK 17 or later, and no Xcode.
+
+## Which device
+
+- A simulator is booted too, or several emulators run: give every `doctor` and `walk` the option `--udid <serial>`, with the serial that `adb devices` shows. `adb` is in the folder `platform-tools` of the Android SDK.
+- TalkOver never takes a phone by itself: that needs its serial, or `--android` when it is the one device connected. A serial that does not start with `emulator-` has to be connected, or needs `--android` too.
+
+## Before a walk
+
+1. Ask the user which emulator to use, and whether you may walk it, also when TalkOver finds it by itself. Say what a walk does there: TalkBack is on and speaks aloud (`--silent` leaves the voice out), and a small helper app is installed and is the device's speech engine until the walk ends. Then the settings go back as they were; the helper stays installed, switched off.
+2. `talkover doctor` says what is missing. When it talks about Xcode, a simulator is booted, no emulator runs, or `adb` was not found: `talkover doctor --android` says which. With more than one device, add `--udid <serial>`. When an earlier walk was broken off, it also puts the device's settings back.
+3. The app must be open on the screen to read, with the screen on and unlocked. To open it, or a screen in it: `references/journey.md`.
+
+## The walk
+
+- The first run says `Building the helper first, in <folder>.` and installs it. A silent stop takes a few seconds.
+- `audit`, `tree`, `turn`, `--max-repeats` and `--max-silent` do not exist.
+- No `end` line and exit 1: the walk did not start. stderr says why, and there is no log of xcodebuild.
+- "TalkBack left the first element by itself": the device is slow. Walk again when it is less busy.
+- "TalkBack did not come on within 90 seconds" or "The helper did not come on within 60 seconds", on stderr and without any line: the device is slow, or a program such as `uiautomator`, Appium or Maestro turned it off. Ask the user whether one runs, and to stop it. Otherwise walk again when the Mac is less busy. After a second failure, stop, and tell the user what stderr says.
+- After a run, TalkBack and the speech engine are as they were before. When stderr says that the settings did not go back, tell the user, and run `talkover doctor --udid <serial>`.
+
+## Read the lines
+
+- A walk ends only with `stayed`, `limit` or `error`. After `stayed`, compare the steps with a screenshot from `--pictures`.
+- `notReached` can also name groups and elements that are partly off the screen. Look at the screen before you say that TalkBack missed one.
+- `notReached` can have `between`: elements between the first and the last stop, or beside one of them, that TalkBack was not on. Name them and walk again. It holds only what is sure, and nothing after a scroll, so look at the screen too.
+- `utterance` has all texts of a stop, with `. ` between them, and `texts` has each on its own.
+- No text is cut off, so `possiblyTruncated` is always `false`, and `moved` is never `null`. `ring` is in dp.
+- A second element with the same frame is a `step` of its own. One `stay` line before the end is normal.
+- The words depend on where TalkBack comes from: "In list" on the way into a list, "Out of list" on the way out.
+
+Not a mistake in the app, or not yet:
+
+- On a busy machine the name of an element can be missing, or stand in the next line, while the walk ends as normal. Walk again before you call it an unlabelled element.
+- A row can lack its place in the list, such as "4 of 28", because TalkBack came on after the app drew the row. To be sure, ask the user to turn TalkBack on, open the app again, and walk.
+
+More: https://jeltehomminga.github.io/talkover/android/.
