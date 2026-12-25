@@ -39,7 +39,6 @@ import org.json.JSONObject;
  */
 public final class Reader extends AccessibilityService {
   static final String TALKBACK = "com.google.android.marvin.talkback";
-  private static final long NAME = 15000; // milliseconds for the first word about an element that has a name
 
   // After an update of this app Android can bind the service twice: only the newest one counts.
   private static volatile Reader current;
@@ -83,7 +82,8 @@ public final class Reader extends AccessibilityService {
   }
 
   private JSONObject focus(AccessibilityEvent event) throws JSONException {
-    JSONObject note = new JSONObject().put("package", String.valueOf(event.getPackageName()));
+    JSONObject note = new JSONObject().put("package", String.valueOf(event.getPackageName()))
+        .put("made", event.getEventTime()); // this service can hear of it later than TalkBack
     AccessibilityNodeInfo node = event.getSource();
     if (node == null) return note.put("frame", JSONObject.NULL);
     JSONObject frame = frame(node);
@@ -117,10 +117,9 @@ public final class Reader extends AccessibilityService {
   private static String words(AccessibilityNodeInfo node) {
     if (node == null) return "";
     StringBuilder words = new StringBuilder();
-    if (node.getText() != null) words.append(node.getText());
-    words.append('\n');
-    if (node.getContentDescription() != null) words.append(node.getContentDescription());
-    words.append('\n');
+    for (CharSequence some : new CharSequence[] {node.getText(), node.getContentDescription(), node.getHintText()}) {
+      words.append(some == null ? "" : some).append('\n'); // Flutter gives the name of a text field as its hint
+    }
     for (int i = 0; i < node.getChildCount(); i++) words.append(words(node.getChild(i)));
     return words.toString();
   }
@@ -183,16 +182,15 @@ public final class Reader extends AccessibilityService {
         int n = Integer.parseInt(args[1]);
         boolean touch = args[2].equals("touch");
         long end = SystemClock.uptimeMillis() + Long.parseLong(args[3]);
-        Notes.settle(n, touch, end - SystemClock.uptimeMillis(), 2500);
-        // With words in the app's tree, silence means that TalkBack is slow.
-        long silence = Notes.silence(n, touch);
-        boolean more = silence > 0 && silence < NAME && !words(here).isBlank()
-            && !Notes.settle(n, touch, end - SystemClock.uptimeMillis(), NAME);
+        Notes.settle(n, touch, end - SystemClock.uptimeMillis(), 0);
+        long least;
+        while ((least = Notes.patience(Notes.move(n, touch), words(here))) > 0
+            && Notes.settle(n, touch, end - SystemClock.uptimeMillis(), least)) {}
         ArrayList<JSONObject> notes = Notes.after(n);
         for (JSONObject note : notes) out.println(note);
         out.println(new JSONObject().put("type", "now").put("at", SystemClock.uptimeMillis()).put("n", Math.min(n, Notes.count()) + notes.size())
             .put("round", args[0].equals("round") && (atStart() || wentBack())).put("rotation", rotation())
-            .put("front", front()).put("more", more));
+            .put("front", front()).put("more", least > 0));
       }
       case "tree" -> {
         start = here;

@@ -333,7 +333,7 @@ ask() {
 # app is not in front any more, $round when TalkBack went round to where it started, and the $fields of a line. $late
 # has the fields of each element that TalkBack came to after the last answer. An error goes to $broken.
 listen() { # the question, whether a swipe goes first, the swipe
-  local up explored off away turned try text
+  local up explored off away turned try text lost
   local -a all=()
   for ((try = 0; try < 3; try++)); do
     ask "$1 $n $2 4000 $3" || {
@@ -351,10 +351,11 @@ listen() { # the question, whether a swipe goes first, the swipe
     {
       read -r off now up explored moved out round away turned
       IFS= read -r fields
+      IFS= read -r lost
       late=()
       while IFS= read -r text; do late+=("$text"); done
     } <<< "$(print -rl -- $all | jq -Rnr --arg app "$front" --arg touch $2 --argjson index $index --argjson rotation $rotation \
-      --argjson density $density --argjson moves $moves '
+      --argjson density $density --argjson moves $moves --argjson last "${last:-${first:-null}}" '
       def dp: . / $density * 100 | round / 100;
       def last_of($type): map(select(.type == $type)) | last;
       # Of the notes about one element.
@@ -369,7 +370,11 @@ listen() { # the question, whether a swipe goes first, the swipe
       | ($notes | last_of("now")) as $now | ($notes | last_of("down")) as $down
       # What came before the swipe belongs to the element before; at the start only the words of the element count.
       | ($notes | map(.type) | rindex(if $touch == "touch" then "down" else "focus" end) // 0) as $from
-      | $notes[$from:] as $own | ($own | last_of("focus")) as $focus
+      | $notes[$from:] as $since | ($since | map(.type == "focus" and .element != true) | index(true) // 0) as $new
+      # So does a hint that comes after the finger, but was said before TalkBack went on. That line is out already.
+      | ($since[:$new] | map(select(.type == "speech" and .at < ($since[$new].made // 0)))) as $behind
+      | ($since - $behind) as $own
+      | ($own | last_of("focus")) as $focus
       | ($own | fields(((($now.at // 0) - ($down.at // $now.at // 0)) / 10 | round) / 100)) as $fields
       | (if $touch == "touch" then $notes[:$from] else [] end) as $earlier
       # The element of before that was drawn again, at another place too, is not one more. On the way to the first
@@ -382,6 +387,8 @@ listen() { # the question, whether a swipe goes first, the swipe
             or $index <= 1 and $focus != null and all($own[]; .type != "focus" or .same == true)), ($now.front != null and $now.front != $app),
           ($now.rotation != null and $now.rotation != $rotation)] | map(tostring | gsub("\\s"; "")) | join(" ")),
       ($fields | tojson),
+      ($earlier[:$moved_late[0]] + $behind | map(select(.type == "speech") | .text
+          | select(test("\\S") and (. as $text | $last.utterance // "" | contains($text) | not)) | tojson) | join(", ")),
       ([range($moved_late | length) as $i | $earlier[$moved_late[$i]:$moved_late[$i + 1]]
           # After the first element another app counts too: a move back can go to a button of the system.
           | select(.[0].package == $app or $moves == 1) | fields(0)] as $late
@@ -410,6 +417,7 @@ listen() { # the question, whether a swipe goes first, the swipe
     broken="TalkBack is not in $front: something else is over it."
   fi
   n=$now
+  [[ -z $lost ]] || ((! index)) || say "TalkBack was late: around step $index it still said $lost when the walk had gone on. No line has these words."
   [[ -z $broken ]]
 }
 
@@ -524,6 +532,7 @@ walk() {
     none=
     [[ -z $first && $moved == true ]] && none=yes first=$fields first_out=$out
     swipe back || return 1
+    [[ -z $first ]] && (($#late)) && none=yes first=$late[-1] first_out=false # that move came in late
     if [[ -n $none ]]; then
       still=0
       [[ $moved == true ]] || { swipe forward && swipe back || return 1; }

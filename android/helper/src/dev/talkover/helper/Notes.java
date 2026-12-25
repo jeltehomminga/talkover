@@ -4,11 +4,13 @@ package dev.talkover.helper;
 
 import android.os.SystemClock;
 import java.util.ArrayList;
+import java.util.Locale;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /** What the two services saw, in order. In memory only: nothing of it is written on the device. */
 final class Notes {
+  private static final long NAME = 15000; // on a new, very busy emulator the first word took 10 seconds
   private static final ArrayList<JSONObject> notes = new ArrayList<>();
 
   static synchronized void add(String type, JSONObject note) throws JSONException {
@@ -28,49 +30,91 @@ final class Notes {
     return new ArrayList<>(notes.subList(Math.min(n, notes.size()), notes.size()));
   }
 
-  /** For how long TalkBack is on an element that it came to after note n without a word about it; 0 when that is not so. */
-  static synchronized long silence(int n, boolean touch) throws JSONException {
-    long since = 0;
+  /** What came after a note. */
+  static final class Move {
+    boolean up; // the finger
+    boolean moved;
+    long came; // when TalkBack came to a new element, or 0
+    long last; // when it said something about it, or came to it
+    int texts;
+    final StringBuilder said = new StringBuilder();
+  }
+
+  static synchronized Move move(int n, boolean touch) throws JSONException {
+    Move move = new Move();
+    move.up = !touch;
     for (JSONObject note : after(n)) {
-      String type = note.getString("type");
-      if (touch && type.equals("down") || type.equals("speech") && !note.getString("text").isBlank()) since = 0;
-      if (type.equals("focus")) since = note.getLong("at");
+      switch (note.getString("type")) {
+        case "down" -> {
+          if (touch) move = new Move(); // what came before the finger belongs to the element before
+        }
+        case "up" -> move.up = true;
+        case "focus" -> {
+          move.moved = true;
+          if (note.optBoolean("element")) break;
+          move.came = note.getLong("at");
+          // A late hint of the element before can come after the finger too.
+          if (move.last >= note.optLong("made") && move.texts > 0) break;
+          move.last = move.came;
+          move.texts = 0;
+          move.said.setLength(0);
+        }
+        case "speech" -> {
+          if (note.getString("text").isBlank()) break; // TalkBack sends "" when a finger stops it
+          move.last = note.getLong("at");
+          move.texts++;
+          move.said.append(note.getString("text")).append('\n');
+        }
+        default -> {}
+      }
     }
-    return since == 0 ? 0 : SystemClock.uptimeMillis() - since + 1;
+    return move;
   }
 
   /**
-   * Waits until TalkBack is done with what came after note n: with `touch` the finger has to be up first. A move
-   * without a word has `silent` milliseconds for one. False when `most` milliseconds were not enough.
+   * Waits until TalkBack is done with what came after note n: with `touch` the finger has to be up first. Until its next
+   * word TalkBack gets `least` milliseconds or more. False when `most` milliseconds were not enough.
    */
-  static synchronized boolean settle(int n, boolean touch, long most, long silent)
+  static synchronized boolean settle(int n, boolean touch, long most, long least)
       throws JSONException, InterruptedException {
     long end = SystemClock.uptimeMillis() + most;
+    int texts = move(n, touch).texts;
     while (true) {
-      boolean up = !touch;
-      boolean moved = false;
-      int texts = 0;
-      for (JSONObject note : after(n)) {
-        String type = note.getString("type");
-        if (touch && type.equals("down")) { // what came before the finger belongs to the element before
-          moved = false;
-          texts = 0;
-        }
-        up |= type.equals("up");
-        moved |= type.equals("focus");
-        // TalkBack sends "" when a finger stops it.
-        if (type.equals("speech") && !note.getString("text").isBlank()) texts++;
-      }
+      Move move = move(n, touch);
       long until = Long.MAX_VALUE;
-      if (up && count() > n) {
+      if (move.up && count() > n) {
         // A hint follows its words after about 450 ms, more on a busy device. Without a move the app can still be
         // scrolling, and without a word TalkBack can be slow.
-        long quiet = !moved ? 2500 : texts == 0 ? silent : texts == 1 ? 1000 : 600;
+        long quiet = !move.moved || move.texts == 0 ? 2500 : move.texts == 1 ? 1000 : 600;
+        if (move.texts == texts) quiet = Math.max(quiet, least);
         until = notes.get(notes.size() - 1).getLong("at") + quiet;
       }
       long left = Math.min(end, until) - SystemClock.uptimeMillis();
       if (left <= 0) return until <= end;
       Notes.class.wait(left);
     }
+  }
+
+  /**
+   * How long TalkBack may take for its next word, because it did not say a name of the element that it came to: any line
+   * of `names`. 0 when it did, when there is none, and when its time is up.
+   */
+  static long patience(Move move, String names) {
+    long now = SystemClock.uptimeMillis();
+    long most = move.texts == 0 ? NAME : 2500;
+    if (move.came == 0 || now - move.came >= NAME || now - move.last >= most) return 0;
+    String said = letters(move.said.toString());
+    boolean named = false;
+    for (String name : names.split("\n")) {
+      String letters = letters(name);
+      if (letters.isEmpty()) continue; // such as the sign of an icon font
+      if (said.contains(letters)) return 0;
+      named = true;
+    }
+    return named ? most : 0;
+  }
+
+  private static String letters(String text) {
+    return text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
   }
 }
