@@ -103,6 +103,7 @@ go() { # to an element
   [[ $1 == "$(cat "$FAKE/at")" ]] && same=true || same=false
   echo $1 > "$FAKE/at"
   frame="{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}"
+  [[ $FAKE_MODE != *second-low || $1 != 2 ]] || frame=${frame/:100\}/:60\}}
   [[ $top != - ]] || frame=null
   for same in $same ${FAKE_MODE:+$([[ $FAKE_MODE != *focus-twice ]] || echo true)}; do
     note 600 "\"type\":\"focus\",\"package\":\"${app:-com.example.app}\",\"same\":$same,\"frame\":$frame"
@@ -131,7 +132,8 @@ while read -r line; do
   echo false > "$FAKE/round"
   forward && to=$((at + 1)) || to=$((at - 1))
   if ((to > at)); then
-    if [[ $FAKE_MODE == slow-scroll && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
+    if [[ $FAKE_MODE == no-element-none || $FAKE_MODE == no-element-one && $at == 1 ]]; then :
+    elif [[ $FAKE_MODE == slow-scroll && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
     elif [[ $FAKE_MODE == late-move* && $at == 2 && ! -e $FAKE/slow ]]; then
       touch "$FAKE/slow"
       notes=$FAKE/later; go 3; notes=$FAKE/notes
@@ -144,7 +146,8 @@ while read -r line; do
       note 600 '"type":"focus","package":"com.example.app","same":false,"frame":{"x":21,"y":700,"width":210,"height":100}'
       go 3; notes=$FAKE/notes
     elif [[ $FAKE_MODE == jump* && $at == 2 ]]; then go 4; edge=
-    elif [[ $FAKE_MODE == no-element-low && $at == 0 ]]; then go 2; edge=
+    elif [[ $FAKE_MODE == no-element-third && $at == 0 ]]; then go 3; edge=
+    elif [[ $FAKE_MODE == no-element-[lt]* && $at == 0 ]]; then go 2; edge=
     elif ((to <= last)); then
       go $to; edge=
       [[ $FAKE_MODE != says-again ]] || { notes=$FAKE/later; go $to; notes=$FAKE/notes; }
@@ -154,7 +157,17 @@ while read -r line; do
   elif [[ ( $FAKE_MODE == slow-back || $FAKE_MODE == no-element-low ) && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
   elif [[ $FAKE_MODE == late-back* && $at == 2 && $(grep -c . "$FAKE/swipes") -le 3 ]]; then notes=$FAKE/later; go 1; notes=$FAKE/notes
   elif [[ $FAKE_MODE == late-round && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go $last; notes=$FAKE/notes
-  elif [[ $FAKE_MODE == app-moves && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go 2; notes=$FAKE/notes
+  elif [[ $FAKE_MODE == app-moves* && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go 2; notes=$FAKE/notes
+  elif [[ $FAKE_MODE == no-element-none || $FAKE_MODE == no-element-one && $at == 1 ]]; then :
+  elif [[ $FAKE_MODE == no-element-third && $(grep -c . "$FAKE/swipes") == 4 ]]; then :
+  elif [[ $FAKE_MODE == no-element-twice && $at == 2 && $(grep -c . "$FAKE/swipes") =~ ^(3|6)$ ]]; then :
+  elif [[ $FAKE_MODE == round-list && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go 4; notes=$FAKE/notes
+  elif [[ $FAKE_MODE == drawn-low && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
+    notes=$FAKE/later; note 600 '"type":"focus","package":"com.example.app","same":false,"frame":{"x":21,"y":700,"width":210,"height":100}'
+    note 600 '"type":"speech","text":"Basket. Heading"'; notes=$FAKE/notes
+  elif [[ $FAKE_MODE == drawn-silent && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
+    notes=$FAKE/later; note 600 '"type":"focus","package":"com.example.app","same":false,"frame":{"x":21,"y":120,"width":210,"height":100}'; notes=$FAKE/notes
+  elif [[ $FAKE_MODE == there-and-back && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go 2; go 1; notes=$FAKE/notes
   elif [[ $FAKE_MODE == round-again && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
     notes=$FAKE/later; go $last; notes=$FAKE/notes; edge=1
   elif [[ $FAKE_MODE == drawn-again && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
@@ -478,14 +491,65 @@ END
   FAKE_MODE=app-moves walk && [[ $(lines -r '.utterance // .type' | cut -c1-6 | tr '\n' ' ') == "start Basket Remove Pay. B stay end " ]]
   check "not when the app put TalkBack on the second element"
   fresh
+  printf '100|Add. Button\n200|B\n300|Add. Button\n' > "$FAKE/app"
+  FAKE_MODE=late-round walk
+  [[ $? == 1 ]] && said "TalkBack left the first element by itself"
+  check "also when the last element has the words of the first"
+  fresh
+  printf '100|Offer 1\n100|Offer 2\n300|Pay\n' > "$FAKE/app"
+  FAKE_MODE=app-moves walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start Offer 1 Offer 2 Pay stay end " ]]
+  check "and a new element in the place of the first is a step"
+  for mode in drawn-low drawn-silent there-and-back; do
+    fresh
+    FAKE_MODE=$mode walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+    check "not when the first element is where TalkBack is again: $mode"
+  done
+  for second in '100,"x":300' '100,"x":22'; do
+    fresh
+    printf '100|A\n%s|B\n300|C\n' "$second" > "$FAKE/app"
+    [[ $second == *300 ]] && mode=app-moves || mode=app-moves-second-low
+    FAKE_MODE=$mode walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B C stay end " ]]
+    check "and a second element in the row of the first is a step: $second"
+  done
+  fresh
+  printf '100|A\n200|B\n300|C\n400|D\n500|Back||com.android.systemui\n' > "$FAKE/app"
+  FAKE_MODE=round-list walk
+  [[ $? == 1 ]] && said "TalkBack left the first element by itself"
+  check "also when the next move leaves the app"
+  fresh
   FAKE_MODE=drawn-again walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "not when the app only drew the first element again"
   fresh
-  FAKE_MODE=no-element walk && [[ $(lines -r '.utterance // .type' | cut -c1-6 | tr '\n' ' ') == "start Basket Remove Pay. B stay end " && $(grep -c . "$FAKE/swipes") == 10 ]]
+  FAKE_MODE=no-element walk && [[ $(lines -r '.utterance // .type' | cut -c1-6 | tr '\n' ' ') == "start Basket Remove Pay. B stay end " && $(grep -c . "$FAKE/swipes") == 13 ]]
   check "TalkBack that comes on without an element does not go round to the last one"
   fresh
   FAKE_MODE=no-element-low walk && [[ $(lines -r '.utterance // .type' | cut -c1-6 | tr '\n' ' ') == "start Basket Remove Pay. B stay end " ]]
   check "and the element it comes to then is not taken for the first when a move back comes to nothing"
+  fresh
+  FAKE_MODE=no-element-third walk && [[ $(lines -r '.utterance // .type' | cut -c1-6 | tr '\n' ' ') == "start Basket Remove Pay. B stay end " ]]
+  check "also when the move after that one comes to nothing"
+  fresh
+  FAKE_MODE=no-element-none walk
+  [[ $? == 1 && $(lines -r '.message // .type' | tr '\n' ' ') == "start TalkBack came to no element. " ]]
+  check "a screen where TalkBack finds nothing"
+  fresh
+  echo '100|Basket. Heading' > "$FAKE/app"
+  FAKE_MODE=no-element-one walk && [[ $(lines -r '.index // .reason // .type' | tr '\n' ' ') == "start 1 stay stay stayed " ]]
+  check "one element that TalkBack is not on at first, and does not leave"
+  fresh
+  printf '100|A\n200|Back||com.android.systemui\n' > "$FAKE/app"
+  FAKE_MODE=no-element-low-bar walk && [[ $(lines -r '.utterance // .reason // .type' | tr '\n' ' ') == "start A stayed " ]]
+  check "also when it comes to a button of the system first"
+  fresh
+  FAKE_MODE=no-element-twice walk && [[ $(lines -r '.utterance // .type' | cut -c1-6 | tr '\n' ' ') == "start Basket Remove Pay. B stay end " ]]
+  check "also when that happens twice"
+  fresh
+  item() { echo "{\"type\":\"TextView\",\"label\":\"$1\",\"identifier\":\"\",\"frame\":{\"x\":0,\"y\":$2,\"width\":100,\"height\":40}}"; }
+  printf '100|A\n200|B\n300|C\n400|D\n500|E\n600|F\n' > "$FAKE/app"
+  { item A 130; item B 230; item C 330; item D 430; } > "$FAKE/tree"
+  FAKE_MODE=round-list walk
+  [[ $? == 1 ]] && said "TalkBack left the first element by itself"
+  check "also when it goes to the last row of a list that shows, and there is more below"
   fresh
   FAKE_MODE=late-scroll walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 stay 3 stay end " ]]
   check "an element that scrolls while TalkBack comes to it late is one step"
@@ -575,11 +639,28 @@ more_lines() {
   item Bask 430 >> "$FAKE/tree"
   FAKE_MODE=jump between Bask,Bread
   check "also when its label is a part of what another stop said"
+  for density in 2.8125 3.25; do
+    four
+    printf '101|Basket\n201|Milk\n301|Bread\n401|Pay\n' > "$FAKE/app"
+    for row in Basket:101 Milk:201 Bread:301 Pay:401; do item ${row/:/ } | sed 's/"height":40/"height":100/'; done > "$FAKE/tree"
+    item Left 101 | sed 's/"x":0,\(.*\)"width":100,"height":40/"x":2,\1"width":19,"height":100/' >> "$FAKE/tree"
+    item Right 201 | sed 's/"x":0,\(.*\)"height":40/"x":231,\1"height":100/' >> "$FAKE/tree"
+    FAKE_DENSITY=$density FAKE_MODE=jump between Left,Right,Bread
+    check "also in a list without gaps: $density"
+  done
   four
-  printf '100|Basket\n200|Milk\n300|Bread\n400|Pay\n' > "$FAKE/app"
-  for row in Basket:100 Milk:200 Bread:300 Pay:400; do item ${row/:/ } | sed 's/"height":40/"height":100/'; done > "$FAKE/tree"
-  FAKE_DENSITY=2.625 FAKE_MODE=jump between Bread
-  check "also in a list without gaps"
+  sed -i '' '/Milk/s/"y":330/"y":930/' "$FAKE/tree" && item Rice 330 >> "$FAKE/tree"
+  FAKE_MODE=jump between ""
+  check "not when a stop was where another element is in the trees"
+  four
+  sed -i '' 's/^300.*/300|Remove rice/' "$FAKE/app" && sed -i '' 's/Milk/Bin/' "$FAKE/tree" && item Rice 430 >> "$FAKE/tree"
+  FAKE_MODE=jump between Bread
+  check "a stop that has the word of another element in it is not that element"
+  four
+  sed -i '' 's/^500.*/500|Email address. Edit box. Email/' "$FAKE/app"
+  { item Basket 130; item Milk 330; item Email 430; item "Email address" 530; item Pay 730; } > "$FAKE/tree"
+  between ""
+  check "not a label that a stop said after its own"
   four
   between ""
   check "not in a full walk"

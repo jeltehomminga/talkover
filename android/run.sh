@@ -454,7 +454,7 @@ step() { # the fields of a line
 
 # Walks, and leaves the reason of the end in $reason; 1 after an error, with why in $broken or $stopped.
 walk() {
-  local back still=0 stays=0 ready first_out= none rtl
+  local back still=0 stays=0 ready first_out= none on rtl
   read -r -t 60 -u 6 ready
   [[ $ready != busy ]] || { broken="$elsewhere"; return 1; }
   [[ $ready == ready ]] || { broken="TalkBack could not be turned on."; return 1; }
@@ -507,10 +507,9 @@ walk() {
     none=
     [[ -z $first && $moved == true ]] && none=yes first=$fields first_out=$out
     swipe back || return 1
-    if [[ -n $none && $moved == true ]]; then
+    if [[ -n $none ]]; then
       still=0
-    elif [[ -n $none ]]; then
-      swipe forward && swipe back || return 1
+      [[ $moved == true ]] || { swipe forward && swipe back || return 1; }
     fi
     [[ $moved == true ]] && first=$fields first_out=$out
   done
@@ -525,13 +524,18 @@ walk() {
     if ((stays)); then swipe forward round; else swipe forward; fi || return 1
     # The last swipe of the way to the first element came in after its time, and took TalkBack round to the last one.
     # Not when the app drew the first element once more, there or a little further on, and not when this move went on to
-    # a new element: then the app had put TalkBack further on, and from the last element there is nothing to go on to.
+    # a new element: then the app had put TalkBack further on. From the last element there is nothing to go on to.
     if (($#late && moves == 1)); then
-      if jq -e --argjson late "$late[-1]" '.ring and $late.ring and ([.ring, $late.ring | [.width, .height]] | .[0] == .[1]) and
-        (.utterance == $late.utterance or
+      [[ $moved == true && $out == false ]] && on=true || on=false
+      if jq -e --argjson late "$late[-1]" --argjson on $on '.ring and $late.ring and ([.ring, $late.ring | [.width, .height]] | .[0] == .[1]) and
+        ((.utterance == $late.utterance and $on) or ($late.utterance == null or .utterance == $late.utterance) and
           ((.ring.x - $late.ring.x | fabs) < .ring.width / 2 and (.ring.y - $late.ring.y | fabs) < .ring.height / 2))' <<< "$first" > /dev/null; then
         late=()
-      elif [[ $moved != true || $out == true ]] || jq -e --argjson now "$fields" '.ring == $now.ring' <<< "$first" > /dev/null; then
+      elif [[ $moved != true || $out == true ]] || jq -e --argjson now "$fields" '.ring and .ring == $now.ring' <<< "$first" > /dev/null ||
+        # But below the last row that shows, a list can go on. Then something lies between the first element and that row.
+        jq -nRe --argjson late "$late[-1]" --argjson first "$first" --argjson density $density '$first.ring and $late.ring and
+          any(inputs | fromjson? | .frame | map_values(. / $density); .y + 0.1 > $first.ring.y + $first.ring.height
+            and .y + .height < $late.ring.y + 0.1)' "$run/above" > /dev/null; then
         broken="TalkBack left the first element by itself: the device was slow. Walk again."
         return 1
       fi
@@ -602,7 +606,7 @@ if ((started)); then
         [$then | to_entries[] | . as {$key, $value} | select($now[$key] == $value
           and $value.frame.y + $value.frame.height > $first.ring.y and $value.frame.y < $last.ring.y + $last.ring.height
           and all($stops[]; (.ring | touches($value.frame) | not)
-            and ((.said | contains($key) | not) or any(.own[]; contains($key))))) | $value]
+            and (reduce (.own[] | select(contains($key))) as $own (.said; split($own) | join(" ")) | contains($key) | not))) | $value]
         | sort_by(.frame.y, .frame.x) end end;
     {type: "end", schemaVersion: 1}
     + if $message != "" then {reason: "error", message: $message, steps: $steps} else {reason: $reason, steps: $steps}
