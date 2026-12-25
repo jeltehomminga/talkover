@@ -310,4 +310,4 @@ Exit 0 when the walks are the same, 1 when they differ, and 2 when a file cannot
 
 ## stderr
 
-`run.sh` writes its messages to stderr: the path of xcodebuild's log (in a terminal only when it builds or a run fails), `Building the runner first, in <folder>.` when it builds, why a run stopped or failed, and a note when an audit is incomplete. When `walk` or `doctor` takes an Android emulator because no simulator is booted, stderr says so first: `No simulator is booted: using the Android emulator emulator-5554.`
+`run.sh` writes its messages to stderr: the path of xcodebuild's log (in a terminal only when it builds or a run fails), `Building the runner first, in <folder>.` when it builds, why a run stopped or failed, and a note when an audit is incomplete. When `walk` or `doctor` takes an Android emulator because no simulator is booted, stderr says so first: `No simulator is booted: using the Android emulator emulator-5554.` On Android, stderr also names words that TalkBack said [too late for a line](/talkover/android/#what-can-go-wrong), also when the walk ends as normal.
