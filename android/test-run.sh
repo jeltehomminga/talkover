@@ -179,13 +179,15 @@ while read -r line; do
   elif [[ $FAKE_MODE == late-round && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go $last; notes=$FAKE/notes
   elif [[ $FAKE_MODE == app-moves* && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go 2; notes=$FAKE/notes
   elif [[ $FAKE_MODE == no-element-none || $FAKE_MODE == no-element-one && $at == 1 ]]; then :
-  elif [[ $FAKE_MODE == no-element-third && $(grep -c . "$FAKE/swipes") == 4 ]]; then :
+  elif [[ ( $FAKE_MODE == no-element-third || $FAKE_MODE == no-element-late ) && $(grep -c . "$FAKE/swipes") == 4 ]]; then :
   elif [[ $FAKE_MODE == no-element-twice && $at == 2 && $(grep -c . "$FAKE/swipes") =~ ^(3|6)$ ]]; then :
   elif [[ $FAKE_MODE == round-list && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go 4; notes=$FAKE/notes
   elif [[ $FAKE_MODE == drawn-low* && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
     notes=$FAKE/later; low "Basket. Heading"; notes=$FAKE/notes
   elif [[ $FAKE_MODE == drawn-silent && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
     notes=$FAKE/later; note 600 '"type":"focus","package":"com.example.app","same":false,"element":true,"frame":{"x":21,"y":120,"width":210,"height":100}'; notes=$FAKE/notes
+  elif [[ $FAKE_MODE == drawn-row && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
+    notes=$FAKE/later; note 600 '"type":"focus","package":"com.example.app","same":false,"view":true,"frame":{"x":21,"y":120,"width":210,"height":100}'; notes=$FAKE/notes
   elif [[ $FAKE_MODE == made-anew && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
     notes=$FAKE/later; note 600 '"type":"focus","package":"com.example.app","same":false,"frame":{"x":21,"y":100,"width":210,"height":100}'; notes=$FAKE/notes
   elif [[ $FAKE_MODE == there-and-back && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go 2; go 1; notes=$FAKE/notes
@@ -252,7 +254,7 @@ case $1 in
           [[ $6 == start || $new == *'"up"'* ]] && break
           sleep 0.05
         done
-        if [[ $FAKE_MODE == slow-name && $new == *Remove* && ! -e $FAKE/slow ]]; then
+        if [[ $FAKE_MODE == slow-name && $new == *Remove* && $(grep -c . "$FAKE/swipes") -ge 5 && ! -e $FAKE/slow ]]; then
           touch "$FAKE/slow"
           grep -v speech <<< "$new"
           echo "{\"type\":\"now\",\"at\":2000,\"n\":$(grep -c . "$FAKE/notes"),\"round\":false,\"rotation\":0,\"front\":\"com.example.app\",\"more\":true}"
@@ -579,7 +581,7 @@ the_first() { # how TalkBack comes to the first element, and what it does right 
   printf '100|Offer 1\n100|Offer 2\n300|Pay\n' > "$FAKE/app"
   FAKE_MODE=app-moves walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start Offer 1 Offer 2 Pay stay end " ]]
   check "and a new element in the place of the first is a step"
-  for mode in drawn-low drawn-silent made-anew there-and-back; do
+  for mode in drawn-low drawn-silent drawn-row made-anew there-and-back; do
     fresh
     FAKE_MODE=$mode walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
     check "not when the first element is where TalkBack is again: $mode"

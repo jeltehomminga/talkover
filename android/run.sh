@@ -394,8 +394,8 @@ listen() { # the question, whether a swipe goes first, the swipe
           # After the first element another app counts too: a move back can go to a button of the system.
           | select(.[0].package == $app or $moves == 1)] as $late
         | range($late | length) as $i | ($late[$i] | fields(0))
-        # A row with its words in its children, that was drawn again before TalkBack said them.
-        | select(.utterance or $late[$i + 1][0].view != true) | tojson)')"
+        # A row with its words in its children, that was drawn again before or after TalkBack said them.
+        | select(.utterance or ($late[$i][0].view != true or $moves == 0) and $late[$i + 1][0].view != true) | tojson)')"
     [[ $now == (-1|<->) ]] || now=-1
     [[ $off == true || $explored == true ]] && break
     # Without the last line it took too long. The same notes come again with the next answer.
