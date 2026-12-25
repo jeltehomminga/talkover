@@ -29,6 +29,10 @@ A walk does not look inside your app: it takes what the screen reader says and w
 
 Tried so far on iOS: Apple's Settings, React Native with Expo, and Flutter 3.50.4, which draws its own controls. On Flutter a few things are [different](/talkover/recipes/flutter/#what-is-different-on-flutter). On Android: Android's Settings, React Native with Expo, and one screen of Flutter 3.50.4. Other frameworks were not tried yet. If you walk an app made with one, tell us in [Discussions](https://github.com/jeltehomminga/talkover/discussions) what came out. There are recipes for [React Native](/talkover/recipes/react-native/) and [Flutter](/talkover/recipes/flutter/), and for iOS alone [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/).
 
+## Does it work with Bun?
+
+Yes: `bunx talkover` runs the command and `bun add --dev talkover` installs the package, also on a Mac without Node; tried with Bun 1.4.4, with a walk on iOS and one on Android.
+
 ## Will it tell me whether my app is accessible?
 
 No. It gives you evidence, never a verdict: what VoiceOver or TalkBack said at each element and in which order, and where it was; on iOS also Apple's audit in Apple's own words, and the accessibility tree. What that means for the people who use your app is for you to decide, or for the tool that reads the lines.

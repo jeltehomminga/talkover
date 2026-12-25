@@ -47,6 +47,7 @@ export default defineConfig({
         {
           label: 'Recipes',
           items: [
+            { slug: 'recipes/customer-journey' },
             { slug: 'recipes/react-native' },
             { slug: 'recipes/flutter' },
             { slug: 'recipes/swiftui' },
