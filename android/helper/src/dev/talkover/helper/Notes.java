@@ -29,10 +29,11 @@ final class Notes {
   }
 
   /**
-   * Waits until TalkBack is done with what came after note n: with `touch` the finger has to be up first. At most
-   * `most` milliseconds.
+   * Waits until TalkBack is done with what came after note n: with `touch` the finger has to be up first. A move
+   * without a word has `silent` milliseconds for one. False when `most` milliseconds were not enough.
    */
-  static synchronized void settle(int n, boolean touch, long most) throws JSONException, InterruptedException {
+  static synchronized boolean settle(int n, boolean touch, long most, long silent)
+      throws JSONException, InterruptedException {
     long end = SystemClock.uptimeMillis() + most;
     while (true) {
       boolean up = !touch;
@@ -46,17 +47,18 @@ final class Notes {
         }
         up |= type.equals("up");
         moved |= type.equals("focus");
-        if (type.equals("speech")) texts++;
+        // TalkBack sends "" when a finger stops it.
+        if (type.equals("speech") && !note.getString("text").isBlank()) texts++;
       }
-      long until = end;
+      long until = Long.MAX_VALUE;
       if (up && count() > n) {
         // A hint follows its words after about 450 ms, more on a busy device. Without a move the app can still be
         // scrolling, and without a word TalkBack can be slow.
-        long quiet = !moved || texts == 0 ? 2500 : texts == 1 ? 1000 : 600;
-        until = Math.min(end, notes.get(notes.size() - 1).getLong("at") + quiet);
+        long quiet = !moved ? 2500 : texts == 0 ? silent : texts == 1 ? 1000 : 600;
+        until = notes.get(notes.size() - 1).getLong("at") + quiet;
       }
-      long left = until - SystemClock.uptimeMillis();
-      if (left <= 0) return;
+      long left = Math.min(end, until) - SystemClock.uptimeMillis();
+      if (left <= 0) return until <= end;
       Notes.class.wait(left);
     }
   }

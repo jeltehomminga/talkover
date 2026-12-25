@@ -166,7 +166,7 @@ public final class Reader extends AccessibilityService {
       }
       case "wait", "round" -> {
         int n = Integer.parseInt(args[1]);
-        Notes.settle(n, args[2].equals("touch"), Long.parseLong(args[3]));
+        Notes.settle(n, args[2].equals("touch"), Long.parseLong(args[3]), 2500);
         ArrayList<JSONObject> notes = Notes.after(n);
         for (JSONObject note : notes) out.println(note);
         out.println(new JSONObject().put("type", "now").put("at", SystemClock.uptimeMillis()).put("n", Math.min(n, Notes.count()) + notes.size())

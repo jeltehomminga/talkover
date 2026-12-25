@@ -812,6 +812,70 @@ the_build() {
   check "the helper is built from its sources"
 }
 
+the_wait() { # the real Notes.java, in real time, with the little of Android that it needs
+  jdk=${JAVA_HOME:-$(/usr/libexec/java_home 2> /dev/null)}
+  if [[ ! -x $jdk/bin/javac ]]; then
+    echo "skip  no JDK here"
+    return
+  fi
+  echo 'package android.os; public class SystemClock { public static long uptimeMillis() { return System.nanoTime() / 1000000; } }' > "$here/SystemClock.java"
+  echo 'package org.json; public class JSONException extends Exception {}' > "$here/JSONException.java"
+  cat > "$here/JSONObject.java" << 'END'
+package org.json;
+public class JSONObject {
+  private final java.util.HashMap<String, Object> map = new java.util.HashMap<>();
+  public JSONObject put(String key, Object value) { map.put(key, value); return this; }
+  public String getString(String key) { return (String) map.get(key); }
+  public long getLong(String key) { return (Long) map.get(key); }
+}
+END
+  # Its arguments: most, silent, then the notes, each as type:milliseconds or speech:milliseconds:text.
+  cat > "$here/Wait.java" << 'END'
+package dev.talkover.helper;
+import org.json.JSONObject;
+class Wait {
+  public static void main(String[] args) throws Exception {
+    long start = System.nanoTime() / 1000000;
+    Thread notes = new Thread(() -> {
+      try {
+        for (int i = 2; i < args.length; i++) {
+          String[] note = args[i].split(":", 3);
+          Thread.sleep(Math.max(0, start + Long.parseLong(note[1]) - System.nanoTime() / 1000000));
+          Notes.add(note[0], new JSONObject().put("text", note.length > 2 ? note[2] : null));
+        }
+      } catch (Exception e) {
+        throw new IllegalStateException(e);
+      }
+    });
+    notes.setDaemon(true);
+    notes.start();
+    boolean quiet = Notes.settle(0, true, Long.parseLong(args[0]), Long.parseLong(args[1]));
+    System.out.println(quiet + " " + (System.nanoTime() / 1000000 - start));
+  }
+}
+END
+  "$jdk/bin/javac" -d "$here/classes" "$here"/*.java helper/src/dev/talkover/helper/Notes.java 2> "$here/err"
+  check "the helper's waiting is built without Android"
+  waits() { "$jdk/bin/java" -cp "$here/classes" dev.talkover.helper.Wait "${@:2}" > "$here/$1" 2>&1 & }
+  waits word 4000 2500 down:0 up:50 focus:100 speech:200:Pay
+  waits empty 4000 2000 down:0 speech:50: up:60 focus:100
+  waits silent 4000 1700 down:0 up:50 focus:100
+  waits most 1300 2500 down:0 up:50 focus:100
+  waits before 4000 1700 focus:0 speech:10:Milk speech:20:Button down:100 up:150 focus:200
+  wait
+  waited() { # which one, what it says, the milliseconds it takes at least and less than
+    local quiet took
+    read -r quiet took < "$here/$1"
+    [[ $quiet == "$2" ]] && ((took >= $3 && took < $4))
+    check "$5: $quiet after $took ms"
+  }
+  waited word true 1200 1900 "a word ends the wait a second later"
+  waited empty true 2100 2800 "the empty text of a finger that stops TalkBack is no word"
+  waited silent true 1800 2500 "a move without a word waits as long as it is told"
+  waited most false 1300 2000 "an end before TalkBack was quiet is told"
+  waited before true 1900 2600 "words from before the finger do not count"
+}
+
 which_run() {
   goes() { # ios or android, then the arguments
     local said
@@ -871,7 +935,7 @@ which_run() {
 }
 
 # The groups side by side, each with its own folder, and what they print one after the other.
-groups=(goes_back broken_off old_values by_hand the_lines the_screen more_lines refusals the_build which_run)
+groups=(goes_back broken_off old_values by_hand the_lines the_screen more_lines refusals the_build the_wait which_run)
 for group in "${groups[@]}"; do
   mkdir "$work/$group"
   (trap - EXIT; here=$work/$group; : > "$here/err"; $group; exit $failed) > "$work/$group.log" 2>&1 &
