@@ -59,7 +59,7 @@ For the walk of Apple's Settings app, it prints:
 | `limit` | The walk reached `--max-moves` (200 by default). The screen may go on |
 | `error` | The walk broke off. `message` says why |
 
-`stayed` is mostly the last element, but VoiceOver can also [get stuck](/talkover/limits/#what-voiceover-can-get-wrong) before it, and Android has [cases of its own](/talkover/android/#what-can-go-wrong). When the line has `notReached`, the app's tree has elements above the first stop (`before`) or below the last one (`after`) that the screen reader was not on: name them, and walk again. An app can also hide them on purpose. Without `notReached`, elements can still be missed.
+`stayed` is mostly the last element, but VoiceOver can also [get stuck](/talkover/limits/#what-voiceover-can-get-wrong) before it, and Android has [cases of its own](/talkover/android/#what-can-go-wrong). When the line has `notReached`, the app's tree has elements above the first stop (`before`), below the last one (`after`) or, on Android, between or beside them (`between`) that the screen reader was not on: name them, and walk again. An app can also hide them on purpose. Without `notReached`, elements can still be missed.
 
 No `end` line with exit 1 means that the walk did not start, or that the runner crashed: stderr says why. With exit 128 plus a signal number, a signal ended `run.sh` before the runner started.
 

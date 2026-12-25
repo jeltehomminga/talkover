@@ -8,12 +8,13 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- On Android, `notReached` can have `between`: elements between the first and the last stop that TalkBack was not on. Only what is sure is in it, so a walk without it can still have missed something. `schemaVersion` stays 1, and the lines on iOS are as they were.
+- On Android, `notReached` can have `between`: elements between the first and the last stop, or beside one of them, that TalkBack was not on. Only what is sure is in it, so a walk without it can still have missed something. `schemaVersion` stays 1, and the lines on iOS are as they were.
 
 ### Fixed
 
-- On Android, a walk waits until TalkBack is on, at most 60 seconds. On a new or busy emulator it could begin before that, and end at once with "TalkBack went off".
+- On Android, a walk waits until TalkBack is on, at most 90 seconds. On a new or busy emulator it could begin before that, and end at once with "TalkBack went off".
 - On Android, a walk on a slow device could go from the first element to the last, and end as normal without the ones between them. It now ends with an error that asks to walk again.
+- On Android, TalkBack can come on without being on any element. The walk then begins at the first one that TalkBack goes to, and does not go round to the last one first.
 - On Android, two elements that TalkBack came to late, in one move, are both in the walk. Before, only the last one was.
 - The message when TalkBack is not on any more during a walk says what is known, and names UiAutomation as one possible cause.
 

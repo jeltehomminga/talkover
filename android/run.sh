@@ -15,7 +15,7 @@ source "$here/adb.zsh"
 oldest=12 # of Android: the first with the shell tool uinput
 tried=17
 talkback=com.google.android.marvin.talkback
-talkback_limit=60 # seconds for it to come on
+talkback_limit=90 # seconds for it to come on: on a new, very busy emulator it took 48
 page=https://jeltehomminga.github.io/talkover/android/
 usage="Usage: $0 walk [--udid <serial>] [--bundle-id <package>] [--max-steps n] [--pause seconds] [--pictures folder] [--silent] [--out file]
        $0 doctor [--udid <serial>]
@@ -502,12 +502,17 @@ walk() {
     ((still += 1))
     ((still < 2)) || break
     swipe forward || return 1
-    # TalkBack can come on without an element. Then this is the first one, and a second move back would go round.
+    # TalkBack can come on without an element, and then this move brings it to one. It has to go on and back again too:
+    # a second move back from the first element would go round to the last.
     none=
     [[ -z $first && $moved == true ]] && none=yes first=$fields first_out=$out
     swipe back || return 1
-    [[ $moved == true ]] && none= first=$fields first_out=$out
-    [[ -z $none || $#late != 0 ]] || break
+    if [[ -n $none && $moved == true ]]; then
+      still=0
+    elif [[ -n $none ]]; then
+      swipe forward && swipe back || return 1
+    fi
+    [[ $moved == true ]] && first=$fields first_out=$out
   done
   [[ -n $first ]] || { broken="TalkBack came to no element."; return 1; }
   [[ $first_out == false ]] || { broken="TalkBack is not in $front: something else is over it."; return 1; }
@@ -519,13 +524,17 @@ walk() {
     ((moves += 1))
     if ((stays)); then swipe forward round; else swipe forward; fi || return 1
     # The last swipe of the way to the first element came in after its time, and took TalkBack round to the last one.
-    # Not when the app drew the first element once more, there or a little further on.
+    # Not when the app drew the first element once more, there or a little further on, and not when this move went on to
+    # a new element: then the app had put TalkBack further on, and from the last element there is nothing to go on to.
     if (($#late && moves == 1)); then
-      jq -e --argjson late "$late[-1]" '($late.utterance != null and $late.utterance == .utterance) or
-        (.ring and $late.ring and (.ring as $a | $late.ring | .x + .width / 2 - $a.x | . >= 0 and . <= $a.width) and
-          (.ring as $a | $late.ring | .y + .height / 2 - $a.y | . >= 0 and . <= $a.height))' <<< "$first" > /dev/null ||
-        { broken="TalkBack left the first element by itself: the device was slow. Walk again."; return 1; }
-      late=()
+      if jq -e --argjson late "$late[-1]" '.ring and $late.ring and ([.ring, $late.ring | [.width, .height]] | .[0] == .[1]) and
+        (.utterance == $late.utterance or
+          ((.ring.x - $late.ring.x | fabs) < .ring.width / 2 and (.ring.y - $late.ring.y | fabs) < .ring.height / 2))' <<< "$first" > /dev/null; then
+        late=()
+      elif [[ $moved != true || $out == true ]] || jq -e --argjson now "$fields" '.ring == $now.ring' <<< "$first" > /dev/null; then
+        broken="TalkBack left the first element by itself: the device was slow. Walk again."
+        return 1
+      fi
     fi
     for back in $late; do
       stays=0
@@ -579,16 +588,22 @@ if ((started)); then
     def letters: ascii_downcase | [scan("[\\p{L}\\p{N}]+")] | add // "";
     def only_ones($tree): elements($tree) | group_by(.label | letters) | map(select(length == 1)[0])
       | INDEX(.label | letters) | del(.[""]);
-    def touches($b): .x < $b.x + $b.width and $b.x < .x + .width and .y < $b.y + $b.height and $b.y < .y + .height;
+    # By more than what rounding to dp makes of two rows without a gap.
+    def touches($b): .x + 0.1 < $b.x + $b.width and $b.x + 0.1 < .x + .width
+      and .y + 0.1 < $b.y + $b.height and $b.y + 0.1 < .y + .height;
     def between: [$heard[] | {ring, said: (.utterance // "" | letters)}] as $stops
       | only_ones($above) as $then | only_ones($below) as $now
       | if any($stops[]; .ring == null) or any($then | to_entries[]; . as {$key, $value}
-          | $now[$key] != null and $now[$key].frame != $value.frame
-            or any($stops[]; (.said | startswith($key)) and (.ring | touches($value.frame) | not)))
-        then [] else [$then | to_entries[] | . as {$key, $value} | select($now[$key] == $value
-            and $value.frame.y + $value.frame.height > $first.ring.y and $value.frame.y < $last.ring.y + $last.ring.height
-            and all($stops[]; (.said | contains($key) | not) and (.ring | touches($value.frame) | not))) | $value]
-          | sort_by(.frame.y, .frame.x) end;
+          | $now[$key] != null and $now[$key].frame != $value.frame) then [] else
+        # The labels that a stop said and that are where it is: "milk" in "remove milk" is not the text Milk beside it.
+        [$stops[] | . as $stop | .own = [$then | to_entries[] | select((.key as $key | $stop.said | contains($key))
+          and (.value.frame | touches($stop.ring))) | .key]] as $stops
+      | if any($stops[]; .said as $said | .own == [] and any($then | keys[]; . as $key | $said | startswith($key))) then [] else
+        [$then | to_entries[] | . as {$key, $value} | select($now[$key] == $value
+          and $value.frame.y + $value.frame.height > $first.ring.y and $value.frame.y < $last.ring.y + $last.ring.height
+          and all($stops[]; (.ring | touches($value.frame) | not)
+            and ((.said | contains($key) | not) or any(.own[]; contains($key))))) | $value]
+        | sort_by(.frame.y, .frame.x) end end;
     {type: "end", schemaVersion: 1}
     + if $message != "" then {reason: "error", message: $message, steps: $steps} else {reason: $reason, steps: $steps}
       + ({before: (if $first.ring then missed($above; .y + .height <= $first.ring.y) else [] end),

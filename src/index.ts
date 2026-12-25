@@ -83,7 +83,7 @@ export interface End {
   steps: number;
   /** Only with `error`. */
   message?: string;
-  /** Only when elements were missed: those above the first stop and below the last one, and on Android those `between` that TalkBack went past. Without it, some can still be missed. */
+  /** Only when elements were missed: those above the first stop and below the last one, and on Android those `between` or beside them. Without it, some can still be missed. */
   notReached?: { before: MissedElement[]; after: MissedElement[]; between?: MissedElement[] };
 }
 

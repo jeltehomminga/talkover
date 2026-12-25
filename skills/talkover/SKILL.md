@@ -72,7 +72,7 @@ jq -c 'select(.type == "end")' "$TMPDIR/talkover-walk.jsonl"
 | `limit` | The walk made `--max-moves` moves. The screen may go on |
 | `error` | The walk broke off. `message` says why |
 
-`notReached` on the `end` line: elements that the app's tree has above the first stop (`before`) or below the last one (`after`) and that VoiceOver was not on. Name them and walk again; the app can also hide them on purpose. Without it, elements can still be missed.
+`notReached` on the `end` line: elements that the app's tree has above the first stop (`before`) or below the last one (`after`), on Android also between them (`between`), and that VoiceOver or TalkBack was not on. Name them and walk again; the app can also hide them on purpose. Without it, elements can still be missed.
 
 No `end` line and exit 1: the runner ended early. stderr names the log of xcodebuild.
 
@@ -119,8 +119,9 @@ The lines and the exit codes are as on iOS, except:
 - A row can lack its place in the list, such as "4 of 28", because TalkBack came on after the app drew the row. That is not a mistake in the app. To be sure, ask the user to turn TalkBack on, open the app again, and walk.
 - No text is cut off, so `possiblyTruncated` is always `false`, and `moved` is never `null`. `ring` is in dp.
 - `audit`, `tree`, `turn`, `--max-repeats` and `--max-silent` do not exist. After `stayed`, compare the steps with a screenshot from `--pictures` in place of the tree.
-- `notReached` can have `between`: elements between the first and the last stop that TalkBack went past. Name them and walk again. It holds only what is sure, so look at the screen too.
-- "TalkBack left the first element by itself" or "TalkBack did not come on within 60 seconds": the device is slow. Walk again when it is less busy.
+- `notReached` can have `between`: elements between the first and the last stop, or beside one of them, that TalkBack was not on. Name them and walk again. It holds only what is sure, and nothing after a scroll, so look at the screen too.
+- "TalkBack left the first element by itself": the device is slow. Walk again when it is less busy.
+- "TalkBack did not come on within 90 seconds", on stderr and without any line: the same, or a program such as `uiautomator`, Appium or Maestro turned it off. Ask the user to stop that first.
 - A second element with the same frame is a `step` of its own. One `stay` line before the end is normal.
 - The first run says `Building the helper first, in <folder>.` and installs it. A silent stop takes a few seconds, not 9.
 - No `end` line and exit 1: the walk did not start. stderr says why, and there is no log of xcodebuild.

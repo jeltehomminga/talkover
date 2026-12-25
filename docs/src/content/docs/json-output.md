@@ -78,7 +78,7 @@ The walk of Settings has no `stay` line: it ended at its limit before VoiceOver 
 | `reason` | string | `"stayed"`, `"repeat"`, `"silent"`, `"limit"` or `"error"`. What each one means: [how a walk ends](/talkover/how-it-works/#how-a-walk-ends). On Android, `"stayed"` means that TalkBack stood still and then went round to the first element, or to a button of the system. That last move has no line |
 | `message` | string | Only with `"error"`: what went wrong, for instance `"The walk was stopped."` |
 | `steps` | number | The number of `step` lines without `repeat`. After an error, the number so far |
-| `notReached` | object | Only when the walk missed elements: those that the app's tree has above the first stop or below the last one, on Android also between them, and that VoiceOver or TalkBack was not on |
+| `notReached` | object | Only when the walk missed elements: those that the app's tree has above the first stop or below the last one, on Android also between or beside them, and that VoiceOver or TalkBack was not on |
 
 `notReached` always has `before` and `after`, and at least one of its arrays is not empty:
 
@@ -90,7 +90,7 @@ The walk of Settings has no `stay` line: it ended at its limit before VoiceOver 
 |---|---|---|
 | `before` | array | Controls and texts with a label that are wholly above the ring of the first stop. From a tree taken before VoiceOver goes on, and only when they are still at that place after it is off again |
 | `after` | array | The same, wholly below the ring of the last stop. From a tree taken after VoiceOver is off again. Always empty with the reason `limit` |
-| `between` | array | Only on Android, and only when it is not empty: what lies between the first and the last stop, with the same frame in the tree of the first stop and in that of the end, and with a label that no stop said and no other element has. No stop's ring lies on it, and it lies around no stop. Not there with the reason `limit`, or when an element had moved at the end |
+| `between` | array | Only on Android, and only when it is not empty: what is between the first and the last stop, or beside one of them. It has the same frame in the tree of the first stop and in that of the end, a label that no stop said and no other element has, and no stop's ring on any part of it. Not there with the reason `limit`, when a stop has no `ring`, or when an element or a stop shows that something moved |
 
 Each element has `type`, `label`, `identifier` and `frame`, as in [a tree dump](#a-tree-dump). Here `label` is never empty and `frame` is never `null`.
 

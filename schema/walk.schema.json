@@ -111,7 +111,7 @@
           "items": { "$ref": "#/$defs/missedElement" }
         },
         "between": {
-          "description": "Only on Android, and only when it is not empty: between the first and the last stop, in the trees of before and after with the same frame, with a label that no stop said and no other element has. Not with the reason limit.",
+          "description": "Only on Android, and only when it is not empty: between the first and the last stop or beside one of them, in the trees of before and after with the same frame, with a label that no stop said and no other element has, and with no ring of a stop on any part of it. Not with the reason limit, when a stop has no ring, or when an element or a stop shows that something moved.",
           "type": "array",
           "items": { "$ref": "#/$defs/missedElement" },
           "minItems": 1
