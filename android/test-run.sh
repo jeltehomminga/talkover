@@ -101,7 +101,7 @@ cat > "$work/android-bin/uinput" << 'END'
 #!/bin/bash
 notes=$FAKE/notes
 note() { echo "{\"at\":$1,$2}" >> "$notes"; }
-go() { # to an element
+go() { # to an element; mark=true: the one of before, drawn at another place
   IFS='|' read -r top words hint app <<< "$(sed -n "$1p" "$FAKE/app")"
   [[ $1 == "$(cat "$FAKE/at")" ]] && same=true || same=false
   echo $1 > "$FAKE/at"
@@ -109,10 +109,14 @@ go() { # to an element
   [[ $FAKE_MODE != *second-low || $1 != 2 ]] || frame=${frame/:100\}/:60\}}
   [[ $top != - ]] || frame=null
   for same in $same ${FAKE_MODE:+$([[ $FAKE_MODE != *focus-twice ]] || echo true)}; do
-    note 600 "\"type\":\"focus\",\"package\":\"${app:-com.example.app}\",\"same\":$same,\"frame\":$frame"
+    note 600 "\"type\":\"focus\",\"package\":\"${app:-com.example.app}\",\"same\":$same,\"element\":${mark:-$same},\"frame\":$frame"
   done
   [[ -z $words ]] || note 600 "\"type\":\"speech\",\"text\":\"$words\""
   [[ -z $hint ]] || note 900 "\"type\":\"speech\",\"text\":\"$hint\""
+}
+low() { # the element of before is drawn again further down, and said again
+  note 600 '"type":"focus","package":"com.example.app","same":false,"element":true,"frame":{"x":21,"y":700,"width":210,"height":100}'
+  note 600 "\"type\":\"speech\",\"text\":\"$1\""
 }
 forward() { # as the screen is turned, and as it reads
   local way
@@ -146,8 +150,12 @@ while read -r line; do
     elif [[ $FAKE_MODE == late-scroll && $at == 2 && ! -e $FAKE/slow ]]; then
       touch "$FAKE/slow"
       notes=$FAKE/later
-      note 600 '"type":"focus","package":"com.example.app","same":false,"frame":{"x":21,"y":700,"width":210,"height":100}'
-      go 3; notes=$FAKE/notes
+      note 600 '"type":"focus","package":"com.example.app","same":false,"element":false,"frame":{"x":21,"y":700,"width":210,"height":100}'
+      mark=true go 3; notes=$FAKE/notes
+    elif [[ $FAKE_MODE == late-drawn && $at == 2 && ! -e $FAKE/slow ]]; then
+      touch "$FAKE/slow"
+      notes=$FAKE/later; go 3; low "Pay. Button"; notes=$FAKE/notes
+    elif [[ $FAKE_MODE == drawn-low-still && $(grep -c . "$FAKE/swipes") == 5 ]]; then :
     elif [[ $FAKE_MODE == jump* && $at == 2 ]]; then go 4; edge=
     elif [[ $FAKE_MODE == no-element-third && $at == 0 ]]; then go 3; edge=
     elif [[ $FAKE_MODE == no-element-[lt]* && $at == 0 ]]; then go 2; edge=
@@ -165,11 +173,10 @@ while read -r line; do
   elif [[ $FAKE_MODE == no-element-third && $(grep -c . "$FAKE/swipes") == 4 ]]; then :
   elif [[ $FAKE_MODE == no-element-twice && $at == 2 && $(grep -c . "$FAKE/swipes") =~ ^(3|6)$ ]]; then :
   elif [[ $FAKE_MODE == round-list && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go 4; notes=$FAKE/notes
-  elif [[ $FAKE_MODE == drawn-low && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
-    notes=$FAKE/later; note 600 '"type":"focus","package":"com.example.app","same":false,"frame":{"x":21,"y":700,"width":210,"height":100}'
-    note 600 '"type":"speech","text":"Basket. Heading"'; notes=$FAKE/notes
+  elif [[ $FAKE_MODE == drawn-low* && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
+    notes=$FAKE/later; low "Basket. Heading"; notes=$FAKE/notes
   elif [[ $FAKE_MODE == drawn-silent && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
-    notes=$FAKE/later; note 600 '"type":"focus","package":"com.example.app","same":false,"frame":{"x":21,"y":120,"width":210,"height":100}'; notes=$FAKE/notes
+    notes=$FAKE/later; note 600 '"type":"focus","package":"com.example.app","same":false,"element":true,"frame":{"x":21,"y":120,"width":210,"height":100}'; notes=$FAKE/notes
   elif [[ $FAKE_MODE == there-and-back && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go 2; go 1; notes=$FAKE/notes
   elif [[ $FAKE_MODE == round-again && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then
     notes=$FAKE/later; go $last; notes=$FAKE/notes; edge=1
@@ -537,6 +544,13 @@ END
     FAKE_MODE=$mode walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
     check "not when the first element is where TalkBack is again: $mode"
   done
+  fresh
+  FAKE_MODE=drawn-low-still walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 stay 2 3 stay end " ]]
+  check "not when the first element was drawn further down, and the next move comes to nothing"
+  fresh
+  printf '100|A\n200|B\n' > "$FAKE/app"
+  FAKE_MODE=app-moves walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B stay end " ]]
+  check "not on a screen with two elements, when the app put TalkBack on the second"
   for second in '100,"x":300' '100,"x":22'; do
     fresh
     printf '100|A\n%s|B\n300|C\n' "$second" > "$FAKE/app"
@@ -584,12 +598,25 @@ END
   [[ $? == 1 ]] && said "TalkBack left the first element by itself"
   check "also when it goes to the last row of a list that shows, and there is more below"
   fresh
+  printf '100|A\n200|B\n300|C\n400|A\n500|E\n600|F\n' > "$FAKE/app"
+  { item A 130; item B 230; item C 330; item A 430; } > "$FAKE/tree"
+  FAKE_MODE=round-list walk
+  [[ $? == 1 ]] && said "TalkBack left the first element by itself"
+  check "also when that row has the size and the words of the first"
+  fresh
   FAKE_MODE=late-scroll walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 stay 3 stay end " ]]
   check "an element that scrolls while TalkBack comes to it late is one step"
   fresh
   printf '100|A\n200|B\n300|C\n400|D\n500|E\n' > "$FAKE/app"
   FAKE_MODE=two-late walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B stay C D E stay end " ]]
   check "two elements that TalkBack came to late are both there"
+  fresh
+  printf '100|A\n200|B\n300|\n400|D\n500|E\n' > "$FAKE/app"
+  FAKE_MODE=two-late walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start A B stay step D E stay end " ]]
+  check "also when the first of them has no words"
+  fresh
+  FAKE_MODE=late-drawn walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 stay 3 stay end " ]]
+  check "an element that comes late and is drawn twice is one step, also with words in between"
   fresh
   FAKE_MODE=cut-off walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "an answer that was cut off is asked for again"

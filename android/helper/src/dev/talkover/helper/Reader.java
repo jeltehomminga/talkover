@@ -88,10 +88,19 @@ public final class Reader extends AccessibilityService {
     if (node == null) return note.put("frame", JSONObject.NULL);
     JSONObject frame = frame(node);
     boolean same = node.equals(here) && frame.toString().equals(frame(here).toString());
-    note.put("frame", frame).put("same", same);
+    note.put("frame", frame).put("same", same).put("element", node.equals(here) && sameWords(node, here, same));
     if (!same) before = here; // Android can name an element twice in one move
     here = node;
     return note;
+  }
+
+  /**
+   * A list uses a view again for another row. Only the words at hand: a question to the app would hold up the notes. An
+   * element without any, such as a row with its words in its children, counts as another one at another place.
+   */
+  private static boolean sameWords(AccessibilityNodeInfo a, AccessibilityNodeInfo b, boolean samePlace) {
+    String words = a.getText() + "\n" + a.getContentDescription();
+    return words.equals(b.getText() + "\n" + b.getContentDescription()) && (samePlace || !words.equals("null\nnull"));
   }
 
   private static JSONObject frame(AccessibilityNodeInfo node) throws JSONException {
