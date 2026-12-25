@@ -204,6 +204,10 @@ case $1 in
           { touch "$FAKE/forgot"; sed -i '' 's/dev.talkover[^:]*:*//' "$FAKE/settings/enabled_accessibility_services"; } ;;
       on)
         echo asked >> "$FAKE/on"
+        if [[ $FAKE_MODE == on-empty* && $(grep -c . "$FAKE/swipes") -ge 3 && ! -e $FAKE/answered ]]; then
+          [[ $FAKE_MODE != on-empty-once ]] || touch "$FAKE/answered"
+          exit
+        fi
         if [[ $FAKE_MODE == never-on || $FAKE_MODE == goes-off && $(grep -c . "$FAKE/swipes") -ge 3 ||
           $FAKE_MODE == on-late && $(grep -c . "$FAKE/on") -le 3 ]]; then echo '{"on":false}'; else echo '{"on":true}'; fi ;;
       voice) echo "$5" > "$FAKE/voice" ;;
@@ -407,6 +411,12 @@ broken_off() {
   FAKE_MODE=goes-off walk
   [[ $? == 1 ]] && as_before && [[ $(grep -c . "$FAKE/swipes") == 3 ]] && said "TalkBack is not on any more, or gave no answer, so no swipe was made."
   check "when TalkBack goes off in the middle: no more swipe, exit 1"
+  [[ $(grep -c . "$FAKE/on") == 5 ]] # one before the walk, one before each of the four swipes
+  check "a clear off is not asked again"
+  fresh
+  FAKE_MODE=on-empty walk
+  [[ $? == 1 ]] && as_before && [[ $(grep -c . "$FAKE/swipes") == 3 && $(grep -c . "$FAKE/on") == 6 ]] && said "TalkBack is not on any more, or gave no answer, so no swipe was made."
+  check "when the question whether TalkBack is on gets no answer twice: the same"
   fresh
   cp -R "$work/repo" "$here/" && sed -i '' -E 's/^(helper|talkback)_limit=[0-9]+/\1_limit=1/' "$here/repo/android/run.sh"
   FAKE_MODE=never-on "$here/repo/bin/talkover" walk --udid $D > "$here/out" 2> "$here/err"
@@ -491,6 +501,9 @@ END
   fresh
   FAKE_MODE=on-late walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "a walk waits until TalkBack is on"
+  fresh
+  FAKE_MODE=on-empty-once walk && [[ -e $FAKE/answered && $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+  check "no answer to whether TalkBack is on, once: the walk goes on"
   fresh
   FAKE_MODE=helper-late walk && [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
   check "and until the helper answers, also after more than 40 questions"

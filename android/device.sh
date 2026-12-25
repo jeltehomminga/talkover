@@ -144,7 +144,9 @@ exec 3>&1
 { warm_up; while read -r question n touch most swipe; do
   if [ -n "$swipe" ]; then
     # Without TalkBack a swipe would scroll the app or press something in it.
-    case $(ask on) in
+    said=$(ask on)
+    case $said in *'"on":'*) ;; *) said=$(ask on) ;; esac # dumpsys can give up on a slow device
+    case $said in
       *'"on":true'*) echo "$swipe" ;;
       *) question=off ;;
     esac
