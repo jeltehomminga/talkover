@@ -5,7 +5,7 @@ description: Get to each screen of a flow in your app, walk it with VoiceOver on
 
 A checkout or a sign-up runs over several screens. TalkOver walks the screen that is in front: it opens no screen and taps nothing. So for a journey, you open each screen, walk it, and keep the walk. This page shows how, on iOS and on Android.
 
-Tried on 25 December 2026 with a [small Expo app of three screens](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/App.js), which got [the code for links](#add-a-link-to-a-react-native-app) and a button to its orders for it, on an iPhone 18 Pro simulator with iOS 27.2 and on an emulator with Android 17. Its name is `com.example.basket` and its links begin with `basket://`: put your own in their place.
+Tried on 25 December 2026 with a [small Expo app of three screens](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/App.js), on an iPhone 18 Pro simulator with iOS 27.2 and on an emulator with Android 17. We added [code for links](#add-a-link-to-a-react-native-app) and a button to its orders first: the app in the repo has neither, and only reads the launch argument on iOS. Its name is `com.example.basket` and its links begin with `basket://`: put your own in their place.
 
 You need what the [quick start](/talkover/quick-start/) needs, and for Android [a few things more](/talkover/android/#what-you-need). `jq`, which reads the lines, comes with macOS. The walk turns the screen reader on and off by itself.
 

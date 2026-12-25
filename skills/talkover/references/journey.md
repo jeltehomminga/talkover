@@ -35,7 +35,7 @@ When there is no link and no argument, you can propose to add one. Do not add it
 
 Take a folder that does not exist yet: `--out` empties a file that is there, also when the walk then does not start. Three small screens take about 100 seconds. When your shell call has a shorter limit than the walks need, give each screen its own call, and write the values out: variables do not outlive a call.
 
-On iOS, with `launch $device $app -screen $screen` in place of the link when the app reads an argument:
+On iOS. This opens each screen with a link. When the app reads a launch argument instead, write `xcrun simctl launch $device $app -screen $screen` in place of the line with `openurl`:
 
 ```sh
 app=<bundle-id>; device=<udid>; folder="$TMPDIR/talkover-journey-1"; mkdir -p "$folder"
