@@ -26,6 +26,7 @@ for (const file of ['android/run.sh', 'lib/diff.zsh']) copyFileSync(fakeRun, joi
 export const setOldest = (version: string) =>
   writeFileSync(join(pkg, 'ios', 'run.sh'), readFileSync(fakeRun, 'utf8').replace(/^oldest=.*/m, `oldest=${version}`), { mode: 0o755 });
 
+delete process.env.TALKOVER_UDID; // the caller's own, for a real walk
 export const env = { PATH: `${join(repo, 'test', 'bin')}:${process.env.PATH}`, HOME: home, FAKE: fake };
 
 /** A clean state for fake-run.sh, and run.sh's oldest back at 27.2. */

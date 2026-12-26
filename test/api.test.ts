@@ -12,6 +12,7 @@ beforeEach(() => {
   delete process.env.FAKE_RUN;
   delete process.env.FAKE_XCODE;
   delete process.env.FAKE_DEVICE;
+  delete process.env.FAKE_STDERR;
 });
 Object.assign(process.env, env);
 const { walk, walkAll, TalkOverError } = (await import(join(pkg, 'dist', 'index.js'))) as typeof import('../src/index.ts');
@@ -52,6 +53,42 @@ test('Android: without Xcode, with --android and --silent, the texts of a stop, 
   process.env.FAKE_DEVICE = 'emulator-5556';
   await walkAll();
   assert.equal(kept('args'), 'walk --udid emulator-5556');
+});
+
+test('open: the link as one argument, and exit code 2 when it does not open', async () => {
+  await walkAll({ open: `shop://a b?q="1"&r='$(x)'` });
+  assert.equal(kept('argv'), `walk\n--open\nshop://a b?q="1"&r='$(x)'`);
+  process.env.FAKE_RUN = 'not-opened';
+  await assert.rejects(walkAll({ open: 'none://' }), { name: 'TalkOverError', exitCode: 2, message: 'No app opens the link.' });
+});
+
+test('late words on stderr: only their lines, whole and once, also cut in two or without a newline; with verbose everything', async (t) => {
+  const late = (words: string) => `After step 12 TalkBack also said ${words}, too late for its line. No line has these words.`;
+  const shown = [late('"Pay"'), late(`"it's \u2028 ${late('"x"')}"`), late('"Last"')];
+  const said = [
+    'Building the helper first.',
+    `The app says ${late('"Pay"')}`,
+    `${late('"Pay"')} Walk again.`,
+    late('"Pay"').replace('12', 'x'),
+    'After step 12 TalkBack went off.',
+    ...shown,
+  ].join('\n');
+  let written: Buffer[] = [];
+  t.mock.method(process.stderr, 'write', (chunk: string | Uint8Array) => written.push(Buffer.from(chunk as string)) > 0);
+  process.env.FAKE_STDERR = said.replace('TalkBack also said "it', 'TalkBack al|so said "it');
+  await walkAll();
+  assert.equal(Buffer.concat(written).toString(), `${shown.join('\n')}\n`);
+  written = [];
+  await walkAll({ verbose: true });
+  assert.equal(Buffer.concat(written).toString(), said);
+});
+
+test('late words: a character that comes in two pieces', async (t) => {
+  const written: string[] = [];
+  t.mock.method(process.stderr, 'write', (chunk: string) => written.push(chunk) > 0);
+  process.env.FAKE_RUN = 'cut-character';
+  await walkAll();
+  assert.deepEqual(written, ['After step 1 TalkBack also said "Café", too late for its line. No line has these words.\n']);
 });
 
 test('onEnd: why the walk ended', async () => {

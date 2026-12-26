@@ -6,6 +6,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { closeSync, openSync, readSync } from 'node:fs';
 import { constants } from 'node:os';
 import { join } from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 import { root } from './environment.js';
 
 export interface Run {
@@ -22,9 +23,12 @@ export interface StartOptions {
   env?: Record<string, string>;
   /** Also xcodebuild's output on stderr, from the log that run.sh names. */
   verbose?: boolean;
-  /** pipe: the caller reads stdout, and stderr is kept for an error message. */
+  /** pipe: the caller reads stdout, and stderr is kept for an error message; only late words are shown at once. */
   stdout: 'inherit' | 'pipe';
 }
+
+// android/run.sh's message about words that no line has. The words come from the app, so they can hold anything.
+const lateWords = /^After step \d+ TalkBack also said .*, too late for its line\. No line has these words\.$/s;
 
 export function start(args: string[], options: StartOptions): Run {
   const piped = options.stdout === 'pipe';
@@ -33,14 +37,25 @@ export function start(args: string[], options: StartOptions): Run {
     env: { ...process.env, ...options.env },
     stdio: [piped ? 'ignore' : 'inherit', options.stdout, piped || options.verbose ? 'pipe' : 'inherit'],
   });
+  const showLate = piped && !options.verbose;
+  const decoder = new StringDecoder(); // a chunk can end in the middle of a character
   let said = '';
+  let unfinished = '';
   let tail: (() => void) | undefined;
   child.stderr?.on('data', (chunk: Buffer) => {
-    said += chunk.toString();
+    const text = decoder.write(chunk);
+    said += text;
     if (said.length > 65536) said = said.substring(said.length - 65536);
     if (!piped || options.verbose) process.stderr.write(chunk);
     const log = options.verbose && !tail && /^Output of xcodebuild: (.+)$/m.exec(said)?.[1];
     if (log) tail = follow(log);
+    if (!showLate) return;
+    const lines = (unfinished + text).split('\n');
+    unfinished = lines.pop()!;
+    for (const line of lines) if (lateWords.test(line)) process.stderr.write(`${line}\n`);
+  });
+  child.stderr?.once('end', () => {
+    if (lateWords.test(unfinished)) process.stderr.write(`${unfinished}\n`);
   });
   const exited = new Promise<number>((resolve, reject) => {
     child.once('error', reject);

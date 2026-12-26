@@ -12,10 +12,16 @@ export interface WalkOptions {
   /** A running app, such as com.apple.Preferences; without it, the app in front. On Android the package of the app in front. */
   bundleId?: string;
   /**
-   * The simulator, or the serial of an Android emulator. Without it, the one booted simulator with iOS 27.2 or later;
-   * when none is booted, the one Android emulator that runs.
+   * The simulator, or the serial of an Android emulator. Without it, the one that TALKOVER_UDID in the environment names;
+   * without that, the one booted simulator with iOS 27.2 or later, and when none is booted, the one Android emulator that runs.
    */
   udid?: string;
+  /**
+   * A link that is opened first, such as basket://orders. The walk begins when the app is in front and the screen stands
+   * still. The app is not stopped before. When no app opens the link, or iOS asks "Open in …?", the walk throws a
+   * TalkOverError with exitCode 2.
+   */
+  open?: string;
   /** Walk the one Android device that adb shows. Not needed with its serial in `udid`. */
   android?: boolean;
   /** Only on Android: without TalkBack's voice. */
@@ -33,7 +39,7 @@ export interface WalkOptions {
   signal?: AbortSignal;
   /** Gets the walk's `end` line, also when that says `error`. Not called after a `break`, which does not wait for it. */
   onEnd?: (end: End) => void;
-  /** Also run.sh's messages and xcodebuild's output on stderr. */
+  /** Also run.sh's messages and xcodebuild's output on stderr. Words that TalkBack said too late for a line are there without it too. */
   verbose?: boolean;
 }
 
@@ -92,6 +98,7 @@ const flags = (options: WalkOptions) => [
     [
       ['--udid', options.udid],
       ['--bundle-id', options.bundleId],
+      ['--open', options.open],
       ['--max-steps', options.maxSteps],
       ['--max-repeats', options.maxRepeats],
       ['--max-silent', options.maxSilent],

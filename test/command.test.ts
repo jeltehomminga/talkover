@@ -27,6 +27,12 @@ test('walk: the arguments without --verbose, the build folder, stdout byte for b
   assert.match(run.stdout, /^\{"type":"start","schemaVersion":1,"runner":"0.7.0",/);
 });
 
+test('--open and --text reach run.sh as they are, the link as one argument', () => {
+  const args = ['walk', '--open', `shop://a b?q="1"&r='$(x)'`, '--text'];
+  assert.equal(talkover(args).status, 0);
+  assert.equal(kept('argv'), args.join('\n'));
+});
+
 test('a clone sets no TALKOVER_BUILD_DIR: run.sh builds in its ios/build', () => {
   writeFileSync(join(pkg, '.git'), 'gitdir: elsewhere\n');
   try {
@@ -134,6 +140,7 @@ test('--version, and --help with the exit codes and the docs', () => {
   const run = talkover(['--help']);
   assert.equal(run.status, 0);
   assert.match(run.stdout, /\n  2      not ready: /);
+  for (const word of ['--open <link>', '--text', 'TALKOVER_UDID']) assert.ok(run.stdout.includes(word), word);
   assert.match(run.stdout, /https:\/\/jeltehomminga\.github\.io\/talkover\/\n$/);
 });
 

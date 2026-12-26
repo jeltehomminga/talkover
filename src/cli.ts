@@ -11,8 +11,8 @@ const help = () => `TalkOver walks an app with a real screen reader, VoiceOver i
 prints what it says. In a terminal, walk prints the words of each stop, and doctor a list. Into a file or a pipe they
 print JSON lines, as the other commands always do.
 
-Usage: talkover walk [--udid <udid>] [--bundle-id <id>] [--max-steps n] [--max-repeats n] [--max-silent n]
-                     [--pause seconds] [--pictures folder] [--out file]
+Usage: talkover walk [--udid <udid>] [--bundle-id <id>] [--open <link>] [--max-steps n] [--max-repeats n]
+                     [--max-silent n] [--pause seconds] [--pictures folder] [--text] [--out file]
        talkover audit [--udid <udid>] [--bundle-id <id>] [--kinds contrast,hitRegion] [--out file]
        talkover tree [--udid <udid>] [--bundle-id <id>] [--out file]
        talkover turn [--udid <udid>] --orientation portrait|landscape
@@ -20,11 +20,15 @@ Usage: talkover walk [--udid <udid>] [--bundle-id <id>] [--max-steps n] [--max-r
        talkover diff [--ring] [--words] <before.jsonl> <after.jsonl>
        talkover cache clear
        talkover --version
-On Android: talkover walk [--udid <serial>] [--bundle-id <package>] [--max-steps n] [--pause seconds]
-                          [--pictures folder] [--silent] [--out file]
+On Android: talkover walk [--udid <serial>] [--bundle-id <package>] [--open <link>] [--max-steps n]
+                          [--pause seconds] [--pictures folder] [--silent] [--text] [--out file]
             talkover doctor [--udid <serial>]
 Without --udid, a command uses the one booted simulator with iOS ${oldest()} or later; without --bundle-id, the app in front.
 When no simulator is booted, walk and doctor use the one Android emulator that runs, and never a phone by themselves.
+TALKOVER_UDID, in the environment, names the device when there is no --udid: a simulator's UDID or an Android serial.
+--open <link> opens the link first, and walks when the app is in front and the screen stands still.
+--text prints the list that a terminal gets, also in a pipe or a file; with --out the JSON lines go into the file and
+the list to stdout.
 --verbose, with any command: also xcodebuild's output on stderr, and the stack of an unexpected error.
 The first walk builds the runner, in 5 to 10 seconds, in ~/Library/Caches/talkover; cache clear removes it.
 With a simulator booted too, or for a phone, --udid takes the serial that adb devices shows, and --android the one
@@ -41,7 +45,8 @@ Exit codes:
   0      the command ran to its end, also at a limit; doctor: every check passed
   1      it could not run (a wrong option, a held lock, a failed build), ended with an error or was stopped
   2      not ready: no macOS, Xcode or iOS older than ${oldest()}, the simulator not booted or not found, none or
-         several booted without --udid, not one app in front without --bundle-id; doctor: a check failed.
+         several booted without --udid, not one app in front without --bundle-id, a link that no app opens or
+         where iOS asks "Open in …?"; doctor: a check failed.
          On Android: no SDK or JDK, no device or several without --udid, the app not in front
   128+n  signal n came before the runner started; 130 for Ctrl-C
 talkover diff has its own: 0 the same, 1 different, 2 a file it cannot read or a wrong option.

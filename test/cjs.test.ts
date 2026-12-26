@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, beforeEach, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { cleanup, env, kept, pkg, repo, reset } from './fakes.ts';
@@ -26,6 +27,24 @@ test('walkAll through the CommonJS build finds bin/talkover', async () => {
   const stops = await walkAll({ bundleId: 'x', udid: 'U' });
   assert.equal(kept('args'), 'walk --udid U --bundle-id x');
   assert.equal(stops.length, 2);
+});
+
+test('TALKOVER_UDID reaches bin/talkover when it is asked and when it walks, also from a copy of process.env, as in Jest', async () => {
+  const command = join(pkg, 'bin', 'talkover');
+  copyFileSync(command, `${command}-real`);
+  writeFileSync(command, 'print -r -- "$TALKOVER_GOES[1,3] $TALKOVER_UDID" >> $FAKE/calls\nexec /bin/zsh -f "$0-real" "$@"\n');
+  const copy = Object.create(process, { env: { value: { ...process.env, TALKOVER_UDID: 'U' } } });
+  // Each file of the package gets the copy as its process, as Jest does it.
+  const load = (file: string): any => {
+    const module = { exports: {} };
+    const inner = (name: string) => (name.startsWith('.') ? load(join(dirname(file), name)) : require(name));
+    new Function('module', 'exports', 'require', 'process', '__dirname', readFileSync(file, 'utf8'))(
+      module, module.exports, inner, copy, dirname(file));
+    return module.exports;
+  };
+  await load(join(pkg, 'dist', 'cjs', 'index.js')).walkAll();
+  assert.equal(kept('calls'), 'ask U\nios U');
+  assert.equal(process.env.TALKOVER_UDID, undefined);
 });
 
 test('the types of the require side: a .cts file that requires talkover', () => {
