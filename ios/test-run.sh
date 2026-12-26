@@ -85,7 +85,9 @@ case "$2 $3${4:+ $4}" in
   "io "*" screenshot")
     [[ $FAKE_MODE != no-picture ]] || exit 1
     [[ $FAKE_MODE != asks-later ]] || echo 'Df SpringBoard[70:1] Received request to activate alertItem: <SBUserNotificationAlert: 0x2c; title: Open in “B”?; source: lsd; pid: 9>' >> "$FAKE/links"
-    [[ $FAKE_MODE != stopped ]] || kill -TERM "$PPID"
+    [[ $FAKE_MODE != stopped-* ]] || kill -${FAKE_MODE#stopped-} "$PPID"
+    [[ $FAKE_MODE != one-picture || ! -e $FAKE/shot ]] || exit 1
+    touch "$FAKE/shot"
     [[ $FAKE_MODE == moves ]] && echo $RANDOM > "$5" || echo still > "$5" ;;
   "spawn "*) cat "$FAKE/voiceover-$3" ;; # no file: VoiceOver was never on, and defaults read fails
   "list runtimes") echo "iOS $(cat "$FAKE/ios") (27.2 - 24B8117) - com.apple.CoreSimulator.SimRuntime.iOS-27-2" ;;
@@ -465,7 +467,7 @@ question='Df SpringBoard[70:1] [com.apple.SpringBoard:AlertItems] Received reque
 answer='Df SpringBoard[70:1] [com.apple.SpringBoard:AlertItems] Will deactivate alertItem: <SBUserNotificationAlert: 0x1a; title: Open in “App”?; source: lsd> for reason: Button Pressed'
 open_link() { # a walk with --open, after the lines that SpringBoard has logged before it
   printf '%s\n' "$1" > "$FAKE/links"
-  rm -f "$FAKE/opened"
+  rm -f "$FAKE/opened" "$FAKE/shot"
   "$runner/run.sh" walk --udid $A --open "${@:2}" > "$work/out" 2> "$work/err"
 }
 link="app://a b?x=1&y='2'\"\$(touch $work/ran)\`touch $work/ran\`;é"
@@ -495,14 +497,16 @@ FAKE_MODE=other-opens not_opened "The link opened com.example.behind, but that a
 check "and nothing was started for any of them"
 FAKE_MODE=moves open_link "" app://x && printed && said "The screen did not stand still within 3 seconds after the link."
 check "--open: a screen that never stands still is said, and walked"
-for mode in slow-log no-picture; do
+for mode in slow-log no-picture one-picture; do
   FAKE_MODE=$mode open_link "" app://x && printed && said "The screen did not stand still within 3 seconds after the link." && ! said md5
   check "--open: the same when nobody could see whether it stood still: $mode"
 done
 temps=$(ls "$FAKE" | grep -c '^run\.')
-FAKE_MODE=stopped open_link "" app://x
-[[ $? == 143 && $(ls "$FAKE" | grep -c '^run\.') == "$temps" ]]
-check "SIGTERM while the screen is watched: exit 143, and no picture of the app stays behind"
+for signal in INT TERM HUP; do
+  FAKE_MODE=stopped-$signal open_link "" app://x
+  [[ $? != 0 && ! -s $work/out && $(ls "$FAKE" | grep -c '^run\.') == "$temps" ]]
+  check "SIG$signal while the screen is watched: no walk, and no picture of the app stays behind"
+done
 refused "--open needs a value" walk --udid $A --open ""
 refused "Unknown option: --open" audit --udid $A --open app://x
 sed -i '' 's/^link_limit=3/link_limit=10/' "$runner/run.sh"

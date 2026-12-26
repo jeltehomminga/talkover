@@ -16,7 +16,7 @@ What `SKILL.md` leaves out, for Android only. TalkOver was tried on Android 17 o
 ## The walk
 
 - The first run says `Building the helper first, in <folder>.` and installs it. A silent stop takes a few seconds, but up to about 15 when the app gives the element words that TalkBack does not say.
-- Exit 2 with "The link was not opened": no app takes that link, or the app is not installed. stderr has Android's own words. With "Several apps can open the link": add `--bundle-id <package>`.
+- Exit 2 with "The link was not opened": no app takes that link, or the app is not installed. stderr has Android's own words. With "Several apps can open the link": add `--bundle-id <package>`. With "did not give it the link": stderr has the command that stops the app; it loses its state, so ask the user first.
 - `audit`, `tree`, `turn`, `--max-repeats` and `--max-silent` do not exist.
 - No `end` line and exit 1: the walk did not start. stderr says why, and there is no log of xcodebuild.
 - "TalkBack left the first element by itself": the device is slow. Walk again when it is less busy.

@@ -92,17 +92,20 @@ END
 
 printf '#!/bin/bash\nif (($# == 0)); then /sbin/md5 -q; elif [[ -e $1 ]]; then /sbin/md5 -r "$1"; fi\n' > "$work/android-bin/md5sum"
 printf '#!/bin/bash\nshift\nexec "$@"\n' > "$work/android-bin/timeout"
-printf '#!/bin/bash\n[[ $FAKE_MODE == moves ]] && echo $RANDOM || echo still\n' > "$work/android-bin/screencap"
+printf '#!/bin/bash\n[[ $FAKE_MODE != no-picture ]] || exit 1\n[[ $FAKE_MODE == moves ]] && echo $RANDOM || echo still\n' > "$work/android-bin/screencap"
+printf '#!/bin/bash\n[[ $FAKE_MODE == *-standard ]] && echo "  launchMode=LAUNCH_MULTIPLE flags=0x1" || echo "  launchMode=LAUNCH_SINGLE_TASK flags=0x1"\n' > "$work/android-bin/cmd"
 sed -i '' '2s/^/[[ $FAKE_MODE != covered ]] || echo com.android.permissioncontroller > "$FAKE\/top"; /' "$work/android-bin/screencap"
 cat > "$work/android-bin/am" << 'END'
 #!/bin/bash
 printf '%s\n' "$@" > "$FAKE/am"
 [[ $FAKE_MODE != no-app ]] || { echo "Error: Activity not started, unable to resolve Intent { act=android.intent.action.VIEW }"; exit 1; }
-[[ $FAKE_MODE != running ]] || echo "Warning: Activity not started, intent has been delivered to currently running top-most instance."
-[[ $FAKE_MODE == no-front ]] || echo com.example.app > "$FAKE/top"
+[[ $FAKE_MODE != running* ]] || echo "Warning: Activity not started, intent has been delivered to currently running top-most instance."
+[[ $FAKE_MODE == no-front || $FAKE_MODE == late-front ]] || echo com.example.app > "$FAKE/top"
 [[ $FAKE_MODE != silent-am ]] || { echo "Starting: Intent"; exit 124; }
 [[ $FAKE_MODE != no-activity ]] || { echo "Status: ok"; exit; }
-[[ $FAKE_MODE != brought ]] || echo "Warning: Activity not started, its current task has been brought to the front"
+[[ $FAKE_MODE != brought* ]] || echo "Warning: Activity not started, its current task has been brought to the front"
+[[ $FAKE_MODE != new-chooser ]] || { echo com.android.intentresolver > "$FAKE/top"; printf 'Status: ok\nActivity: com.android.intentresolver/.ResolverActivity\n'; exit; }
+[[ $FAKE_MODE != late-front ]] || { (sleep 1.6; echo com.example.app > "$FAKE/top") > /dev/null 2>&1 & }
 [[ $FAKE_MODE != chooser ]] || { echo android > "$FAKE/top"; printf 'Status: ok\nActivity: android/com.android.internal.app.ResolverActivity\n'; exit; }
 printf 'Status: ok\nLaunchState: COLD\nActivity: com.example.app/.Main\nComplete\n'
 END
@@ -951,12 +954,12 @@ more_lines() {
 
 a_link() {
   link="app://a b?x=1&y='2'\"\$(touch $here/ran)\`touch $here/ran\`;é"
-  for mode in "" running; do
+  for mode in "" running brought; do
     fresh
     echo com.example.launcher > "$FAKE/top"
     FAKE_MODE=$mode walk --open "$link" --bundle-id com.example.app && [[ ! -e $here/ran ]] && ! said "stand still" &&
       [[ $(cat "$FAKE/am") == "$(printf '%s\n' start -W -a android.intent.action.VIEW -d "$link" com.example.app)" ]] && lines .type | grep -q step
-    check "--open: the link as one argument, never as code, and then a walk${mode:+, also when the app runs}"
+    check "--open: the link as one argument, never as code, and then a walk${mode:+, also when the app runs and gets it: $mode}"
   done
   fresh
   walk --open app://x && [[ $(tail -1 "$FAKE/am") == app://x ]] && said "using com.example.app, the app in front."
@@ -977,13 +980,18 @@ a_link() {
   not_opened chooser "Several apps can open the link, and Android asks which one"
   not_opened silent-am "Android says: nothing, within 20 seconds."
   not_opened no-activity "Android did not say which app opened the link"
-  not_opened brought "Stop the app and walk again: adb -s $D shell am force-stop com.example.app"
+  not_opened new-chooser "Several apps can open the link, and Android asks which one"
+  not_opened running-standard "Stop the app and walk again: adb -s $D shell am force-stop com.example.app"
+  not_opened brought-standard "Stop the app and walk again: adb -s $D shell am force-stop com.example.app"
   not_opened covered "The link opened com.example.app, but com.android.permissioncontroller is in front on $D now."
   not_opened no-front "The link opened com.example.app, but com.example.launcher is in front on $D."
-  fresh
-  FAKE_MODE=moves "$here/repo/bin/talkover" walk --udid $D --open app://x > "$here/out" 2> "$here/err" && lines .type | grep -q step &&
-    said "The screen did not stand still within 2 seconds after the link."
-  check "--open: a screen that never stands still is said, and walked"
+  for mode in moves no-picture late-front; do
+    fresh
+    echo com.example.launcher > "$FAKE/top"
+    FAKE_MODE=$mode "$here/repo/bin/talkover" walk --udid $D --open app://x > "$here/out" 2> "$here/err" && lines .type | grep -q step &&
+      said "The screen did not stand still within 2 seconds after the link."
+    check "--open: a screen that nobody saw standing still is said, and walked: $mode"
+  done
 }
 
 from_the_environment() { # TALKOVER_UDID
