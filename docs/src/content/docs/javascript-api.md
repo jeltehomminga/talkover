@@ -77,7 +77,7 @@ An abort, a `break` out of the loop, or an error thrown inside it stops the walk
 | `pictures` | string | A folder for a screenshot of each stop, relative to the current folder |
 | `signal` | AbortSignal | Stops the walk |
 | `onEnd` | function | Gets the [`end` line](/talkover/json-output/#end-of-a-walk) of the walk, with `reason`, `steps` and, after an error, `message`. When the walk missed elements above its first stop or below its last one, on Android also between or beside them, it has `notReached` too. Not called after a `break`, or when the walk ended without that line |
-| `verbose` | boolean | Also `run.sh`'s messages and the output of xcodebuild on stderr |
+| `verbose` | boolean | Also `run.sh`'s messages and the output of xcodebuild on stderr. On Android one of these messages names words that TalkBack said [too late for a line](/talkover/android/#what-can-go-wrong); without `verbose` you do not see it when the walk ends as normal |
 
 What each `reason` means, and what the limits do: [how a walk ends](/talkover/how-it-works/#how-a-walk-ends). VoiceOver can also [get stuck](/talkover/limits/) in the middle of a screen, and the walk then ends with `stayed` too.
 

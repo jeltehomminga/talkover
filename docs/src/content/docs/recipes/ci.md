@@ -100,7 +100,7 @@ npx talkover walk --bundle-id com.example.basket --max-steps 30 --out walk.jsonl
 npx talkover diff walks/basket-android.jsonl walk.jsonl
 ```
 
-`diff` exits 1 when a stop was added, removed or changed. It needs only zsh and jq, and no emulator. npm installs TalkOver on a Mac only, so on another machine run `bin/talkover diff` from a clone. That was not tried on Linux.
+`diff` exits 1 when a stop was added, removed or changed. On a slow emulator a hint can be missing from the new walk: when stderr of the walk says "too late for its line", walk again before you look for a change in the app. `diff` needs only zsh and jq, and no emulator. npm installs TalkOver on a Mac only, so on another machine run `bin/talkover diff` from a clone. That was not tried on Linux.
 
 ## Walk and compare in another CI
 

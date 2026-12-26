@@ -15,7 +15,7 @@ What `SKILL.md` leaves out, for Android only. TalkOver was tried on Android 17 o
 
 ## The walk
 
-- The first run says `Building the helper first, in <folder>.` and installs it. A silent stop takes a few seconds.
+- The first run says `Building the helper first, in <folder>.` and installs it. A silent stop takes a few seconds, but up to about 15 when the app gives the element words that TalkBack does not say.
 - `audit`, `tree`, `turn`, `--max-repeats` and `--max-silent` do not exist.
 - No `end` line and exit 1: the walk did not start. stderr says why, and there is no log of xcodebuild.
 - "TalkBack left the first element by itself": the device is slow. Walk again when it is less busy.
@@ -34,7 +34,7 @@ What `SKILL.md` leaves out, for Android only. TalkOver was tried on Android 17 o
 
 Not a mistake in the app, or not yet:
 
-- On a busy machine the name of an element can be missing, or stand in the next line, while the walk ends as normal. Walk again before you call it an unlabelled element.
+- On a busy machine the name of an element or a hint can be missing, or now and then stand in the next line, while the walk ends as normal with exit 0. Read stderr after every walk: `After step 7 TalkBack also said "Double-tap to toggle", too late for its line. No line has these words.` means that TalkBack did say them. Walk again before you call an element unlabelled or a hint missing.
 - A row can lack its place in the list, such as "4 of 28", because TalkBack came on after the app drew the row. To be sure, ask the user to turn TalkBack on, open the app again, and walk.
 
 More: https://jeltehomminga.github.io/talkover/android/.

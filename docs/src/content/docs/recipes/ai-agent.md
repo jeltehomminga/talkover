@@ -43,7 +43,7 @@ Without `--bundle-id`, TalkOver walks the app in front. An agent does better to 
 
 - stdout has only JSON lines. Messages, such as `Building the runner first, in <folder>.` (on Android `Building the helper first, in <folder>.`) and the path of the xcodebuild log, go to stderr. So `walk.jsonl` holds JSON lines and nothing else.
 - The first run builds the runner, in 5 to 10 seconds, or on Android the helper app, in a few.
-- Exit 0: the walk ran, also when it ended at a limit.
+- Exit 0: the walk ran, also when it ended at a limit. On Android, read stderr then too: it can name words that TalkBack said too late for a line.
 - Exit 1: it could not run, ended with an error, or was stopped. stderr says why.
 - Exit 2: this Mac, the simulator or the emulator is not ready, for instance Xcode older than 27.2, no Android SDK, or a simulator that is not booted. stderr says what to fix.
 - Exit 128 plus the number of a signal: a signal ended it during the checks or the build.
