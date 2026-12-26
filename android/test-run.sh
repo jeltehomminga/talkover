@@ -93,12 +93,16 @@ END
 printf '#!/bin/bash\nif (($# == 0)); then /sbin/md5 -q; elif [[ -e $1 ]]; then /sbin/md5 -r "$1"; fi\n' > "$work/android-bin/md5sum"
 printf '#!/bin/bash\nshift\nexec "$@"\n' > "$work/android-bin/timeout"
 printf '#!/bin/bash\n[[ $FAKE_MODE == moves ]] && echo $RANDOM || echo still\n' > "$work/android-bin/screencap"
+sed -i '' '2s/^/[[ $FAKE_MODE != covered ]] || echo com.android.permissioncontroller > "$FAKE\/top"; /' "$work/android-bin/screencap"
 cat > "$work/android-bin/am" << 'END'
 #!/bin/bash
 printf '%s\n' "$@" > "$FAKE/am"
 [[ $FAKE_MODE != no-app ]] || { echo "Error: Activity not started, unable to resolve Intent { act=android.intent.action.VIEW }"; exit 1; }
 [[ $FAKE_MODE != running ]] || echo "Warning: Activity not started, intent has been delivered to currently running top-most instance."
 [[ $FAKE_MODE == no-front ]] || echo com.example.app > "$FAKE/top"
+[[ $FAKE_MODE != silent-am ]] || { echo "Starting: Intent"; exit 124; }
+[[ $FAKE_MODE != no-activity ]] || { echo "Status: ok"; exit; }
+[[ $FAKE_MODE != brought ]] || echo "Warning: Activity not started, its current task has been brought to the front"
 [[ $FAKE_MODE != chooser ]] || { echo android > "$FAKE/top"; printf 'Status: ok\nActivity: android/com.android.internal.app.ResolverActivity\n'; exit; }
 printf 'Status: ok\nLaunchState: COLD\nActivity: com.example.app/.Main\nComplete\n'
 END
@@ -957,6 +961,10 @@ a_link() {
   fresh
   walk --open app://x && [[ $(tail -1 "$FAKE/am") == app://x ]] && said "using com.example.app, the app in front."
   check "--open without --bundle-id: no empty argument"
+  fresh
+  walk --open app://x --bundle-id "x;touch $here/ran"
+  [[ $? == 2 && ! -e $here/ran && $(tail -1 "$FAKE/am") == "x;touch $here/ran" ]]
+  check "nor is --bundle-id code on the device"
   cp -R "$work/repo" "$here/" && sed -i '' 's/^link_limit=10/link_limit=2/' "$here/repo/android/run.sh"
   not_opened() { # how the device behaves, then the words to expect
     fresh
@@ -967,6 +975,10 @@ a_link() {
   }
   not_opened no-app "The link was not opened. Android says: Error: Activity not started, unable to resolve Intent"
   not_opened chooser "Several apps can open the link, and Android asks which one"
+  not_opened silent-am "Android says: nothing, within 20 seconds."
+  not_opened no-activity "Android did not say which app opened the link"
+  not_opened brought "Stop the app and walk again: adb -s $D shell am force-stop com.example.app"
+  not_opened covered "The link opened com.example.app, but com.android.permissioncontroller is in front on $D now."
   not_opened no-front "The link opened com.example.app, but com.example.launcher is in front on $D."
   fresh
   FAKE_MODE=moves "$here/repo/bin/talkover" walk --udid $D --open app://x > "$here/out" 2> "$here/err" && lines .type | grep -q step &&
@@ -985,6 +997,9 @@ from_the_environment() { # TALKOVER_UDID
   check "--udid wins"
   [[ $(TALKOVER_UDID=$D "$talkover" walk --udid $simulator) == "ios walk --udid $simulator" && $(TALKOVER_UDID=$simulator "$talkover" walk) == "ios walk" ]]
   check "the UDID of a simulator: iOS"
+  [[ $(TALKOVER_UDID="" "$talkover" walk) == "ios walk" && $(TALKOVER_UDID=5999 "$talkover" walk) == "ios walk" ]]
+  [[ $(TALKOVER_UDID=$D "$talkover" --version) == "ios --version" && $(TALKOVER_UDID=$D "$talkover" --help) == "ios --help" ]]
+  check "and --version and --help stay as they are"
   [[ $(TALKOVER_UDID="" "$talkover" walk) == "ios walk" && $(TALKOVER_UDID=5999 "$talkover" walk) == "ios walk" ]]
   check "empty is not set, and what adb does not know goes to iOS, which refuses it"
   TALKOVER_UDID=emulator-5000 "$talkover" walk > "$here/out" 2> "$here/err"

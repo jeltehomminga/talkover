@@ -67,8 +67,11 @@ case "$2 $3${4:+ $4}" in
   "getenv "*) cat "$FAKE/ios" ;;
   "listapps "*) echo '{"com.example.app": {}, "com.example.behind": {}}' ;;
   "spawn "*" launchctl") # the app, a service that simctl does not list, an app behind, and one that ended
+    printf '70\t0\tcom.apple.SpringBoard\n'
     printf '%s\t0\tUIKitApplication:%s[6568][rb-legacy]\n' 47 com.example.app 47 com.example.service 4 com.example.behind - com.example.ended ;;
-  "spawn "*" log") cat "$FAKE/links" 2> /dev/null ;;
+  "spawn "*" log")
+    [[ $FAKE_MODE != slow-log || ! -e $FAKE/opened ]] || sleep 3.1
+    cat "$FAKE/links" 2> /dev/null ;;
   "openurl "*) # SpringBoard's log, with the process number of the simulator's start that is up now
     [[ $FAKE_MODE != no-app ]] || { echo "Simulator device failed to open $4." >&2; exit 115; }
     printf '%s\n' "$#" "$4" > "$FAKE/opened"
@@ -79,7 +82,11 @@ case "$2 $3${4:+ $4}" in
       other-opens) echo "$now Df SpringBoard[70:1] Received request to open \"com.example.behind\" with url \"x:<private>\" from lsd:9 on behalf of CoreSimulatorBr:7." >> "$FAKE/links" ;;
       *) echo "$now $RANDOM Df SpringBoard[70:1] Received request to open \"com.example.app\" with url \"x:<private>\" from lsd:9 on behalf of CoreSimulatorBr:7." >> "$FAKE/links" ;;
     esac ;;
-  "io "*" screenshot") [[ $FAKE_MODE == moves ]] && echo $RANDOM > "$5" || echo still > "$5" ;;
+  "io "*" screenshot")
+    [[ $FAKE_MODE != no-picture ]] || exit 1
+    [[ $FAKE_MODE != asks-later ]] || echo 'Df SpringBoard[70:1] Received request to activate alertItem: <SBUserNotificationAlert: 0x2c; title: Open in “B”?; source: lsd; pid: 9>' >> "$FAKE/links"
+    [[ $FAKE_MODE != stopped ]] || kill -TERM "$PPID"
+    [[ $FAKE_MODE == moves ]] && echo $RANDOM > "$5" || echo still > "$5" ;;
   "spawn "*) cat "$FAKE/voiceover-$3" ;; # no file: VoiceOver was never on, and defaults read fails
   "list runtimes") echo "iOS $(cat "$FAKE/ios") (27.2 - 24B8117) - com.apple.CoreSimulator.SimRuntime.iOS-27-2" ;;
   "list devices"*)
@@ -477,6 +484,9 @@ not_opened() { # the words to expect, the lines before it, then the link and opt
 : > "$FAKE/methods"
 FAKE_MODE=asks not_opened 'iOS asks "Open in …?" on the simulator' "" app://x
 not_opened 'iOS asks "Open in …?" on the simulator' "$question" app://x
+[[ ! -e $FAKE/opened ]]
+check "a question that is up already: the link is not sent, which would only add one more"
+FAKE_MODE=asks-later not_opened 'A question "Open in …?" came up over the app' "" app://x
 FAKE_MODE=no-app not_opened "simctl says: Simulator device failed to open x://y." "" x://y
 FAKE_MODE=no-answer not_opened "iOS did not open the link within 3 seconds" "Df SpringBoard[70:1] Received request to open \"com.example.app\" with url" app://x
 not_opened "The link opened com.example.app, and not com.example.behind." "" app://x --bundle-id com.example.behind
@@ -485,6 +495,14 @@ FAKE_MODE=other-opens not_opened "The link opened com.example.behind, but that a
 check "and nothing was started for any of them"
 FAKE_MODE=moves open_link "" app://x && printed && said "The screen did not stand still within 3 seconds after the link."
 check "--open: a screen that never stands still is said, and walked"
+for mode in slow-log no-picture; do
+  FAKE_MODE=$mode open_link "" app://x && printed && said "The screen did not stand still within 3 seconds after the link." && ! said md5
+  check "--open: the same when nobody could see whether it stood still: $mode"
+done
+temps=$(ls "$FAKE" | grep -c '^run\.')
+FAKE_MODE=stopped open_link "" app://x
+[[ $? == 143 && $(ls "$FAKE" | grep -c '^run\.') == "$temps" ]]
+check "SIGTERM while the screen is watched: exit 143, and no picture of the app stays behind"
 refused "--open needs a value" walk --udid $A --open ""
 refused "Unknown option: --open" audit --udid $A --open app://x
 sed -i '' 's/^link_limit=3/link_limit=10/' "$runner/run.sh"

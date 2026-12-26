@@ -89,17 +89,23 @@ find_front() { front=${${$(of_device dumpsys activity activities | grep -m 1 top
 
 # Opens the link of --open, and waits until its app is in front and the screen stands still, at most $link_limit seconds.
 open_link() {
-  local last= now= still= opener
+  local last= now= still opener
   # The device's shell reads the words too, so each one gets quotes of its own.
   found=$(on_device shell "timeout 20 am start -W -a android.intent.action.VIEW -d ${(qq)option[--open]} ${option[--bundle-id]:+${(qq)option[--bundle-id]}}" 2>&1)
-  [[ $found == *'Status: ok'* ]] || not_ready "The link was not opened. Android says: $found"
+  if [[ $found != *'Status: ok'* ]]; then
+    [[ $found == *Error* ]] || found="nothing, within 20 seconds. $found"
+    not_ready "The link was not opened. Android says: $found"
+  fi
   [[ $found =~ $'(^|\n)Activity: ([A-Za-z0-9_.]+)/' ]] && opener=$match[2]
+  [[ -n $opener ]] || not_ready "Android did not say which app opened the link, so no walk was made. It says: $found"
   [[ $opener != (android|*intentresolver) ]] || not_ready "Several apps can open the link, and Android asks which one, so no walk was made. Give --bundle-id with the package of yours."
+  [[ $found != *'has been brought to the front'* ]] || not_ready "Android brought $opener back as it was, and did not give it the link, because this link opened it before. Stop the app and walk again: adb -s $udid shell am force-stop $opener"
   SECONDS=0
-  while find_front; [[ $front != ${opener:-$front} || -z $front ]]; do
+  while find_front; [[ $front != $opener ]]; do
     ((SECONDS < link_limit)) || not_ready "The link opened $opener, but ${front:-no app} is in front on $udid."
     sleep 0.5
   done
+  still=$EPOCHREALTIME
   while ((SECONDS < link_limit)); do
     now=$(of_device 'screencap | md5sum')
     [[ -n $now && $now == $last ]] || still=$EPOCHREALTIME last=$now
@@ -108,6 +114,7 @@ open_link() {
   done
   ((EPOCHREALTIME - still >= 1.5)) || say "The screen did not stand still within $link_limit seconds after the link. The walk starts all the same."
   find_front
+  [[ $front == $opener ]] || not_ready "The link opened $opener, but ${front:-no app} is in front on $udid now."
 }
 
 check_sdk() {

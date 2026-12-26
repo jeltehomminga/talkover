@@ -130,12 +130,12 @@ find_front() {
 find_links() {
   local line pid
   local -A up
+  pid=$(xcrun simctl spawn "$udid" launchctl list 2> /dev/null | sed -n $'s/\t.*\tcom\\.apple\\.SpringBoard$//p')
   opened= opener= asks=
   for line in "${(@f)$(xcrun simctl spawn "$udid" log show --last boot --style compact --predicate 'process == "SpringBoard" AND
     (eventMessage CONTAINS "Received request to open" AND eventMessage CONTAINS "on behalf of CoreSimulatorB" OR
     eventMessage CONTAINS "alertItem: <SBUserNotificationAlert" AND eventMessage CONTAINS "source: lsd")' 2> /dev/null)}"; do
-    [[ $line =~ ' SpringBoard\[([0-9]+):' ]] || continue
-    [[ $match[1] == $pid ]] || up=() pid=$match[1] # the simulator was started again
+    [[ $line == *" SpringBoard[$pid:"* ]] || continue # from before the simulator was started again
     if [[ $line =~ 'Received request to open "([^"]+)"' ]]; then
       opened=$line opener=$match[1]
     elif [[ $line =~ 'Received request to activate alertItem: <SBUserNotificationAlert: (0x[0-9a-f]+)' ]]; then
@@ -149,8 +149,10 @@ find_links() {
 
 # Opens the link of --open, and waits until its app is in front and the screen stands still, at most $link_limit seconds.
 open_link() {
-  local before last= now= still= shot
+  local before last= now= still shot name
+  local question="iOS asks \"Open in …?\" on the simulator, so no walk was made. Tap Open there, which is needed once for each app, and walk again."
   find_links
+  [[ -z $asks ]] || not_ready "$question" # another link would only add a question
   before=$opened
   found=$(xcrun simctl openurl "$udid" "$option[--open]" 2>&1) || not_ready "The link was not opened. simctl says: $found"
   SECONDS=0
@@ -158,21 +160,25 @@ open_link() {
     ((SECONDS < link_limit)) || not_ready "iOS did not open the link within $link_limit seconds, or its log did not say so, as can happen right after a start or on an iOS later than 27.2. Open the screen yourself, and walk without --open."
     sleep 0.2
   done
-  [[ -z $asks ]] || not_ready "iOS asks \"Open in …?\" on the simulator, so no walk was made. Tap Open there, which is needed once for each app, and walk again."
+  [[ -z $asks ]] || not_ready "$question"
   [[ $opener == ${option[--bundle-id]:-$opener} ]] || not_ready "The link opened $opener, and not $option[--bundle-id]."
   while find_front; [[ $front != $opener ]]; do
     ((SECONDS < link_limit)) || not_ready "The link opened $opener, but that app is not in front${front:+: ${(j:, :)front}}."
     sleep 0.5
   done
   shot=$(mktemp -d) || exit 1
+  for name in INT TERM HUP; do trap "rm -rf ${(q)shot}; trap - $name; kill -$name $$" $name; done # it shows the app
+  still=$EPOCHREALTIME
   while ((SECONDS < link_limit)); do
+    rm -f "$shot/now.png"
     xcrun simctl io "$udid" screenshot "$shot/now.png" &> /dev/null
-    now=$(/sbin/md5 -q "$shot/now.png")
-    [[ $now == $last ]] || still=$EPOCHREALTIME last=$now
+    now=$(/sbin/md5 -q "$shot/now.png" 2> /dev/null)
+    [[ -n $now && $now == $last ]] || still=$EPOCHREALTIME last=$now
     ((EPOCHREALTIME - still < 1.5)) || break
     sleep 0.2
   done
   rm -rf "$shot"
+  trap - INT TERM HUP
   ((EPOCHREALTIME - still >= 1.5)) || say "The screen did not stand still within $link_limit seconds after the link. The walk starts all the same."
   find_links
   [[ -z $asks ]] || not_ready "A question \"Open in …?\" came up over the app, so no walk was made. Answer it on the simulator, and walk again."

@@ -9,7 +9,8 @@
 root=${0:A:h:h}
 [[ $1 == diff ]] && exec "$root/lib/diff.zsh" "${@:2}"
 udid=${argv[$argv[(ie)--udid]+1]}
-[[ -n ${argv[(r)--udid]} ]] || udid=$TALKOVER_UDID # run.sh reads it too, and says so
+# run.sh reads it too, and says so. Not for --version and --help.
+[[ -n ${argv[(r)--udid]} || $1 != (walk|audit|tree|turn|doctor) ]] || udid=$TALKOVER_UDID
 to=ios serial= note=
 
 # With any iOS: ios/run.sh says so when it is too old. Each booted simulator has a launchd_sim, which pgrep finds much
