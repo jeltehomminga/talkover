@@ -128,7 +128,7 @@ console.log(stops.map((stop) => stop.utterance));
 
 ## Use it in CI
 
-`talkover diff` compares the stops of two walks and needs no simulator or emulator. It exits 1 when a stop was added, removed or changed. In GitHub Actions, `uses: jeltehomminga/talkover@v0.14.0` walks an iOS app and compares in one step, with a summary on the job's page. GitHub's Apple silicon Macs cannot run an Android emulator, so for Android, walk and compare on your own Mac: [CI recipe](https://jeltehomminga.github.io/talkover/recipes/ci/).
+`talkover diff` compares the stops of two walks and needs no simulator or emulator. It exits 1 when a stop was added, removed or changed. In GitHub Actions, `uses: jeltehomminga/talkover@v0.14.1` walks an iOS app and compares in one step, with a summary on the job's page. GitHub's Apple silicon Macs cannot run an Android emulator, so for Android, walk and compare on your own Mac: [CI recipe](https://jeltehomminga.github.io/talkover/recipes/ci/).
 
 ## Hear it
 

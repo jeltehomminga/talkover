@@ -5,7 +5,7 @@
 class Talkover < Formula
   desc "Prints what VoiceOver says in an iOS app, and TalkBack in an Android app"
   homepage "https://github.com/jeltehomminga/talkover"
-  url "https://github.com/jeltehomminga/talkover/releases/download/v0.14.0/talkover-0.14.0.tar.gz"
+  url "https://github.com/jeltehomminga/talkover/releases/download/v0.14.1/talkover-0.14.1.tar.gz"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license "Apache-2.0"
 

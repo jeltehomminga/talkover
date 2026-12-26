@@ -6,6 +6,8 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-26
+
 ### Added
 
 - Docs: [a customer journey](https://jeltehomminga.github.io/talkover/recipes/customer-journey/), how to get to each screen of a flow on iOS and on Android, walk it, keep the walks and compare them later.
@@ -203,7 +205,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/jeltehomminga/talkover/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/jeltehomminga/talkover/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/jeltehomminga/talkover/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/jeltehomminga/talkover/compare/v0.12.0...v0.13.0
