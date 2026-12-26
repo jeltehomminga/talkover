@@ -16,15 +16,6 @@ talkover walk --pause 5 --pictures pictures > lines.jsonl
 
 ## The app
 
-It is the screen `Problems` of [`App.js`](../react-native/App.js), the one that was walked [with VoiceOver](../react-native-problems/transcript.md). Two things are different in the app for Android:
+It is the screen `Problems` of [`App.js`](../react-native/App.js), the one that was walked [with VoiceOver](../react-native-problems/transcript.md). One thing is different in the app that was walked here: the picture is a carton of milk in place of the app's icon. There is no word on it, because TalkBack also reads words that it finds in a picture without a label.
 
-- **How a screen is opened.** iOS gives the app the launch argument `-screen problems`. Android opens a link: `app.json` has `"scheme": "basket"`, and `App` reads the link with React Native's `Linking`:
-
-  ```js
-  const [screen, setScreen] = useState('basket');
-  useEffect(() => { Linking.getInitialURL().then((url) => url && setScreen(url.split('://')[1])); }, []);
-  ```
-
-- **The picture.** It is a carton of milk in place of the app's icon. There is no word on it, because TalkBack also reads words that it finds in a picture without a label.
-
-To build it, follow [the steps for iOS](../react-native/transcript.md#the-app) with these two changes, add `"package": "com.example.basket"` under `android` in `app.json`, and run `npx expo run:android --variant release`.
+To build it, follow [the steps](../react-native/transcript.md#the-app), and put a picture without words in place of `assets/icon.png` in `App.js`.

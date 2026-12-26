@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: 2026 The TalkOver contributors
 // SPDX-License-Identifier: Apache-2.0
-// Three small screens to walk with VoiceOver. The launch argument -screen picks one of them:
-//   xcrun simctl launch booted com.example.basket -screen basket|problems|orders
+// Three small screens to walk with VoiceOver or TalkBack: basket, problems and orders. A link opens one of them:
+//   iOS:     xcrun simctl openurl booted basket://orders
+//   Android: adb shell am start -W -a android.intent.action.VIEW -d basket://orders com.example.basket
+// On iOS, so does the launch argument -screen, when the app does not run yet:
+//   xcrun simctl launch booted com.example.basket -screen orders
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image, Pressable, ScrollView, Settings, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Linking, Pressable, ScrollView, Settings, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 function Basket() {
   return (
@@ -76,9 +80,18 @@ function Orders() {
 }
 
 const screens = { basket: Basket, problems: Problems, orders: Orders };
+const nameIn = (url) => url.split('://')[1];
 
 export default function App() {
-  const Screen = screens[Settings.get('screen')] ?? Basket;
+  // Settings.get reads the launch argument -screen, on iOS only.
+  const [screen, setScreen] = useState(Settings.get('screen') ?? 'basket');
+  useEffect(() => {
+    // The link that started the app, and then each one that comes while it runs.
+    Linking.getInitialURL().then((url) => url && setScreen(nameIn(url)));
+    const listener = Linking.addEventListener('url', ({ url }) => setScreen(nameIn(url)));
+    return () => listener.remove();
+  }, []);
+  const Screen = screens[screen] ?? Basket;
   return <Screen />;
 }
 

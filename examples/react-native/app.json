@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Basket",
+    "slug": "basket",
+    "icon": "./assets/icon.png",
+    "scheme": "basket",
+    "ios": { "bundleIdentifier": "com.example.basket" },
+    "android": { "package": "com.example.basket" }
+  }
+}

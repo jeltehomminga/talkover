@@ -15,7 +15,7 @@ bin/talkover walk --udid "$UDID" --bundle-id com.example.basket --pause 3 --pict
 
 ## The app
 
-[`App.js`](App.js) is the whole app, with the screens of three walks. To build it, with Expo SDK 58:
+[`App.js`](App.js) is the whole app, with the screens of three walks. The code for links came in after these walks; the screens are the same. To build it, with Expo SDK 58:
 
 ```sh
 npx create-expo-app@latest basket --template blank
@@ -23,4 +23,4 @@ cd basket
 npx expo install @expo/vector-icons expo-font
 ```
 
-Put `App.js` in place of the one there, add `"bundleIdentifier": "com.example.basket"` under `ios` in `app.json`, and run `npx expo run:ios --configuration Release`.
+Put `App.js` and [`app.json`](app.json) in place of the ones there, and run `npx expo run:ios --configuration Release`, or `npx expo run:android --variant release` for Android. `app.json` has the app's ID on both, and `"scheme": "basket"`, which makes links such as `basket://orders` open the app.
