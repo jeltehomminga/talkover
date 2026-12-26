@@ -99,6 +99,7 @@ One object for each `step` line, with the fields of [the step line](/talkover/js
 | `texts` | array | Only on Android, when TalkBack said more than one text at this stop: each text on its own |
 | `possiblyTruncated` | boolean | Only with a text: `true` when it is exactly 64 UTF-16 units long, where VoiceOver sometimes cuts a text off |
 | `error` | string | Only without a text: `"noSpeech"` |
+| `nameNotHeard` | boolean | Only on Android, only without a text, and only as `true`: the app has words for this element that TalkBack did not say in time. [Walk again](/talkover/android/#what-can-go-wrong) before you call it a mistake |
 | `repeat` | number | Only when the same text came again after a move that the screen could not show |
 | `moved` | boolean or null | Whether the screen reader went to another place; `null` when the screen cannot show it, which is only on iOS |
 | `ring` | object or null | The frame of the screen reader's ring around the element, in points, on Android in dp: `x`, `y`, `width`, `height` |

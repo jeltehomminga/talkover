@@ -52,7 +52,7 @@ A plain `talkover doctor` or `talkover walk` goes to the booted simulator, and w
 Run it in one shell call, in the foreground, with a long timeout, such as 10 minutes, and wait for it to end: when the shell call times out, the walk stops and ends with `error`. Keep the list, the lines and the pictures out of the user's repo: they hold the app's text and screenshots. A walk of 12 moves takes about a minute.
 
 ```sh
-talkover walk --udid <device> --bundle-id <app> --max-moves 30 --pictures "$TMPDIR/talkover-walk" --text --out "$TMPDIR/talkover-walk.jsonl"
+talkover walk --udid <device> --bundle-id <app> --max-steps 30 --pictures "$TMPDIR/talkover-walk" --text --out "$TMPDIR/talkover-walk.jsonl"
 echo "exit $?"
 ```
 
@@ -60,7 +60,7 @@ echo "exit $?"
 
 - Take another file name for each screen and each walk: `--out` empties a file that is there.
 - `--bundle-id` names the app, on Android by its package name. On iOS it also brings that app to the front, when it runs; on Android the walk does not start when another app is there. For "this screen", leave it out: TalkOver walks the app in front, and the `start` line names it.
-- `--max-moves n` stops after n moves forward; 200 by default. A small number gives a quick first look.
+- `--max-steps n` stops after n moves forward; 200 by default. A small number gives a quick first look.
 - `--pictures <folder>` keeps a screenshot after each move, named in the line's `picture` field, and `before.png`.
 - `--pause <seconds>` waits after each stop, so that a person hears the voice to the end. The text is the same without it.
 - Exit 0: the walk ran to its end, also at a limit. Exit 1: it could not run, broke off or was stopped. Exit 2: the Mac or the device is not ready, or `--open` did not get its screen, and no walk was made. stderr says why, or what to fix. Exit 128 plus a number: a signal ended it before the walk started.
@@ -82,7 +82,7 @@ echo "exit $?"
 | `reason` | Meaning |
 |---|---|
 | `stayed` | The screen reader went no further: mostly at the last element, but not always. The reference says how to check |
-| `limit` | The walk made `--max-moves` moves. The screen may go on: say so, or walk again from the top with a higher number |
+| `limit` | The walk made `--max-steps` moves. The screen may go on: say so, or walk again from the top with a higher number |
 | `error` | The walk broke off. `message` says why |
 | `repeat`, `silent` | Only on iOS: the same text, or no speech, came several times where the screen could not show a move |
 

@@ -2,7 +2,7 @@
 
 ## Compare two walks
 
-`talkover diff <before.jsonl> <after.jsonl>` compares the stops of two walks, from iOS or from Android, and needs no simulator and no emulator. Compare walks of one platform: VoiceOver and TalkBack use other words for the same element. Walk both times on the same screen with the same `--max-moves`.
+`talkover diff <before.jsonl> <after.jsonl>` compares the stops of two walks, from iOS or from Android, and needs no simulator and no emulator. Compare walks of one platform: VoiceOver and TalkBack use other words for the same element. Walk both times on the same screen with the same `--max-steps`.
 
 - It compares `utterance`, `possiblyTruncated` and `moved`, and lines the stops up by their texts. It prints an `added`, `removed` or `changed` line (with `before` and `after`) for each stop that differs, then `same` or `different` with the counts.
 - `--ring` compares the ring too. `--words` leaves out `moved`, which can differ after a scroll.

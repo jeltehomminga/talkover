@@ -11,7 +11,7 @@ What `SKILL.md` leaves out, for Android only. TalkOver was tried on Android 17 o
 
 1. Ask the user which emulator to use, and whether you may walk it, also when TalkOver finds it by itself. Say what a walk does there: TalkBack is on and speaks aloud (`--silent` leaves the voice out), and a small helper app is installed and is the device's speech engine until the walk ends. Then the settings go back as they were; the helper stays installed, switched off.
 2. `talkover doctor` says what is missing. When it talks about Xcode, a simulator is booted, no emulator runs, or `adb` was not found: `talkover doctor --android` says which. With more than one device, add `--udid <serial>`. When an earlier walk was broken off, it also puts the device's settings back.
-3. The app must be open on the screen to read, with the screen on and unlocked. `--open <link>` opens a screen that has a link. More ways: `references/journey.md`.
+3. The app must be open on the screen to read, with the screen on and unlocked. `--open <link>` opens a screen that has a link. More ways: `references/journey.md`. To walk from the top, after the user's yes: `adb -s <serial> shell am force-stop <package>`, and open it again.
 
 ## The walk
 
