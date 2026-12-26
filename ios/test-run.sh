@@ -13,6 +13,7 @@ work=$(mktemp -d)
 runner=$work/runner
 export FAKE=$work/fake # where the fakes keep their state
 export FAKE_MODE="" FAKE_STEPS=3
+unset TALKOVER_UDID
 A=AAAAAAAA-0000-0000-0000-00000000000A # booted, iOS 27.2
 B=BBBBBBBB-0000-0000-0000-00000000000B # booted, iOS 27.2
 C=CCCCCCCC-0000-0000-0000-00000000000C # booted, iOS 27.0
@@ -67,6 +68,18 @@ case "$2 $3${4:+ $4}" in
   "listapps "*) echo '{"com.example.app": {}, "com.example.behind": {}}' ;;
   "spawn "*" launchctl") # the app, a service that simctl does not list, an app behind, and one that ended
     printf '%s\t0\tUIKitApplication:%s[6568][rb-legacy]\n' 47 com.example.app 47 com.example.service 4 com.example.behind - com.example.ended ;;
+  "spawn "*" log") cat "$FAKE/links" 2> /dev/null ;;
+  "openurl "*) # SpringBoard's log, with the process number of the simulator's start that is up now
+    [[ $FAKE_MODE != no-app ]] || { echo "Simulator device failed to open $4." >&2; exit 115; }
+    printf '%s\n' "$#" "$4" > "$FAKE/opened"
+    now=$(date) question='[com.apple.SpringBoard:AlertItems] Received request to activate alertItem: <SBUserNotificationAlert: 0x1b; title: Openen met App?; source: lsd; pid: 9>'
+    case $FAKE_MODE in
+      asks) echo "$now Df SpringBoard[70:1] $question" >> "$FAKE/links" ;;
+      no-answer) ;;
+      other-opens) echo "$now Df SpringBoard[70:1] Received request to open \"com.example.behind\" with url \"x:<private>\" from lsd:9 on behalf of CoreSimulatorBr:7." >> "$FAKE/links" ;;
+      *) echo "$now $RANDOM Df SpringBoard[70:1] Received request to open \"com.example.app\" with url \"x:<private>\" from lsd:9 on behalf of CoreSimulatorBr:7." >> "$FAKE/links" ;;
+    esac ;;
+  "io "*" screenshot") [[ $FAKE_MODE == moves ]] && echo $RANDOM > "$5" || echo still > "$5" ;;
   "spawn "*) cat "$FAKE/voiceover-$3" ;; # no file: VoiceOver was never on, and defaults read fails
   "list runtimes") echo "iOS $(cat "$FAKE/ios") (27.2 - 24B8117) - com.apple.CoreSimulator.SimRuntime.iOS-27-2" ;;
   "list devices"*)
@@ -423,6 +436,56 @@ FAKE_MODE=missed-error in_terminal
 check "an end with an error: no word of them in a terminal, but the line with the log, exit 1"
 FAKE_MODE=missed-both walk $A && printed && grep -q '"notReached"' "$work/out"
 check "the end line with them, to a pipe: byte for byte, exit 0"
+
+echo "# A link"
+sed -i '' 's/^link_limit=10/link_limit=3/' "$runner/run.sh"
+question='Df SpringBoard[70:1] [com.apple.SpringBoard:AlertItems] Received request to activate alertItem: <SBUserNotificationAlert: 0x1a; title: Open in “App”?; source: lsd; pid: 9>'
+answer='Df SpringBoard[70:1] [com.apple.SpringBoard:AlertItems] Will deactivate alertItem: <SBUserNotificationAlert: 0x1a; title: Open in “App”?; source: lsd> for reason: Button Pressed'
+open_link() { # a walk with --open, after the lines that SpringBoard has logged before it
+  printf '%s\n' "$1" > "$FAKE/links"
+  rm -f "$FAKE/opened"
+  "$runner/run.sh" walk --udid $A --open "${@:2}" > "$work/out" 2> "$work/err"
+}
+link="app://a b?x=1&y='2'\"\$(touch $work/ran)\`touch $work/ran\`;é"
+open_link "" "$link" && printed && [[ $(cat "$FAKE/opened") == "4"$'\n'"$link" && ! -e $work/ran ]] &&
+  parameters | grep -qx TALKOVER_BUNDLE_ID=com.example.app && said "using com.example.app, the app that the link opened." && ! said "stand still"
+check "--open: the link as one argument, never as code, and then a walk of the app that it opened"
+for before in "$question"$'\n'"$answer" "${question/70:/69:}"; do
+  open_link "$before" app://x && printed
+  check "--open: a walk after a question that was answered, or that went with a restart: ${before:0:20}"
+done
+not_opened() { # the words to expect, the lines before it, then the link and options
+  open_link "${@:2}"
+  [[ $? == 2 && ! -s $work/out ]] && said "$1"
+  check "--open, not ready, exit 2: ${FAKE_MODE:-$1}"
+}
+: > "$FAKE/methods"
+FAKE_MODE=asks not_opened 'iOS asks "Open in …?" on the simulator' "" app://x
+not_opened 'iOS asks "Open in …?" on the simulator' "$question" app://x
+FAKE_MODE=no-app not_opened "simctl says: Simulator device failed to open x://y." "" x://y
+FAKE_MODE=no-answer not_opened "iOS did not open the link within 3 seconds" "Df SpringBoard[70:1] Received request to open \"com.example.app\" with url" app://x
+not_opened "The link opened com.example.app, and not com.example.behind." "" app://x --bundle-id com.example.behind
+FAKE_MODE=other-opens not_opened "The link opened com.example.behind, but that app is not in front: com.example.app." "" app://x
+[[ ! -s $FAKE/methods ]]
+check "and nothing was started for any of them"
+FAKE_MODE=moves open_link "" app://x && printed && said "The screen did not stand still within 3 seconds after the link."
+check "--open: a screen that never stands still is said, and walked"
+refused "--open needs a value" walk --udid $A --open ""
+refused "Unknown option: --open" audit --udid $A --open app://x
+sed -i '' 's/^link_limit=3/link_limit=10/' "$runner/run.sh"
+
+echo "# The device in TALKOVER_UDID"
+export FAKE_MODE=two-booted
+TALKOVER_UDID=$A "$runner/run.sh" walk --bundle-id x > "$work/out" 2> "$work/err" && printed && said "No --udid: using $A, from TALKOVER_UDID."
+check "a walk without --udid: that one, named on stderr"
+TALKOVER_UDID=$D "$runner/run.sh" walk --bundle-id x --udid $A > "$work/out" 2> "$work/err" && printed && ! said TALKOVER_UDID
+check "--udid wins"
+TALKOVER_UDID="" unready "Give --udid: 2 simulators" walk --bundle-id x
+FAKE_MODE="" TALKOVER_UDID=$D unready "not booted or does not exist" walk --bundle-id x
+FAKE_MODE="" TALKOVER_UDID=emulator-5000 refused "emulator-5000, from TALKOVER_UDID, is not the UDID of a simulator" tree --bundle-id x
+FAKE_MODE=""
+TALKOVER_UDID=$A "$runner/run.sh" doctor 2> "$work/err" | grep -q -F "\"name\":\"simulator\",\"ok\":true,\"detail\":\"$A is booted"
+check "doctor checks that one"
 
 echo "# Every way out"
 for signal in INT TERM HUP; do

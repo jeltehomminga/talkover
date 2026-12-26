@@ -20,6 +20,7 @@ TalkOver runs on a Mac only: a walk on iOS needs Xcode, and the script for Andro
 
 - **On iOS, `run.sh` refuses older versions.** On iOS 27.0, VoiceOver breaks after it was turned off and on, and every walk does that; 27.1 was never tried. The oldest version is one variable at the top of `ios/run.sh`.
 - **On iOS, the ring is found only at 3 pixels per point.** On a screen with another scale, or on a turned screen, `ring` and `moved` are always `null`. The walk then goes by the words alone.
+- **On iOS, `walk --open` reads the simulator's log** to see whether iOS opened the link or asks "Open in …?". Apple does not document those messages, and they were seen on iOS 27.2 only. When a later iOS words them in another way, `--open` ends with exit code 2 and makes no walk; walks without it go on as before. One case could then go unseen: a question from an earlier link that nobody answered.
 - **On Android 12 to 16 you get a message**, and the walk goes on. Older versions are refused. More: [what was tried on Android](/talkover/android/#what-was-tried).
 
 ## While it runs

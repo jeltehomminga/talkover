@@ -3,11 +3,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # The talkover command: talkover diff goes to lib/diff.zsh, which needs no iOS; talkover walk …, talkover doctor
 # and the others go to ios/run.sh, also through a symlink, or to android/run.sh with --android or the serial of an
-# Android device. A walk and doctor without them also go to Android when no simulator is booted and an emulator is.
+# Android device, also one in TALKOVER_UDID. A walk and doctor without them also go to Android when no simulator is
+# booted and an emulator is.
 # exec, so that run.sh has the caller as its parent and gets its signals.
 root=${0:A:h:h}
 [[ $1 == diff ]] && exec "$root/lib/diff.zsh" "${@:2}"
 udid=${argv[$argv[(ie)--udid]+1]}
+[[ -n ${argv[(r)--udid]} ]] || udid=$TALKOVER_UDID # run.sh reads it too, and says so
 to=ios serial= note=
 
 # With any iOS: ios/run.sh says so when it is too old. Each booted simulator has a launchd_sim, which pgrep finds much
@@ -28,7 +30,7 @@ elif [[ -e $root/android && (-n ${argv[(r)--android]} || ! $udid =~ '^(booted|[0
   elif [[ -n $udid && -n $adb ]]; then
     # Any other serial can look like anything, so adb has to know it.
     [[ -z $("$adb" devices 2> /dev/null | cut -f 1 | grep -F -x -e "$udid") ]] || to=android
-  elif [[ $1 == (walk|doctor) && -z ${argv[(r)--udid]} && -n $adb ]] && ! booted; then
+  elif [[ $1 == (walk|doctor) && -z ${argv[(r)--udid]} && -z $udid && -n $adb ]] && ! booted; then
     devices=(${(f)"$("$adb" devices 2> /dev/null | sed -n $'s/\tdevice$//p')"})
     emulators=(${(M)devices:#emulator-<->})
     if (($#emulators)); then

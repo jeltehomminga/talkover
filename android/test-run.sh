@@ -5,6 +5,7 @@
 # in a shell of this Mac, with fakes of Android's settings, dumpsys, pm and uinput first on PATH: so device.sh is the
 # real one, also when it puts the settings back. The fake dumpsys plays the helper, as Reader.java describes it.
 set -u
+unset TALKOVER_UDID
 cd "$(dirname "$0")" || exit 1
 
 work=$(mktemp -d)
@@ -89,7 +90,17 @@ case $1 in
 esac
 END
 
-printf '#!/bin/bash\nif [[ -e $1 ]]; then /sbin/md5 -r "$1"; fi\n' > "$work/android-bin/md5sum"
+printf '#!/bin/bash\nif (($# == 0)); then /sbin/md5 -q; elif [[ -e $1 ]]; then /sbin/md5 -r "$1"; fi\n' > "$work/android-bin/md5sum"
+printf '#!/bin/bash\nshift\nexec "$@"\n' > "$work/android-bin/timeout"
+printf '#!/bin/bash\n[[ $FAKE_MODE == moves ]] && echo $RANDOM || echo still\n' > "$work/android-bin/screencap"
+cat > "$work/android-bin/am" << 'END'
+#!/bin/bash
+printf '%s\n' "$@" > "$FAKE/am"
+[[ $FAKE_MODE != no-app ]] || { echo "Error: Activity not started, unable to resolve Intent { act=android.intent.action.VIEW }"; exit 1; }
+[[ $FAKE_MODE != running ]] || echo "Warning: Activity not started, intent has been delivered to currently running top-most instance."
+[[ $FAKE_MODE == no-front ]] || echo com.example.app > "$FAKE/top"
+printf 'Status: ok\nLaunchState: COLD\nActivity: com.example.app/.Main\nComplete\n'
+END
 printf '#!/bin/bash\ncase $1 in *sdk) cat "$FAKE/sdk" ;; *) cat "$FAKE/release" ;; esac\n' > "$work/android-bin/getprop"
 printf '#!/bin/bash\nexec /usr/bin/lockf -s -t 0 "$2"\n' > "$work/android-bin/flock"
 printf '#!/bin/bash\nls "$FAKE/data" >> "$FAKE/synced"; echo . >> "$FAKE/synced"\n' > "$work/android-bin/sync"
@@ -218,7 +229,7 @@ case $1 in
     echo "  android.permission.POST_NOTIFICATIONS: granted=false, flags=[ $(cat "$FAKE/flags")]" ;;
   power) [[ $FAKE_MODE == asleep ]] && echo mWakefulness=Asleep || echo mWakefulness=Awake ;;
   activity)
-    [[ $2 == service ]] || { echo "  topResumedActivity=ActivityRecord{1 u0 com.example.app/.Main t1}"; exit; }
+    [[ $2 == service ]] || { echo "  topResumedActivity=ActivityRecord{1 u0 $(cat "$FAKE/top")/.Main t1}"; exit; }
     [[ $(settings get secure enabled_accessibility_services) == *dev.talkover.helper* ]] || { echo "No services match"; exit; }
     echo "SERVICE dev.talkover.helper/.Reader"
     case $4 in
@@ -314,6 +325,7 @@ fresh() { # a new device with another service on, and an app of three elements
   echo 17 > "$FAKE/release"
   echo 0 > "$FAKE/rotation"
   echo com.example.app > "$FAKE/front"
+  echo com.example.app > "$FAKE/top"
   printf '%s\tdevice\n' $D > "$FAKE/devices"
   printf '%s\n' '100|Basket. Heading' '220|Remove milk. Button|Double-tap to activate' '340|Pay. Button|Double-tap to activate' > "$FAKE/app"
   remember
@@ -881,6 +893,59 @@ more_lines() {
   check "in a terminal: the words"
 }
 
+a_link() {
+  link="app://a b?x=1&y='2'\"\$(touch $here/ran)\`touch $here/ran\`;é"
+  for mode in "" running; do
+    fresh
+    echo com.example.launcher > "$FAKE/top"
+    FAKE_MODE=$mode walk --open "$link" --bundle-id com.example.app && [[ ! -e $here/ran ]] && ! said "stand still" &&
+      [[ $(cat "$FAKE/am") == "$(printf '%s\n' start -W -a android.intent.action.VIEW -d "$link" com.example.app)" ]] && lines .type | grep -q step
+    check "--open: the link as one argument, never as code, and then a walk${mode:+, also when the app runs}"
+  done
+  fresh
+  walk --open app://x && [[ $(tail -1 "$FAKE/am") == app://x ]] && said "using com.example.app, the app in front."
+  check "--open without --bundle-id: no empty argument"
+  cp -R "$work/repo" "$here/" && sed -i '' 's/^link_limit=10/link_limit=2/' "$here/repo/android/run.sh"
+  not_opened() { # how the device behaves, then the words to expect
+    fresh
+    echo com.example.launcher > "$FAKE/top"
+    FAKE_MODE=$1 "$here/repo/bin/talkover" walk --udid $D --open app://x > "$here/out" 2> "$here/err"
+    [[ $? == 2 && ! -s $here/out && ! -e $FAKE/swipes ]] && said "$2" && as_before
+    check "--open, exit 2: $1"
+  }
+  not_opened no-app "The link was not opened. Android says: Error: Activity not started, unable to resolve Intent"
+  not_opened no-front "The link opened com.example.app, but com.example.launcher is in front on $D."
+  fresh
+  FAKE_MODE=moves "$here/repo/bin/talkover" walk --udid $D --open app://x > "$here/out" 2> "$here/err" && lines .type | grep -q step &&
+    said "The screen did not stand still within 2 seconds after the link."
+  check "--open: a screen that never stands still is said, and walked"
+}
+
+from_the_environment() { # TALKOVER_UDID
+  simulator=AAAAAAAA-0000-0000-0000-00000000000A
+  fresh
+  printf 'R5CT1234\tdevice\n' >> "$FAKE/devices"
+  touch "$FAKE/booted"
+  TALKOVER_UDID=$D "$talkover" walk > "$here/out" 2> "$here/err" && lines .type | grep -q step && said "No --udid: using $D, from TALKOVER_UDID."
+  check "a serial: that device, also with a simulator booted, and named on stderr"
+  TALKOVER_UDID=R5CT1234 "$talkover" doctor --udid $D > "$here/out" 2> "$here/err"; grep -q "$D has" "$here/out" && ! said TALKOVER_UDID
+  check "--udid wins"
+  [[ $(TALKOVER_UDID=$D "$talkover" walk --udid $simulator) == "ios walk --udid $simulator" && $(TALKOVER_UDID=$simulator "$talkover" walk) == "ios walk" ]]
+  check "the UDID of a simulator: iOS"
+  [[ $(TALKOVER_UDID="" "$talkover" walk) == "ios walk" && $(TALKOVER_UDID=5999 "$talkover" walk) == "ios walk" ]]
+  check "empty is not set, and what adb does not know goes to iOS, which refuses it"
+  TALKOVER_UDID=emulator-5000 "$talkover" walk > "$here/out" 2> "$here/err"
+  [[ $? == 2 ]] && said "adb cannot use the device emulator-5000"
+  check "a device that is not there is an error, and no other one is taken"
+  fresh
+  TALKOVER_UDID=$simulator "$talkover" walk --android > "$here/out" 2> "$here/err" && lines .type | grep -q step && said "TALKOVER_UDID has a simulator, $simulator"
+  check "--android wins over a simulator, and that is said"
+  fresh
+  rm -f "$FAKE/booted" && TALKOVER_UDID=emulator-5000 "$talkover" walk > "$here/out" 2> "$here/err"
+  [[ $? == 2 && ! -e $FAKE/swipes ]]
+  check "also when no simulator is booted and another emulator runs"
+}
+
 refusals() {
   refused() { # the exit code and the words to expect, then the arguments
     "$talkover" "${@:3}" > "$here/out" 2> "$here/err"
@@ -1099,7 +1164,7 @@ which_run() {
 }
 
 # The groups side by side, each with its own folder, and what they print one after the other.
-groups=(goes_back broken_off old_values by_hand the_lines the_first late_ones the_screen more_lines refusals the_build the_wait which_run)
+groups=(goes_back broken_off old_values by_hand the_lines the_first late_ones the_screen more_lines a_link from_the_environment refusals the_build the_wait which_run)
 for group in "${groups[@]}"; do
   mkdir "$work/$group"
   (trap - EXIT; here=$work/$group; : > "$here/err"; $group; exit $failed) > "$work/$group.log" 2>&1 &

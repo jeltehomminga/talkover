@@ -5,7 +5,7 @@
 # ios/run.sh. The site describes them (docs/src/content/docs/json-output.md) and what is different on Android
 # (android.md). device.sh is the part that runs on the device, and helper/ the app that takes TalkBack's words and
 # places; it is built first when its source has changed. zsh for the reason that ios/run.sh gives.
-zmodload zsh/system
+zmodload zsh/system zsh/datetime
 trap - INT TERM HUP # during the checks and the build a signal simply ends this script
 trap '' PIPE        # a write to a stdout that is closed fails, and TalkBack still has to go off
 setopt no_bg_nice
@@ -17,12 +17,15 @@ tried=17
 talkback=com.google.android.marvin.talkback
 helper_limit=60   # seconds for the helper to answer after it was turned on: on a new, very busy emulator it took 17
 talkback_limit=90 # seconds for TalkBack to come on after that: there it took 48
+link_limit=10    # seconds for the app of a link to come to the front and for the screen to stand still
 page=https://jeltehomminga.github.io/talkover/android/
-usage="Usage: $0 walk [--udid <serial>] [--bundle-id <package>] [--max-steps n] [--pause seconds] [--pictures folder] [--silent] [--out file]
+usage="Usage: $0 walk [--udid <serial>] [--bundle-id <package>] [--open <link>] [--max-steps n] [--pause seconds] [--pictures folder] [--silent] [--out file]
        $0 doctor [--udid <serial>]
-Without --udid, a command uses the one Android device that adb shows; without --bundle-id, the app in front.
-Through bin/talkover, without --udid or --android: a booted iOS simulator goes first, then the one emulator that adb
-shows. A phone is used only with one of them.
+Without --udid, a command uses the device in TALKOVER_UDID, or else the one Android device that adb shows; without
+--bundle-id, the app in front.
+Through bin/talkover, without --udid, TALKOVER_UDID or --android: a booted iOS simulator goes first, then the one
+emulator that adb shows. A phone is used only with one of the three.
+--open opens a link first, such as basket://orders, and walks when its app is in front and the screen stands still.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
 TalkBack is heard; --silent leaves the voice out. The walk does not wait for the voice: --pause gives it time.
 --out writes the JSON lines into that file, made or overwritten, instead of stdout."
@@ -34,7 +37,7 @@ Examples, with your app open on a device that adb devices shows:
 
 During a walk TalkBack is on and the TalkOver helper is the device's speech engine. Both go back as they were at the end.
 Exit codes, as on iOS: 0 the command ran to its end, 1 it could not run, ended with an error or was stopped, 2 this
-Mac or the device is not ready, or a check of doctor failed, 128+n signal n came before the walk started. $page"
+Mac or the device is not ready, a link did not open, or a check of doctor failed, 128+n signal n came before the walk started. $page"
 
 # Without control characters: a part of the text can come from a device.
 clean() { print -rl -- "${(@)${(@f)1}//[[:cntrl:]]/}"; }
@@ -78,6 +81,30 @@ check_screen() {
   found="On and unlocked."
   problem="The screen of $udid is off or locked."
   [[ $(of_device dumpsys power) == *mWakefulness=Awake* && $(of_device dumpsys window) != *(isKeyguardShowing=true|mShowingLockscreen=true|KeyguardShowing=true)* ]]
+}
+
+find_front() { front=${${$(of_device dumpsys activity activities | grep -m 1 topResumedActivity=)[(r)*/*]}%%/*}; }
+
+# Opens the link of --open, and waits until its app is in front and the screen stands still, at most $link_limit seconds.
+open_link() {
+  local last= now= still= opener
+  # The device's shell reads the words too, so each one gets quotes of its own.
+  found=$(on_device shell "timeout 20 am start -W -a android.intent.action.VIEW -d ${(qq)option[--open]} ${option[--bundle-id]:+${(qq)option[--bundle-id]}}" 2>&1)
+  [[ $found == *'Status: ok'* ]] || not_ready "The link was not opened. Android says: $found"
+  [[ $found =~ $'(^|\n)Activity: ([A-Za-z0-9_.]+)/' ]] && opener=$match[2]
+  SECONDS=0
+  while find_front; [[ $front != ${opener:-$front} || -z $front ]]; do
+    ((SECONDS < link_limit)) || not_ready "The link opened $opener, but ${front:-no app} is in front on $udid."
+    sleep 0.5
+  done
+  while ((SECONDS < link_limit)); do
+    now=$(of_device 'screencap | md5sum')
+    [[ -n $now && $now == $last ]] || still=$EPOCHREALTIME last=$now
+    ((EPOCHREALTIME - still < 1.5)) || break
+    sleep 0.2
+  done
+  ((EPOCHREALTIME - still >= 1.5)) || say "The screen did not stand still within $link_limit seconds after the link. The walk starts all the same."
+  find_front
 }
 
 check_sdk() {
@@ -208,7 +235,7 @@ doctor() {
 
 command=$1
 case $command in
-  walk) allowed=(--udid --bundle-id --max-moves --max-steps --pause --pictures --out) ;;
+  walk) allowed=(--udid --bundle-id --open --max-moves --max-steps --pause --pictures --out) ;;
   doctor) allowed=(--udid) ;;
   help | --help | -h)
     print -r -- "$help"
@@ -240,6 +267,12 @@ option[--max-moves]=${option[--max-steps]:-$option[--max-moves]}
 [[ -n $adb ]] || not_ready "adb is not on PATH and not in $sdk/platform-tools. Install the Android SDK Platform-Tools."
 "$adb" start-server 2> /dev/null # before the lock: the server lives on, and would hold it
 udid=$option[--udid]
+if [[ -z $udid && $TALKOVER_UDID =~ '^(booted|[0-9A-Fa-f-]{36})$' ]]; then
+  say "TALKOVER_UDID has a simulator, $TALKOVER_UDID, which --android leaves out."
+elif [[ -z $udid && -n $TALKOVER_UDID ]]; then
+  udid=$TALKOVER_UDID
+  say "No --udid: using $udid, from TALKOVER_UDID."
+fi
 [[ $command == doctor ]] && doctor
 if [[ -z $udid ]]; then
   find_devices
@@ -256,7 +289,8 @@ lockf -s -t 5 9 || fail "A run is already up on this device, or is still putting
 check_device || not_ready "$problem"
 check_talkback || not_ready "$problem"
 check_screen || not_ready "$problem"
-front=${${$(of_device dumpsys activity activities | grep -m 1 topResumedActivity=)[(r)*/*]}%%/*}
+find_front
+[[ -z $option[--open] ]] || open_link
 [[ $front =~ '^[A-Za-z0-9_.]+$' ]] || not_ready "No app is in front on $udid. Open your app on the right screen."
 [[ -z $option[--bundle-id] || $option[--bundle-id] == $front ]] || not_ready "$option[--bundle-id] is not in front on $udid. $front is."
 [[ -n $option[--bundle-id] ]] || say "No --bundle-id: using $front, the app in front."

@@ -9,7 +9,7 @@
 #
 # zsh, not bash: a command that a script starts with & ignores SIGINT from its first moment. bash cannot
 # trap a signal that was ignored at the start, zsh can.
-zmodload zsh/system
+zmodload zsh/system zsh/datetime
 trap - INT TERM HUP # during the checks and the build a signal simply ends this script
 trap '' PIPE        # a reader of stdout that went away is handled in copy
 setopt no_bg_nice   # zsh gives commands started with & a lower priority
@@ -17,15 +17,18 @@ setopt no_bg_nice   # zsh gives commands started with & a lower priority
 here=${0:A:h} # the folder of this script; inside a function $0 is the function's name
 oldest=27.2 # of Xcode and iOS that run.sh accepts; later ones too, also a later major version
 why="On 27.0 VoiceOver breaks after it was turned off and on, which every walk does; 27.1 was never tried."
+link_limit=10 # seconds for a link to open and for the screen to stand still
 limits=https://jeltehomminga.github.io/talkover/limits/#what-voiceover-can-get-wrong
 kinds=(contrast elementDetection hitRegion sufficientElementDescription dynamicType textClipped trait)
-usage="Usage: $0 walk [--udid <udid>] [--bundle-id <id>] [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--out file]
+usage="Usage: $0 walk [--udid <udid>] [--bundle-id <id>] [--open <link>] [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--out file]
        $0 audit [--udid <udid>] [--bundle-id <id>] [--kinds contrast,hitRegion] [--out file]
        $0 tree [--udid <udid>] [--bundle-id <id>] [--out file]
        $0 turn [--udid <udid>] --orientation portrait|landscape
        $0 doctor [--udid <udid>]
        $0 --version
-Without --udid, a command uses the one booted simulator with iOS $oldest or later; without --bundle-id, the app in front.
+Without --udid, a command uses the simulator in TALKOVER_UDID, or else the one booted simulator with iOS $oldest or later;
+without --bundle-id, the app in front.
+--open opens a link first, such as basket://orders, and walks when its app is in front and the screen stands still.
 When no simulator is booted, walk and doctor of bin/talkover use the one Android emulator that runs. bin/talkover help --android has the rest.
 The kinds, all by default: ${(j:, :)kinds}.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
@@ -43,7 +46,8 @@ Exit codes:
   0      the command ran to its end, also at a limit or with an incomplete audit; doctor: every check passed
   1      it could not run (a wrong option, a held lock, a failed build), ended with an error or was stopped. stderr says why
   2      not ready: Xcode older than $oldest, the simulator not booted, not found or older than iOS $oldest, none or
-         several booted without --udid, not one app in front without --bundle-id; doctor: a check failed. stderr says why
+         several booted without --udid, not one app in front without --bundle-id, a link that did not open or that iOS
+         asks about; doctor: a check failed. stderr says why
   128+n  signal n came during the checks or the build, before the runner started; 130 for Ctrl-C"
 usage+=$'\n'"$0 --help gives examples and the exit codes."
 
@@ -62,7 +66,7 @@ not_ready() { # this Mac or the simulator is not ready for a run
 
 # The checks that a run and doctor share. Each one leaves what is wrong in $problem.
 check_udid() {
-  problem="$option[--udid] is not the UDID of a simulator. xcrun simctl list devices shows them."
+  problem="$option[--udid]${from:+, $from,} is not the UDID of a simulator. xcrun simctl list devices shows them."
   [[ $udid =~ '^[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}$' ]]
 }
 
@@ -116,6 +120,62 @@ find_front() {
     id=${${label#UIKitApplication:}%%\[*}
     (($apps[(Ie)$id] && ${$(ps -o pri= -p $pid):-0} > 31)) && front+=($id)
   done
+}
+
+# What SpringBoard, which draws the home screen and its questions, has logged about links: the last one that was opened
+# in $opened and its app in $opener, and $asks when a question "Open in …?" is up. The log is the same in every language.
+# Apple does not document these messages, and they were seen on iOS 27.2 only: without one that the link was opened, no walk.
+find_links() {
+  local line pid
+  local -A up
+  opened= opener= asks=
+  for line in "${(@f)$(xcrun simctl spawn "$udid" log show --last boot --style compact --predicate 'process == "SpringBoard" AND
+    (eventMessage CONTAINS "Received request to open" AND eventMessage CONTAINS "on behalf of CoreSimulatorB" OR
+    eventMessage CONTAINS "alertItem: <SBUserNotificationAlert" AND eventMessage CONTAINS "source: lsd")' 2> /dev/null)}"; do
+    [[ $line =~ ' SpringBoard\[([0-9]+):' ]] || continue
+    [[ $match[1] == $pid ]] || up=() pid=$match[1] # the simulator was started again
+    if [[ $line =~ 'Received request to open "([^"]+)"' ]]; then
+      opened=$line opener=$match[1]
+    elif [[ $line =~ 'Received request to activate alertItem: <SBUserNotificationAlert: (0x[0-9a-f]+)' ]]; then
+      up[$match[1]]=1
+    elif [[ $line =~ 'Will deactivate alertItem: <SBUserNotificationAlert: (0x[0-9a-f]+)' ]]; then
+      unset "up[$match[1]]"
+    fi
+  done
+  asks=${(k)up}
+}
+
+# Opens the link of --open, and waits until its app is in front and the screen stands still, at most $link_limit seconds.
+open_link() {
+  local before last= now= still= shot
+  find_links
+  before=$opened
+  found=$(xcrun simctl openurl "$udid" "$option[--open]" 2>&1) || not_ready "The link was not opened. simctl says: $found"
+  SECONDS=0
+  while find_links; [[ -z $asks && ( -z $opened || $opened == $before ) ]]; do
+    ((SECONDS < link_limit)) || not_ready "iOS did not open the link within $link_limit seconds, or its log did not say so, as can happen right after a start or on an iOS later than 27.2. Open the screen yourself, and walk without --open."
+    sleep 0.2
+  done
+  [[ -z $asks ]] || not_ready "iOS asks \"Open in …?\" on the simulator, so no walk was made. Tap Open there, which is needed once for each app, and walk again."
+  [[ $opener == ${option[--bundle-id]:-$opener} ]] || not_ready "The link opened $opener, and not $option[--bundle-id]."
+  while find_front; [[ $front != $opener ]]; do
+    ((SECONDS < link_limit)) || not_ready "The link opened $opener, but that app is not in front${front:+: ${(j:, :)front}}."
+    sleep 0.5
+  done
+  shot=$(mktemp -d) || exit 1
+  while ((SECONDS < link_limit)); do
+    xcrun simctl io "$udid" screenshot "$shot/now.png" &> /dev/null
+    now=$(/sbin/md5 -q "$shot/now.png")
+    [[ $now == $last ]] || still=$EPOCHREALTIME last=$now
+    ((EPOCHREALTIME - still < 1.5)) || break
+    sleep 0.2
+  done
+  rm -rf "$shot"
+  ((EPOCHREALTIME - still >= 1.5)) || say "The screen did not stand still within $link_limit seconds after the link. The walk starts all the same."
+  find_links
+  [[ -z $asks ]] || not_ready "A question \"Open in …?\" came up over the app, so no walk was made. Answer it on the simulator, and walk again."
+  [[ -n $option[--bundle-id] ]] || say "No --bundle-id: using $opener, the app that the link opened."
+  option[--bundle-id]=$opener
 }
 
 lock() { print -r -- "$(getconf DARWIN_USER_CACHE_DIR)/talkover-$udid.lock"; }
@@ -234,7 +294,7 @@ command=$1
 case $command in
   walk)
     method=testWalk
-    allowed=(--udid --bundle-id --max-repeats --max-silent --max-moves --max-steps --pause --pictures --out)
+    allowed=(--udid --bundle-id --open --max-repeats --max-silent --max-moves --max-steps --pause --pictures --out)
     required=()
     stopping="Turning VoiceOver off can take up to 20 seconds."
     ;;
@@ -295,7 +355,10 @@ typeset -U asked=("${(@s:,:)option[--kinds]}") # quotes and @ keep an empty name
 for name in "$asked[@]"; do
   (($kinds[(Ie)$name])) || fail "Unknown kind: \"$name\""$'\n'"$usage"
 done
+from= # where the device came from, when not from --udid
+[[ -n $option[--udid] || -z $TALKOVER_UDID ]] || option[--udid]=$TALKOVER_UDID from="from TALKOVER_UDID"
 udid=${(U)option[--udid]}
+[[ -z $from ]] || say "No --udid: using $option[--udid], $from."
 [[ $command == doctor ]] && doctor
 if [[ -z $udid ]]; then
   find_booted
@@ -319,6 +382,7 @@ cd "$here" || exit 1
 
 check_xcode || not_ready "$problem"$'\n'"$why"
 check_simulator || not_ready "$problem"$'\n'"$why"
+[[ -z $option[--open] ]] || open_link
 if (($allowed[(Ie)--bundle-id])) && [[ -z $option[--bundle-id] ]]; then
   for try in {1..10}; do # after a switch, the app behind keeps its priority for up to 3 seconds
     find_front
