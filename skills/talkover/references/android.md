@@ -11,11 +11,12 @@ What `SKILL.md` leaves out, for Android only. TalkOver was tried on Android 17 o
 
 1. Ask the user which emulator to use, and whether you may walk it, also when TalkOver finds it by itself. Say what a walk does there: TalkBack is on and speaks aloud (`--silent` leaves the voice out), and a small helper app is installed and is the device's speech engine until the walk ends. Then the settings go back as they were; the helper stays installed, switched off.
 2. `talkover doctor` says what is missing. When it talks about Xcode, a simulator is booted, no emulator runs, or `adb` was not found: `talkover doctor --android` says which. With more than one device, add `--udid <serial>`. When an earlier walk was broken off, it also puts the device's settings back.
-3. The app must be open on the screen to read, with the screen on and unlocked. To open it, or a screen in it: `references/journey.md`.
+3. The app must be open on the screen to read, with the screen on and unlocked. `--open <link>` opens a screen that has a link. More ways: `references/journey.md`.
 
 ## The walk
 
 - The first run says `Building the helper first, in <folder>.` and installs it. A silent stop takes a few seconds, but up to about 15 when the app gives the element words that TalkBack does not say.
+- Exit 2 with "The link was not opened": no app takes that link, or the app is not installed. stderr has Android's own words.
 - `audit`, `tree`, `turn`, `--max-repeats` and `--max-silent` do not exist.
 - No `end` line and exit 1: the walk did not start. stderr says why, and there is no log of xcodebuild.
 - "TalkBack left the first element by itself": the device is slow. Walk again when it is less busy.
@@ -34,7 +35,7 @@ What `SKILL.md` leaves out, for Android only. TalkOver was tried on Android 17 o
 
 Not a mistake in the app, or not yet:
 
-- On a busy machine the name of an element or a hint can be missing, or now and then stand in the next line, while the walk ends as normal with exit 0. Read stderr after every walk: `After step 7 TalkBack also said "Double-tap to toggle", too late for its line. No line has these words.` means that TalkBack did say them. Walk again before you call an element unlabelled or a hint missing.
+- On a busy machine the name of an element or a hint can be missing, or now and then stand in the next line, while the walk ends as normal with exit 0. `(name not heard: walk again)` in the list, `"nameNotHeard": true` in the lines, says that the app has words there: walk again, and when it comes back each time, tell the user that TalkBack does not say those words. Read stderr after every walk too: `After step 7 TalkBack also said "Double-tap to toggle", too late for its line. No line has these words.` means that TalkBack did say them. Walk again before you call an element unlabelled or a hint missing.
 - A row can lack its place in the list, such as "4 of 28", because TalkBack came on after the app drew the row. To be sure, ask the user to turn TalkBack on, open the app again, and walk.
 
 More: https://jeltehomminga.github.io/talkover/android/.

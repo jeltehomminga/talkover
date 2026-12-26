@@ -7,7 +7,7 @@ What `SKILL.md` leaves out, for iOS only.
 1. `talkover doctor` checks the Mac, Xcode and the iOS runtime (27.2 or later), the simulator, the tools and the lock in a second or two, and changes nothing. TalkOver finds the one booted simulator by itself.
    - None is booted and one Android emulator runs: doctor checks that emulator, and a walk would go there too. Ask the user to boot a simulator first.
    - Several are booted: doctor lists them. Ask the user which one, add `--udid <udid>` to every command, and write that UDID in place of `booted` below.
-2. `xcrun simctl launch booted <bundle-id>` starts an app that is installed. Then go to the screen to read.
+2. `xcrun simctl launch booted <bundle-id>` starts an app that is installed. Then go to the screen to read, or let `--open <link>` open it.
 3. To walk from the top, after the user's yes: `xcrun simctl terminate booted <bundle-id>`, and launch it again.
 
 Runs on two simulators at once work.
@@ -17,6 +17,7 @@ Runs on two simulators at once work.
 - A stop where VoiceOver says nothing takes about 9 seconds.
 - The first run also builds the runner, for some seconds; stderr then says `Building the runner first, in <folder>.`
 - Exit 2: Xcode or iOS older than 27.2, a simulator that is not booted, no `--udid` with several booted, or with none and no Android emulator, or no `--bundle-id` with none or several apps in front.
+- Exit 2 with `iOS asks "Open in …?"`, after `--open`: ask the user to tap Open on the simulator, once for each app, and run the same command again. Exit 2 with "The link was not opened": no app takes that link.
 - No `end` line and exit 1: the runner ended early. stderr names the log of xcodebuild.
 - VoiceOver is off after every run, also after a stop. When stderr says `VoiceOver is still on`, tell the user.
 
