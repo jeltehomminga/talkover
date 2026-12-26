@@ -7,18 +7,27 @@ An agent that can run shell commands can run TalkOver itself and read what Voice
 
 ## The Agent Skill
 
-TalkOver comes with an [Agent Skill](https://agentskills.io), `skills/talkover/SKILL.md` in the repo, which tells an agent what this page says, and also when TalkOver fits and to run `doctor` first. In Claude Code, add the repo as a plugin marketplace and install the plugin:
+TalkOver comes with an [Agent Skill](https://agentskills.io), `skills/talkover/SKILL.md` in the repo, which tells an agent what this page says, and also when TalkOver fits, to run `doctor` first, how to get to a deeper screen, and how to repair something and show it with a second walk. It has a part each for iOS, Android, a journey over several screens, and a repair, and an agent opens only the ones it needs. In Claude Code, add the repo as a plugin marketplace and install the plugin:
 
 ```
 /plugin marketplace add jeltehomminga/talkover
 /plugin install talkover@talkover
 ```
 
-The plugin also puts the `talkover` command on the agent's PATH. Other agents that read Agent Skills can use the folder `skills/talkover/` from a clone. `bin/talkover --help` prints every command, three examples and the exit codes, and `bin/talkover help --android` those for Android.
+The plugin also puts the `talkover` command on the agent's PATH. Other agents read the same skill from a folder. By their own pages, [Codex](https://learn.chatgpt.com/docs/build-skills), [GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills), [Gemini CLI](https://geminicli.com/docs/cli/skills/) and [OpenCode](https://opencode.ai/docs/skills/) look in `.agents/skills/` of your project. Copy the whole folder `skills/talkover/` there, with its `references/`. With a clone of TalkOver next to your project:
+
+```sh
+mkdir -p .agents/skills
+cp -R ../talkover/skills/talkover .agents/skills/
+```
+
+Two installers say that they read a repo like this one, with its skills in `skills/<name>/SKILL.md`: [`gh skill install jeltehomminga/talkover talkover`](https://cli.github.com/manual/gh_skill_install) of the GitHub CLI, and [`npx skills add jeltehomminga/talkover --skill talkover`](https://github.com/vercel-labs/skills). We tried neither of them, nor the skill in these agents. The skill does not bring the `talkover` command: the agent then takes the one on your PATH, or `npx talkover`.
+
+`bin/talkover --help` prints every command, three examples and the exit codes, and `bin/talkover help --android` those for Android.
 
 ## Run the walk
 
-The app runs on the screen to read, on a booted simulator with iOS 27.2 or on [an Android emulator](/talkover/android/#what-you-need). The [React Native](/talkover/recipes/react-native/), [Flutter](/talkover/recipes/flutter/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) recipes show how to get there. TalkOver does not restart the app. On iOS it brings the app to the front; on Android the app has to be there already. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
+The app runs on the screen to read, on a booted simulator with iOS 27.2 or on [an Android emulator](/talkover/android/#what-you-need). The [React Native](/talkover/recipes/react-native/), [Flutter](/talkover/recipes/flutter/), [SwiftUI](/talkover/recipes/swiftui/) and [UIKit](/talkover/recipes/uikit/) recipes show how to get there, and [a customer journey](/talkover/recipes/customer-journey/) how to reach a deeper screen, or several. TalkOver does not restart the app. On iOS it brings the app to the front; on Android the app has to be there already. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
 set -o pipefail
@@ -102,7 +111,7 @@ Paste this into your agent's instructions file. With npm, write `npx talkover` i
 ```md
 ## Screen reader walks with TalkOver
 
-- Before a walk, the app must be open on the screen to read, on a booted simulator with iOS 27.2 (VoiceOver) or on an Android emulator (TalkBack).
+- TalkOver opens no screen. Before a walk, the app must be open on the screen to read, and finished loading: open it with a link, or on iOS a launch argument, or ask me. It runs on a booted simulator with iOS 27.2 (VoiceOver) or on an Android emulator (TalkBack).
 - Know which one the walk goes to: a booted simulator goes first, and without one, the Android emulator that runs. For Android while a simulator is booted, add `--udid <serial>`, as `adb devices` shows it.
 - Ask me before you walk an Android emulator: TalkBack comes on, and a small helper app is installed and stays there. `--silent` leaves the voice out.
 - Run in one shell call: `set -o pipefail; talkover walk --bundle-id <id> | tee walk.jsonl; echo "exit $?"`. On Android the id is the package name.
@@ -114,6 +123,7 @@ Paste this into your agent's instructions file. With npm, write `npx talkover` i
 - `"utterance": null` is a stop where the screen reader said nothing. Name its `index`.
 - `"possiblyTruncated": true`: the text may be cut off at 64 characters. Do not judge its end.
 - A `stay` line with other words than the line before is, on iOS, another element with the same frame, or the same element read again with the hint about its custom actions.
+- After a repair, build, open the same screen, walk again into another file, and run `talkover diff before.jsonl after.jsonl`. Tell me the words of before and after.
 - Report what the screen reader said, as evidence. Never say that the app "is accessible" or "conforms". A person decides that.
 ```
 

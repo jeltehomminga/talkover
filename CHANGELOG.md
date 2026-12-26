@@ -6,8 +6,15 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Docs: [a customer journey](https://jeltehomminga.github.io/talkover/recipes/customer-journey/), how to get to each screen of a flow on iOS and on Android, walk it, keep the walks and compare them later.
+- The Agent Skill says how to get to a deeper screen, how to walk several, and how to repair something and show it with a second walk.
+- Docs: TalkOver works with Bun: `bunx talkover walk`, also on a Mac without Node. Tried with Bun 1.4.4, on iOS and on Android.
+
 ### Changed
 
+- The Agent Skill is a short `SKILL.md` with a file each for iOS, Android, a journey and a repair in `references/`, so that an agent reads only the ones it needs. A copy of the skill needs the whole folder.
 - On Android, words that TalkBack says after the walk has gone on, and before it is on the next element, are no longer in the line of that element. A message on stderr names them, because no line has them, and also words that came just before the swipe, which were in no line before either. The npm library shows it with `verbose: true`.
 
 ### Fixed

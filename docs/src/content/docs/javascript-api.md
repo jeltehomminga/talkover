@@ -14,6 +14,8 @@ Without options, a walk takes the one booted simulator, and when none is booted,
 npm install --save-dev talkover
 ```
 
+With Bun, `bun add --dev talkover` installs it, `bunx talkover` runs the command, and Bun loads the API without Node; tried with Bun 1.4.4.
+
 The package has two builds of the same code: an ES module for `import`, and CommonJS for `require()`. Node, Jest and TypeScript pick the one that fits, with its types:
 
 ```js

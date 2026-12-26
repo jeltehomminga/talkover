@@ -48,6 +48,7 @@ examples/react-native/     a recorded walk of a small Expo app, with its App.js;
 examples/react-native-problems-android/  its screen with mistakes, walked with TalkBack; transcript.md says what differs in the app
 examples/flutter/          a recorded walk of a small Flutter app, with its main.dart
 skills/talkover/SKILL.md   the Agent Skill for people who use TalkOver
+skills/talkover/references/  its parts for iOS, Android, a journey and a repair, which an agent opens when it needs them
 .claude-plugin/            the Claude Code plugin and marketplace that carry the skill
 .github/workflows/         CI, the nightly walk, the site, and release.yml: a GitHub Release and the npm package from a pushed tag v*.*.*
 packaging/homebrew/        the source of the formula in the tap jeltehomminga/homebrew-tap
