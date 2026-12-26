@@ -403,11 +403,14 @@ listen() { # the question, whether a swipe goes first, the swipe
       --argjson density $density --argjson moves $moves --argjson last "${last:-${first:-null}}" '
       def dp: . / $density * 100 | round / 100;
       def last_of($type): map(select(.type == $type)) | last;
-      # Of the notes about one element.
-      def fields($seconds): last_of("focus") as $focus
+      # Of the notes about one element. $unsaid: the helper says that it has words, and that TalkBack said none.
+      def fields($seconds; $unsaid): last_of("focus") as $focus
         | [.[] | select(.type == "speech") | .text | select(test("\\S"))] as $texts
         | {utterance: (if $texts == [] then null else $texts | join(". ") end)}
           + if $texts == [] then {error: "noSpeech"} else {possiblyTruncated: false} end
+          # Another note can come between the helper looking and its answer.
+          + if $unsaid and $texts == [] and $focus.frame and any(.[]; .type == "focus" and .same != true)
+            then {nameNotHeard: true} else {} end
           + if ($texts | length) > 1 then {texts: $texts} else {} end
           + {moved: ($focus != null and ($texts != [] or any(.[]; .type == "focus" and .same != true))),
             ring: (if $focus.frame then $focus.frame | map_values(dp) else null end), seconds: $seconds};
@@ -426,7 +429,7 @@ listen() { # the question, whether a swipe goes first, the swipe
           | map(select(.type == "speech" and ($new == null or .at < ($since[$new].made // 0))))) as $behind
       | ($since - $behind) as $own
       | ($own | last_of("focus")) as $focus
-      | ($own | fields(((($now.at // 0) - ($down.at // $now.at // 0)) / 10 | round) / 100)) as $fields
+      | ($own | fields(((($now.at // 0) - ($down.at // $now.at // 0)) / 10 | round) / 100; $now.unsaid == true)) as $fields
       | ([($notes | last_of("off") != null), ($now.n // -1), ($notes | last_of("up") != null),
           ($notes | last_of("explore") != null), $fields.moved, ($fields.moved and $focus.package != $app),
           # From the first element to itself: there is no other one.
@@ -440,7 +443,7 @@ listen() { # the question, whether a swipe goes first, the swipe
             + if $i + 1 == ($moved_late | length) then $behind else [] end
           # After the first element another app counts too: a move back can go to a button of the system.
           | select(.[0].package == $app or $moves == 1)] as $late
-        | range($late | length) as $i | ($late[$i] | fields(0))
+        | range($late | length) as $i | ($late[$i] | fields(0; false))
         # A row with its words in its children, that was drawn again before or after TalkBack said them.
         | select(.utterance or ($late[$i][0].view != true or $moves == 0) and $late[$i + 1][0].view != true) | tojson)')"
     [[ $now == (-1|<->) ]] || now=-1

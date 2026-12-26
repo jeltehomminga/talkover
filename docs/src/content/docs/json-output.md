@@ -55,6 +55,7 @@ One for the first element, then one for every move forward after which VoiceOver
 | `utterance` | string or null | What VoiceOver said, unchanged. `null` when it said nothing. On Android the texts of TalkBack at this stop, with `. ` between them |
 | `possiblyTruncated` | boolean | Only when `utterance` is a string. On Android always `false`. `true` when the text is exactly 64 UTF-16 units long: VoiceOver sometimes cuts a text off there |
 | `error` | string | Only when `utterance` is `null`: `"noSpeech"`, Apple's name for silence |
+| `nameNotHeard` | boolean | Only on Android, only when `utterance` is `null`, and only as `true`: the element has words in the app's tree, and TalkBack said nothing in the time that the walk waits for a name. Not for an element that TalkBack came to late. [Walk again](/talkover/android/#what-can-go-wrong) before you call it a mistake |
 | `texts` | array | Only on Android, and only when TalkBack said more than one text at this stop, such as the element and a hint: each text on its own, in order |
 | `repeat` | number | Only when `moved` is `null` and the text is the same as on the line before: 1 the first time, then 2, and so on |
 | `moved` | boolean or null | `true`: VoiceOver is in another place. `false`: the ring and the screen are the same. `null`: the screen cannot show it, for instance after a scroll. On step 1 it is `false` or `null`, because step 1 comes from the last move back. On Android never `null` |
@@ -66,7 +67,7 @@ A line has either `possiblyTruncated` or `error`, never both. How `moved` and `r
 
 ### stay
 
-A move forward after which VoiceOver was still in the same place. It has the fields of a `step` except `index` and `repeat`, and `moved` is always `false`. With `--pictures` it has a `picture` too.
+A move forward after which VoiceOver was still in the same place. It has the fields of a `step` except `index`, `nameNotHeard` and `repeat`, and `moved` is always `false`. With `--pictures` it has a `picture` too.
 
 The walk of Settings has no `stay` line: it ended at its limit before VoiceOver reached the last element.
 

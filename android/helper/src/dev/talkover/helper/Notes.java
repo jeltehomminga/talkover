@@ -38,6 +38,7 @@ final class Notes {
     long came; // when TalkBack came to a new element, or 0
     long last; // when it said something about it, or came to it
     int texts;
+    boolean unsaid; // it said nothing at all about an element with a name; known after `patience`
     final StringBuilder said = new StringBuilder();
   }
 
@@ -104,7 +105,8 @@ final class Notes {
   static long patience(Move move, Supplier<String> names) {
     long now = SystemClock.uptimeMillis();
     long most = move.texts == 0 ? NAME : 2500;
-    if (move.came == 0 || now - move.came >= NAME || now - move.last >= most) return 0;
+    boolean over = now - move.came >= NAME || now - move.last >= most;
+    if (move.came == 0 || over && move.texts > 0) return 0;
     String said = letters(move.said.toString());
     boolean named = false;
     for (String name : names.get().split("\n")) {
@@ -113,7 +115,8 @@ final class Notes {
       if (said.contains(letters)) return 0;
       named = true;
     }
-    return named ? most : 0;
+    move.unsaid = named && move.texts == 0;
+    return named && !over ? most : 0;
   }
 
   private static String letters(String text) {

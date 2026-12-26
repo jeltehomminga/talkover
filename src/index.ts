@@ -62,6 +62,8 @@ export interface Utterance {
   possiblyTruncated?: boolean;
   /** Only without a text: "noSpeech". */
   error?: string;
+  /** Only on Android, and only as true: the element has words in the app, and TalkBack said none of them in time. Walk again. */
+  nameNotHeard?: true;
   /** Only above 0: the same text again after a move that the screen could not show. */
   repeat?: number;
   moved: boolean | null;

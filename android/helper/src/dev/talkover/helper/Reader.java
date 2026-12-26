@@ -31,7 +31,8 @@ import org.json.JSONObject;
  *   about                         the versions, the screen, whether it reads from right to left, and the notes so far
  *   on                            whether TalkBack is on and takes the touches, so that no swipe reaches the app
  *   wait n touch|start most       waits until TalkBack is done, then the notes after number n and a `now` line; with
- *                                 `more` in it TalkBack is not done, and the same question has to come again
+ *                                 `more` in it TalkBack is not done, and the same question has to come again;
+ *                                 `unsaid`: it said nothing about the element it came to, which has words
  *   round n touch|start most      the same; `now` also says whether the last move went round to the start
  *   tree package                  the elements with a label that the package shows; where TalkBack is now is the start
  *   voice engine                  from now on, say the texts aloud with that engine
@@ -184,14 +185,15 @@ public final class Reader extends AccessibilityService {
         boolean touch = args[2].equals("touch");
         long end = SystemClock.uptimeMillis() + Long.parseLong(args[3]);
         Notes.settle(n, touch, end - SystemClock.uptimeMillis(), 0);
+        Notes.Move move;
         long least;
-        while ((least = Notes.patience(Notes.move(n, touch), () -> words(here))) > 0
+        while ((least = Notes.patience(move = Notes.move(n, touch), () -> words(here))) > 0
             && Notes.settle(n, touch, end - SystemClock.uptimeMillis(), least)) {}
         ArrayList<JSONObject> notes = Notes.after(n);
         for (JSONObject note : notes) out.println(note);
         out.println(new JSONObject().put("type", "now").put("at", SystemClock.uptimeMillis()).put("n", Math.min(n, Notes.count()) + notes.size())
             .put("round", args[0].equals("round") && (atStart() || wentBack())).put("rotation", rotation())
-            .put("front", front()).put("more", least > 0));
+            .put("front", front()).put("more", least > 0).put("unsaid", move.unsaid));
       }
       case "tree" -> {
         start = here;

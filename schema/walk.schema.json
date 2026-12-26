@@ -38,6 +38,10 @@
         "utterance": { "$ref": "#/$defs/utterance" },
         "possiblyTruncated": { "$ref": "#/$defs/possiblyTruncated" },
         "error": { "$ref": "#/$defs/error" },
+        "nameNotHeard": {
+          "description": "Only on Android, and only when utterance is null: the element has words in the app's tree, and TalkBack said nothing in the time that the walk waits for a name. Not when it is not sure, such as for an element that TalkBack came to late. It is no mistake in the app by itself: walk again.",
+          "const": true
+        },
         "texts": { "$ref": "#/$defs/texts" },
         "repeat": {
           "description": "Only when moved is null and the text is the same as on the line before: 1 the first time, then 2, and so on.",
@@ -52,7 +56,8 @@
       "required": ["type", "schemaVersion", "index", "utterance", "moved", "ring", "seconds"],
       "allOf": [
         { "$ref": "#/$defs/speech" },
-        { "if": { "required": ["repeat"] }, "then": { "properties": { "moved": { "const": null } } } }
+        { "if": { "required": ["repeat"] }, "then": { "properties": { "moved": { "const": null } } } },
+        { "if": { "required": ["nameNotHeard"] }, "then": { "properties": { "utterance": { "const": null } } } }
       ]
     },
     "stay": {
@@ -71,7 +76,8 @@
         "picture": { "$ref": "#/$defs/picture" }
       },
       "required": ["type", "schemaVersion", "utterance", "moved", "ring", "seconds"],
-      "allOf": [{ "$ref": "#/$defs/speech" }]
+      "allOf": [{ "$ref": "#/$defs/speech" }],
+      "not": { "required": ["nameNotHeard"] }
     },
     "end": {
       "description": "The last line.",

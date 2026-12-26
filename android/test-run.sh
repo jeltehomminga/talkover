@@ -190,7 +190,9 @@ while read -r line; do
     elif ((to <= last)); then
       go $to; edge=
       [[ $FAKE_MODE != says-again ]] || { notes=$FAKE/later; go $to; notes=$FAKE/notes; }
-    elif [[ -z $edge ]]; then edge=1
+    elif [[ -z $edge ]]; then
+      edge=1
+      [[ $FAKE_MODE != named-again* ]] || note 600 '"type":"focus","package":"com.example.app","same":true,"frame":{"x":21,"y":500,"width":210,"height":100}'
     else echo true > "$FAKE/round"; go 1; edge=
     fi
   elif [[ ( $FAKE_MODE == slow-back || $FAKE_MODE == no-element-low ) && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
@@ -276,7 +278,7 @@ case $1 in
         if [[ $FAKE_MODE == slow-name && $new == *Remove* && $(grep -c . "$FAKE/swipes") -ge 5 && ! -e $FAKE/slow ]]; then
           touch "$FAKE/slow"
           grep -v speech <<< "$new"
-          echo "{\"type\":\"now\",\"at\":2000,\"n\":$(grep -c . "$FAKE/notes"),\"round\":false,\"rotation\":0,\"front\":\"com.example.app\",\"more\":true}"
+          echo "{\"type\":\"now\",\"at\":2000,\"n\":$(grep -c . "$FAKE/notes"),\"round\":false,\"rotation\":0,\"front\":\"com.example.app\",\"more\":true,\"unsaid\":true}"
           exit
         fi
         if [[ $FAKE_MODE == more-cut && $new == *Remove* && $(grep -c . "$FAKE/swipes") -ge 5 && $(grep -c . "$FAKE/cuts") -lt 5 ]]; then
@@ -296,7 +298,7 @@ case $1 in
         round=false
         [[ $4 == wait ]] || round=$(cat "$FAKE/round")
         [[ $FAKE_MODE != turns || $(grep -c . "$FAKE/swipes") -lt 5 ]] || echo 1 > "$FAKE/rotation"
-        echo "{\"type\":\"now\",\"at\":2000,\"n\":$(grep -c . "$FAKE/notes"),\"round\":$round,\"more\":$([[ $FAKE_MODE == more-always ]] && echo true || echo false),\"rotation\":$(cat "$FAKE/rotation"),\"front\":\"$(cat "$FAKE/front")\"}" ;;
+        echo "{\"type\":\"now\",\"at\":2000,\"n\":$(grep -c . "$FAKE/notes"),\"round\":$round,\"more\":$([[ $FAKE_MODE == more-always* ]] && echo true || echo false),\"unsaid\":$([[ $FAKE_MODE == *unsaid ]] && echo true || echo false),\"rotation\":$(cat "$FAKE/rotation"),\"front\":\"$(cat "$FAKE/front")\"}" ;;
     esac ;;
 esac
 exit 0
@@ -590,6 +592,21 @@ END
   fresh
   FAKE_MODE=more-always walk && diff "$here/out" "$here/whole"
   check "and not without an end"
+  marks() { lines -r '"\(.index // .type)\(if .nameNotHeard then "!" else "" end)"' | tr '\n' ' '; }
+  for mode in unsaid "more-always unsaid" "named-again unsaid"; do
+    fresh
+    printf '100|\n200|B\n300|\n-|\n500|E\n' > "$FAKE/app"
+    FAKE_MODE=$mode walk && [[ $(marks) == "start 1! 2 3! 4 5 stay end " && $(lines 'select(.index == 1)') == *'"utterance":null,"error":"noSpeech","nameNotHeard":true,"moved":false,'* ]]
+    check "a name that was not heard is marked, not a stop with words, without a frame, or in the same place: $mode"
+  done
+  fresh
+  printf '100|A\n200|B\n300|\n400|D\n' > "$FAKE/app"
+  FAKE_MODE="late-move unsaid" walk && [[ $(marks) == "start 1 2 stay 3 4 stay end " ]]
+  check "nor an element that TalkBack comes to late"
+  fresh
+  printf '100|A\n200|\n300|C\n' > "$FAKE/app"
+  walk && [[ $(marks) == "start 1 2 3 stay end " ]]
+  check "nor one that has no words in the app"
   fresh
   FAKE_MODE=late-hint walk && diff "$here/out" "$here/whole" && ! said "TalkBack also said"
   check "not when the line has these words"
@@ -1092,12 +1109,14 @@ class Wait {
     long took = System.nanoTime() / 1000000 - start;
     Notes.Move move = Notes.move(0, true);
     long patience = Notes.patience(move, () -> args[2]);
+    boolean unsaid = move.unsaid;
     // Long after TalkBack came, and long after its last word, it gets no more time.
     move.came = Math.min(move.came, 1);
     long later = Notes.patience(move, () -> args[2]);
     move = Notes.move(0, true);
     move.last = 1;
-    System.out.println(quiet + " " + took + " " + patience + " " + (later + Notes.patience(move, () -> args[2])));
+    later += Notes.patience(move, () -> args[2]);
+    System.out.println(quiet + " " + took + " " + patience + " " + later + " " + unsaid + "," + move.unsaid);
   }
 }
 END
@@ -1122,7 +1141,7 @@ END
   wait
   waited() { # which one, what it says, the milliseconds it takes at least and less than, and those TalkBack still gets
     local quiet took patience later
-    read -r quiet took patience later < "$here/$1"
+    read -r quiet took patience later _ < "$here/$1"
     [[ $quiet == "$2" && $patience == "$5" && $later == 0 ]] && ((took >= $3 && took < $4))
     check "$6: $quiet after $took ms, then $patience"
   }
@@ -1141,6 +1160,8 @@ END
   waited row true 1300 2000 0 "also when only its view is known to be the same"
   waited lost true 2600 3300 0 "an element that cannot be told gets no more time"
   waited before true 2700 3400 15000 "words from before the finger do not count"
+  [[ $(for one in least empty word state none same; do cut -d ' ' -f 5 "$here/$one"; done | tr '\n' ' ') == "true,true true,true false,false false,false false,false false,false " ]]
+  check "a name was not heard without a word, also when time is up; not after a state, without a name, or on the element of before"
 }
 
 which_run() {
