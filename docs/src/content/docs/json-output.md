@@ -3,7 +3,7 @@ title: JSON output
 description: Every line TalkOver prints, every field with its type and meaning, and the exit codes.
 ---
 
-TalkOver prints JSON lines: one JSON object per line, on stdout. Only in a terminal, two commands print text for a person in their place: `walk` the words of each stop, and `doctor` a list of its checks. Into a file or a pipe, and with the `--out` of `walk`, they print the lines. Nothing else goes to stdout, so you can pipe it straight into `jq` or your own reader. Messages for people, and the path of xcodebuild's log, go to stderr.
+TalkOver prints JSON lines: one JSON object per line, on stdout. In a terminal, two commands print text for a person in their place: `walk` the words of each stop, and `doctor` a list of its checks. Into a file or a pipe, and with the `--out` of `walk`, they print the lines, and nothing else goes to stdout, so you can pipe it straight into `jq` or your own reader. Only `walk --text` prints the words of each stop there too; with `--out`, the lines then go into that file and the words to stdout. When a walk with `--text` broke off, its list says so at the end. Messages for people, and the path of xcodebuild's log, go to stderr.
 
 - Every line has a `type`, and right after it a `schemaVersion`. The keys come in the same order every time: `type`, `schemaVersion`, then the order of the tables below, which leave `schemaVersion` out.
 - `schemaVersion` is the number `1`. It goes up when a field is renamed or removed, or changes its type or meaning. A new field can come without it, so skip the keys you do not know.
@@ -98,7 +98,7 @@ Each element has `type`, `label`, `identifier` and `frame`, as in [a tree dump](
 - **No `notReached` does not prove that VoiceOver reached everything.** In doubt an element is left out: a cell or a group with a label and what is inside it, the keyboard, an element partly off the screen, and an element whose label was heard. When the `ring` of the first or the last stop is `null`, that side stays empty.
 - **On Android the list can be longer.** Both trees are taken while TalkBack is on, and less is left out of `before` and `after`: a group with a label, what is inside it, and an element partly off the screen can be in them. There `type` is the last part of the class, such as `Button`, and `identifier` is the resource ID.
 - **It is no judgement.** It says what the tree has and the walk has not. An app can hide an element from VoiceOver on purpose, or give it another place in the order.
-- With the reason `error` there is no `notReached`. The exit code of any other walk stays 0. In a terminal, a sentence after the end of the walk says how many elements there are, with at most three of their labels.
+- With the reason `error` there is no `notReached`. The exit code of any other walk stays 0. In a terminal, and with `--text`, a sentence after the end of the walk says how many elements there are, with at most three of their labels.
 
 ## An audit
 
@@ -214,21 +214,21 @@ The checks, in this order ([on Android](#doctor-on-android) there are others):
 | `zsh`, `jq`, `lockf`, `perl` | That `run.sh` finds them. They come with macOS, `jq` since macOS 15 |
 | `xcode` | That the selected Xcode is 27.2 or later, and which version it is |
 | `runtime` | That a simulator runtime of iOS 27.2 or later is installed, and which ones |
-| `simulator` | With `--udid`: that this simulator is booted and has iOS 27.2 or later, and which version. Without it: which booted simulators have iOS 27.2 or later, each with its version, and fails when none has |
-| `lock` | That no run holds the lock of the simulator. Only with a simulator: the one of `--udid`, or the only booted one with iOS 27.2 or later |
+| `simulator` | With `--udid` or `TALKOVER_UDID`: that this simulator is booted and has iOS 27.2 or later, and which version. Without it: which booted simulators have iOS 27.2 or later, each with its version, and fails when none has |
+| `lock` | That no run holds the lock of the simulator. Only with a simulator: the one of `--udid` or `TALKOVER_UDID`, or the only booted one with iOS 27.2 or later |
 | `voiceover` | Whether VoiceOver is on in that simulator. Information only: a walk and an audit turn it off first |
 | `runner` | Whether the runner is built for these sources, or the next run builds it first. Information only |
 | `sound` | Whether the Mac's sound is muted. Information only: a muted Mac still gives every text, and VoiceOver is only not heard |
 
 ### doctor on Android
 
-With `--android` or the serial of a device, `doctor` checks that device. Without them, it checks the one emulator that runs when no simulator is booted. A serial that does not look like `emulator-5554` has to be connected, or needs `--android` too: otherwise it is taken for a simulator's. When an earlier run was broken off and left its settings on the device, `doctor` puts them back.
+With `--android` or the serial of a device, also in `TALKOVER_UDID`, `doctor` checks that device. Without them, it checks the one emulator that runs when no simulator is booted. A serial that does not look like `emulator-5554` has to be connected, or needs `--android` too: otherwise it is taken for a simulator's. When an earlier run was broken off and left its settings on the device, `doctor` puts them back.
 
 | `name` | Checks |
 |---|---|
 | `jq`, `lockf`, `perl` | That `run.sh` finds them |
 | `sdk` | That the build tools and a platform of the Android SDK are there, and a JDK |
-| `device` | That `adb` shows one device. Left out with `--udid`, and when TalkOver found the one emulator by itself |
+| `device` | That `adb` shows one device. Left out with `--udid` or `TALKOVER_UDID`, and when TalkOver found the one emulator by itself |
 | `android` | That `adb` can use the device, and that it has Android 12 or later |
 | `talkback` | That Google's TalkBack is on it, and which version |
 | `screen` | That the screen is on and unlocked |
@@ -304,11 +304,11 @@ Exit 0 when the walks are the same, 1 when they differ, and 2 when a file cannot
 |---|---|
 | `0` | The command ran and was not stopped, its lines were written, and the `end` line has another reason than `"error"`. That includes a walk that ended at a limit, and an audit that is `"incomplete"`. `doctor`: every check passed. `--help`, `help` and `-h`, which print the usage, three examples and these codes on stdout |
 | `1` | It could not start: a wrong option, a lock that stayed taken for 5 seconds, a folder for `--pictures` or a file for `--out` that cannot be made, or a build that failed. Or the `end` line says `"error"`. Or it was stopped, or a line could not be written, whatever the `end` line says. Or there is no `end` line. Or VoiceOver was still on after `run.sh` tried to turn it off, or on Android the settings of the device did not go back |
-| `2` | Not ready: no macOS, an Xcode older than 27.2, a simulator that is not booted, not found or has an iOS older than 27.2, or, without `--udid`, none or several booted simulators with iOS 27.2 or later (when none is booted, `walk` and `doctor` first look for an Android emulator), or, without `--bundle-id`, none or several apps in front. On Android: no `adb`; no SDK or JDK when the helper has to be built; no device, or several without `--udid`; a device that `adb` cannot use, with an Android older than 12, without Google's TalkBack, or with its screen off or locked; no app in front, or another one than `--bundle-id` says. npm's `talkover` also gives 2 when no iOS runtime of 27.2 or later is installed. `doctor`: a check failed |
+| `2` | Not ready: no macOS, an Xcode older than 27.2, a simulator that is not booted, not found or has an iOS older than 27.2, or, without `--udid` and `TALKOVER_UDID`, none or several booted simulators with iOS 27.2 or later (when none is booted, `walk` and `doctor` first look for an Android emulator), or, without `--bundle-id`, none or several apps in front. With `--open`: a link that no app opens, iOS's question "Open in …?", a link that opened another app than `--bundle-id` says, or whose app did not come to the front. On Android: no `adb`; no SDK or JDK when the helper has to be built; no device, or several without `--udid` and `TALKOVER_UDID`; a link of `--open` that several apps take; a device that `adb` cannot use, with an Android older than 12, without Google's TalkBack, or with its screen off or locked; no app in front, or another one than `--bundle-id` says. npm's `talkover` also gives 2 when no iOS runtime of 27.2 or later is installed. `doctor`: a check failed |
 | `128` + n | Signal n came during the checks or the build, before the runner started. `130` for SIGINT |
 
 `diff` has its own: 0 the same, 1 different, 2 a file that cannot be read or holds no walk, lines that cannot be written, or a wrong option. See [A diff](#a-diff).
 
 ## stderr
 
-`run.sh` writes its messages to stderr: the path of xcodebuild's log (in a terminal only when it builds or a run fails), `Building the runner first, in <folder>.` when it builds, why a run stopped or failed, and a note when an audit is incomplete. When `walk` or `doctor` takes an Android emulator because no simulator is booted, stderr says so first: `No simulator is booted: using the Android emulator emulator-5554.` On Android, stderr also names words that TalkBack said [too late for a line](/talkover/android/#what-can-go-wrong), also when the walk ends as normal.
+`run.sh` writes its messages to stderr: the path of xcodebuild's log (in a terminal only when it builds or a run fails), `Building the runner first, in <folder>.` when it builds, why a run stopped or failed, and a note when an audit is incomplete. When `walk` or `doctor` takes an Android emulator because no simulator is booted, stderr says so first: `No simulator is booted: using the Android emulator emulator-5554.` It names a device from the environment too, `No --udid: using emulator-5554, from TALKOVER_UDID.`, and says so when a screen did not stand still after `--open`. On Android, stderr also names words that TalkBack said [too late for a line](/talkover/android/#what-can-go-wrong), also when the walk ends as normal.
