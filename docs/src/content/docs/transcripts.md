@@ -5,7 +5,7 @@ description: Five real walks as TalkOver prints them in a terminal, four with Vo
 
 Five real walks, four with VoiceOver and one with TalkBack, so that you can read what TalkOver gives you before you run it. Each list is what a terminal shows for the JSON lines of that walk, and TalkOver's own code made it: no line is written by hand. The JSON lines are in the repo, one folder per walk.
 
-The four with VoiceOver ran on an iPhone 18 Pro simulator with iOS 27.2, the one [with TalkBack](#the-same-screen-with-mistakes-with-talkback) on an emulator with Android 17. The sentence at the end of a list, and the note about an icon font, are new in TalkOver 0.10.1.
+The four with VoiceOver ran on an iPhone 18 Pro simulator with iOS 27.2, the one [with TalkBack](#the-same-screen-with-mistakes-with-talkback) on an emulator with Android 17. The sentence at the end of a list is new in TalkOver 0.10.1. An icon's character is written out here as later versions do.
 
 ## Settings
 
@@ -65,7 +65,7 @@ The same basket, with mistakes made on purpose. Walked on 21 December 2026 with 
 ```text
 1. Basket Heading
 2. (no speech)
-3.  Button (a character of an icon font: VoiceOver says other words here)
+3. (icon U+F5F2) Button
 4. Add to basket
 5. btn_pay Button
 6. Delivery, tomorrow between eight and twelve Button Opens the other times
@@ -74,7 +74,7 @@ On a screen that scrolls, a walk can end before the last element. That is a know
 ```
 
 - **Stop 2 is silent.** It is an image without a label. Someone who listens hears nothing there.
-- **Stop 3 is a button that shows only an icon**, a trash can from an icon font, without a label. The line holds the font's own character, which your browser may show as an empty box. VoiceOver says other words there: "Unspeakable English text, Button".
+- **Stop 3 is a button that shows only an icon**, a trash can from an icon font, without a label. The JSON line holds the font's own character, and the list writes it out. VoiceOver says other words there: "Unspeakable English text, Button".
 - **Stop 4 never says "Button".** It is a `Pressable` without `accessibilityRole`.
 - **Stop 5 has a code name as its label.** The button shows "Pay 4.20 euros".
 - **Stop 6 is long and not cut.** It has 72 characters. VoiceOver cuts some texts at 64, as in Settings, and not others; why is not known.
@@ -88,7 +88,7 @@ The same screen in the app for Android, walked on 23 December 2026 with TalkOver
 ```text
 1. Basket. Heading
 2. Unlabelled. Image
-3. . Button. Double-tap to activate
+3. (icon U+F5F2). Button. Double-tap to activate
 4. Add to basket. Double-tap to activate
 5. btn_pay. Button. Double-tap to activate
 6. Delivery, tomorrow between eight and twelve. Button. Opens the other times. Double-tap to activate

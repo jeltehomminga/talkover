@@ -17,11 +17,11 @@ It may, but we did not try one. TalkOver never takes a phone by itself: [name it
 
 ## I have a simulator and an emulator open. Which one does it walk?
 
-The simulator. For the emulator, shut the simulator down, or add `--udid emulator-5554`, with the serial that `adb devices` shows. stderr says which device a walk took.
+The simulator. For the emulator, shut the simulator down, or add `--udid emulator-5554`, with the serial that `adb devices` shows, or set `TALKOVER_UDID` to it for every command. stderr says which device a walk took.
 
 ## Do I need the source code of my app?
 
-No. You need the app installed and running in a booted simulator or an emulator, on the screen you want to hear. TalkOver walks the app in front and leaves it on that screen. It does not build your app or start it again.
+No. You need the app installed and running in a booted simulator or an emulator, on the screen you want to hear. TalkOver walks the app in front and leaves it on that screen; with `--open` it opens a link of your app first. It does not build your app or start it again.
 
 ## Which frameworks does it work with?
 

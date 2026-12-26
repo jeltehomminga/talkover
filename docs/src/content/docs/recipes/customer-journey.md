@@ -3,9 +3,9 @@ title: A customer journey
 description: Get to each screen of a flow in your app, walk it with VoiceOver on iOS or TalkBack on Android, keep the walks, and see later what changed.
 ---
 
-A checkout or a sign-up runs over several screens. TalkOver walks the screen that is in front: it opens no screen and taps nothing. So for a journey, you open each screen, walk it, and keep the walk. This page shows how, on iOS and on Android.
+A checkout or a sign-up runs over several screens. TalkOver walks one screen at a time, and taps nothing. When a screen has a link, `--open` opens it first. So for a journey, you walk each screen, and keep the walk. This page shows how, on iOS and on Android.
 
-Tried on 25 December 2026 with a [small Expo app of three screens](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/App.js), on an iPhone 18 Pro simulator with iOS 27.2 and on an emulator with Android 17. It opens a screen by a link, and on iOS also by a launch argument; [how to build it](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/transcript.md#the-app). For the taps we added a button to its orders, which the app in the repo does not have. The name of the app is `com.example.basket` and its links begin with `basket://`: put your own in their place.
+Tried on 25 and 26 December 2026 with a [small Expo app of three screens](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/App.js), on an iPhone 18 Pro simulator with iOS 27.2 and on an emulator with Android 17. It opens a screen by a link, and on iOS also by a launch argument; [how to build it](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/transcript.md#the-app). For the taps we added a button to its orders, which the app in the repo does not have. The name of the app is `com.example.basket` and its links begin with `basket://`: put your own in their place.
 
 You need what the [quick start](/talkover/quick-start/) needs, and for Android [a few things more](/talkover/android/#what-you-need). `jq`, which reads the lines, comes with macOS. The walk turns the screen reader on and off by itself.
 
@@ -17,26 +17,24 @@ Take the few screens that someone cannot do without, such as the basket, the add
 
 | | iOS | Android |
 |---|---|---|
-| **A link** | Good, after one question | **The best way** |
-| **A launch argument** | **The best way**, when the app reads one | Needs native code in React Native |
+| **A link** | **The best way**, after one question | **The best way** |
+| **A launch argument** | Works without the question, when the app reads one | Needs native code in React Native |
 | **A tool that taps** | Works, when it has ended before the walk | Works, when it has ended before the walk |
 | **By hand** | Always works | Always works |
 
 ### With a link
 
-On iOS:
+The same on iOS and on Android:
 
 ```sh
-xcrun simctl openurl booted basket://orders
+npx talkover walk --open 'basket://orders'
 ```
 
-On Android:
+TalkOver opens the link, waits until its app is in front and the screen stands still, at most about 10 seconds, and walks. When the screen does not stand still in that time, stderr says so and the walk goes on. It cannot know [whether everything has loaded](#before-you-walk). It does not stop the app first, because that loses what the app holds in memory.
 
-```sh
-adb shell am start -W -a android.intent.action.VIEW -d basket://orders com.example.basket
-```
+Keep the single quotes: your shell then leaves a `?` or `&` in the link alone. When no app opens the link, there is no walk: exit code 2, and stderr has what the system said. We tried one `https` link: on iOS Safari opened it. On Android Chrome did, and on a new emulator that showed its own first screens, so the walk read those.
 
-**On iOS, the first link asks "Open in “Basket”?".** Tap **Open**. The simulator remembers it, also after you install the app again. A second link before you answered asks a second time. So open one link and answer before the first walk. With the question up, a walk of an app that was stopped ends with `com.example.basket is not running` and exit code 1. When the app was running behind it, the walk reads the question, `Cancel Button` and `Open Button`, and ends with exit code 0.
+**On iOS, the first link of an app asks "Open in “Basket”?".** The walk then does not start: it ends with exit code 2 and without lines. Tap **Open** on the simulator and walk again. The simulator remembers it for that app, also after you install the app again. TalkOver never answers for you.
 
 Where nobody can tap, this line gives the answer beforehand. Apple does not document it. It worked on iOS 27.2, on a simulator whose answer we had taken away:
 
@@ -45,9 +43,19 @@ xcrun simctl spawn booted defaults write com.apple.launchservices.schemeapproval
   "com.apple.CoreSimulator.CoreSimulatorBridge-->basket" com.example.basket
 ```
 
-**On Android, keep `-a android.intent.action.VIEW`.** Without it, the command opens nothing and says `Activity not started`. When more than one device is connected, `adb` needs `-s` and the serial that `adb devices` shows, such as `adb -s emulator-5554 shell …`.
+To open a link without a walk, on iOS:
 
-Put quotes around a link with `?` or `&` in it, and on Android two pairs, because the device has a shell too: `"'basket://pay?id=1&x=2'"`.
+```sh
+xcrun simctl openurl booted 'basket://orders'
+```
+
+On Android, where the device has a shell too, so that a link with `?` or `&` needs a second pair of quotes here, `"'basket://pay?id=1&x=2'"`:
+
+```sh
+adb shell am start -W -a android.intent.action.VIEW -d basket://orders com.example.basket
+```
+
+Keep `-a android.intent.action.VIEW`. Without it, the command opens nothing and says `Activity not started`.
 
 ### With a launch argument
 
@@ -82,7 +90,7 @@ A walk right after one tap worked with both. The tool has to be done before the 
 
 - **Logged in**, with the same test account and the same data each time.
 - **Questions answered**, such as those for notifications or the location. On Android, one that comes up during a walk ends it with an error; on iOS that was not tried.
-- **Loading finished.** A screen that took 12 seconds to load was walked too soon: VoiceOver said `Loading` twice and went on in the middle, past the heading, and TalkBack began with `Loading`. Both walks ended with exit code 0. So wait until you see the content, or wait a fixed time that is long enough.
+- **Loading finished.** A screen that took 12 seconds to load was walked too soon: VoiceOver said `Loading` twice and went on in the middle, past the heading, and TalkBack began with `Loading`. Both walks ended with exit code 0. `--open` does not help here: a screen that says `Loading` stands still too. So open the screen [without a walk](#with-a-link), wait until you see the content, or a fixed time that is long enough, and then walk without `--open`.
 - **At the top**, and the keyboard closed. After a walk, the app stays scrolled where the walk ended. Stop it and open the screen again.
 - **One language**, the same on the device and in the app each time.
 
@@ -90,9 +98,9 @@ A walk right after one tap worked with both. The tool has to be done before the 
 
 This opens each screen from fresh and writes each walk into a file with the screen's name. It stops at the first walk that could not run, or that broke off.
 
-**Stopping the app loses what it holds only in memory**, such as a filled basket or a half-filled form. Get to such a screen by hand, and walk it without the loop.
+**Stopping the app first is the line to think about.** It gives every walk the same start, at the top of the screen. It also loses what the app holds only in memory, such as a filled basket or a half-filled form: leave that line out for such a screen, or get there by hand and walk it without the loop.
 
-On iOS, with a launch argument:
+On iOS, after you answered the question once:
 
 ```sh
 app=com.example.basket
@@ -100,32 +108,29 @@ folder=walks/checkout-ios
 mkdir -p $folder
 for screen in basket problems orders; do
   xcrun simctl terminate booted $app
-  xcrun simctl launch booted $app -screen $screen
-  sleep 5
-  npx talkover walk --bundle-id $app --pictures $folder/$screen --out $folder/$screen.jsonl || break
+  npx talkover walk --open basket://$screen --bundle-id $app --pictures $folder/$screen --text --out $folder/$screen.jsonl || break
 done
 ```
 
-More than one simulator booted? Write its UDID in place of `booted`, and add `--udid` with it to the walk. With a link, write `xcrun simctl openurl booted basket://$screen` in place of the line with `launch`.
+`terminate` says `found nothing to terminate` when the app was not running, which is fine.
 
-On Android, with a link, and with `--silent`, which leaves the voice out and gives the same text. `adb devices` shows the serial of your emulator:
+On Android, with `--silent`, which leaves the voice out and gives the same text:
 
 ```sh
-device=emulator-5554
 app=com.example.basket
 folder=walks/checkout-android
 mkdir -p $folder
 for screen in basket problems orders; do
-  adb -s $device shell am force-stop $app
-  adb -s $device shell am start -W -a android.intent.action.VIEW -d basket://$screen $app
-  sleep 5
-  npx talkover walk --udid $device --bundle-id $app --silent --pictures $folder/$screen --out $folder/$screen.jsonl || break
+  adb shell am force-stop $app
+  npx talkover walk --open basket://$screen --bundle-id $app --silent --pictures $folder/$screen --text --out $folder/$screen.jsonl || break
 done
 ```
 
-Three screens took about 100 seconds on each. The walks print no words here, because they go into the files. On iOS VoiceOver speaks aloud: mute the Mac if you like, the text is the same. The first walk builds a small helper; on Android that is an app, which [stays on the device](/talkover/android/#what-it-changes-on-the-device-and-puts-back), switched off.
+**More than one device running?** Name yours once, before the loop: `export TALKOVER_UDID=emulator-5554`, with the serial that `adb devices` shows, or with the UDID of a simulator. Every `talkover` command then uses it, and `--udid` still wins. Give it to the other line too: `simctl terminate $TALKOVER_UDID $app`, or `adb -s $TALKOVER_UDID shell …`.
 
-`5` is enough for a small app without a server. Take a longer time for yours when it loads something. To see that you were on the right screen, look at `before.png` in the folder with the screen's name.
+`--text` prints the words of each stop while it walks, and `--out` keeps the JSON lines in the file. On iOS VoiceOver speaks aloud: mute the Mac if you like, the text is the same. The first walk builds a small helper; on Android that is an app, which [stays on the device](/talkover/android/#what-it-changes-on-the-device-and-puts-back), switched off.
+
+To see that you were on the right screen, look at `before.png` in the folder with the screen's name. A screen that loads something needs a wait: put the line that [opens the link without a walk](#with-a-link) and a `sleep` before the walk, and leave `--open` out.
 
 ## Read it
 
@@ -137,7 +142,7 @@ jq -r 'select(.type == "end") | "\(input_filename): \(.reason)"' $folder/*.jsonl
 
 `stayed` is mostly the end of the screen. `repeat` can come too early, on iOS: the orders screen has eight buttons with the same words, and [that walk](/talkover/transcripts/#a-walk-that-ended-early) ended after three. `--max-repeats 10` lets it go on.
 
-Then the words of one walk, one line for each stop:
+`--text` has shown the words of each stop. To read a walk again later, one line for each stop:
 
 ```sh
 jq -r 'select(.type == "step") | "\(.index). \(.utterance // "(no speech)")"' $folder/basket.jsonl
@@ -154,7 +159,7 @@ Look for five things. The lines are from walks of the small app, and most are in
 | An odd order | `Remove milk Button`, and then `Milk` | `Milk`, and then `Remove milk. Button. Double-tap to activate` | On iOS you hear the button before you hear what it is about |
 | The same words twice | `Gift wrap`, and then `Gift wrap Switch button off Double tap to toggle setting.` | `Gift wrap`, and then `OFF. Gift wrap. Switch. Double-tap to toggle` | A text and its control are two stops, where one would do |
 
-The icon's own character is often invisible in a terminal: `3. . Button` is such a button. On iOS, the picture of a silent stop can still show the words of the stop before, so go by the line.
+An icon's own character is invisible in most terminals, so `--text` writes it out: `3. (icon U+F5F2) Button`. On Android, `(name not heard: walk again)` is not a missing label: the app gives a name, and TalkBack did not say it in time. On iOS, the picture of a silent stop can still show the words of the stop before, so go by the line.
 
 The two screen readers can go through one screen in another order, as with the milk, so walk both.
 

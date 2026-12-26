@@ -6,6 +6,20 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `walk --open <link>` opens a screen of your app by its link, such as `basket://orders`, waits until the app is in front and the screen stands still, at most about 10 seconds, and walks it, on iOS and on Android. It does not stop the app first. When no app opens the link, or iOS asks "Open in …?", no walk is made and the exit code is 2. In the npm library: `walkAll({ open: 'basket://orders' })`.
+- `TALKOVER_UDID` names the simulator or the Android device for every command without `--udid`, also through npm.
+- `walk --text` prints the list that a terminal gets, also into a pipe or a file. With `--out`, the JSON lines go into the file and the list to stdout. When the walk broke off, the list says so.
+- On Android, a line without words has `"nameNotHeard": true` when the app has words there that TalkBack did not say in time, and the list says `(name not heard: walk again)`. `schemaVersion` stays 1.
+- The example app in `examples/react-native/` opens a screen by a link, and has an `app.json` with the scheme and the app's ID.
+
+### Changed
+
+- In the list of a walk, a character of an icon font, which most terminals do not show, is written out: `3. (icon U+F5F2) Button`. On iOS that takes the place of a note after the text. The JSON lines keep the character.
+- On Android, the npm library shows the message about words that TalkBack said too late for a line on stderr without `verbose: true` too.
+- The Agent Skill reads the list of `--text`, and opens a screen with `--open`.
+
 ## [0.14.1] - 2026-12-26
 
 ### Added

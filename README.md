@@ -63,7 +63,7 @@ In the terminal you read what the screen reader says: `1. Settings Heading` and 
 
 Left: VoiceOver in Apple's Settings. Right: TalkBack in the small app from the table above.
 
-TalkOver walks the app that is open, so for your own app, open that and leave out the first command. It finds the simulator or the emulator by itself. When a simulator and an emulator both run, it walks the simulator: shut that down, or [name the emulator](https://jeltehomminga.github.io/talkover/android/#when-more-is-running). More than one simulator? [Say which one](https://jeltehomminga.github.io/talkover/quick-start/#more-than-one-simulator). The first walk also builds a small helper, in up to 10 seconds. On Android that is an app, which stays on the emulator, switched off.
+TalkOver walks the app that is open, so for your own app, open that and leave out the first command. A screen with a link needs no tapping: `npx talkover walk --open 'basket://orders'` opens it first, on both. It finds the simulator or the emulator by itself. When a simulator and an emulator both run, it walks the simulator: shut that down, or [name the emulator](https://jeltehomminga.github.io/talkover/android/#when-more-is-running). More than one simulator? [Say which one](https://jeltehomminga.github.io/talkover/quick-start/#more-than-one-simulator). The first walk also builds a small helper, in up to 10 seconds. On Android that is an app, which stays on the emulator, switched off.
 
 Or install with [Homebrew](https://brew.sh), and leave out `npx`:
 
@@ -92,7 +92,7 @@ It plays aloud. You can mute the Mac: the walk gives the same text. On Android, 
 
 ## What you get
 
-In a terminal, the words of every stop. Into a file or a pipe, one JSON line per stop, between a `start` and an `end` line, and with `--pictures` a screenshot of each stop. Stop 4 of the walk of Apple's Settings, here over several lines:
+In a terminal, or with `--text`, the words of every stop. Into a file or a pipe, one JSON line per stop, between a `start` and an `end` line, and with `--pictures` a screenshot of each stop. Stop 4 of the walk of Apple's Settings, here over several lines:
 
 ```json
 {
@@ -159,7 +159,7 @@ The text of stop 2 ends inside a word. It is 64 characters long, where the text 
 
 ## Use it with an AI agent
 
-The Agent Skill, [`skills/talkover/SKILL.md`](skills/talkover/SKILL.md), tells an agent when TalkOver fits, how to walk and how to read the lines. In Claude Code, install it as a plugin:
+The Agent Skill, [`skills/talkover/SKILL.md`](skills/talkover/SKILL.md), tells an agent when TalkOver fits, how to walk and how to read what was said. In Claude Code, install it as a plugin:
 
 ```
 /plugin marketplace add jeltehomminga/talkover
@@ -175,7 +175,7 @@ Other agents that read Agent Skills can use the folder `skills/talkover/`. The [
 - [Android](https://jeltehomminga.github.io/talkover/android/): what a walk changes on the device and puts back, and what can go wrong
 - [JSON output](https://jeltehomminga.github.io/talkover/json-output/): every line and field
 - [JavaScript API](https://jeltehomminga.github.io/talkover/javascript-api/): `walk()` and `walkAll()` in a test
-- Recipes: [a customer journey](https://jeltehomminga.github.io/talkover/recipes/customer-journey/) over several screens, [React Native](https://jeltehomminga.github.io/talkover/recipes/react-native/), [Flutter](https://jeltehomminga.github.io/talkover/recipes/flutter/), [SwiftUI](https://jeltehomminga.github.io/talkover/recipes/swiftui/) and [UIKit](https://jeltehomminga.github.io/talkover/recipes/uikit/) for iOS, [an AI agent](https://jeltehomminga.github.io/talkover/recipes/ai-agent/), [CI](https://jeltehomminga.github.io/talkover/recipes/ci/)
+- Recipes: [a customer journey](https://jeltehomminga.github.io/talkover/recipes/customer-journey/), screen by screen, each opened by its link, [React Native](https://jeltehomminga.github.io/talkover/recipes/react-native/), [Flutter](https://jeltehomminga.github.io/talkover/recipes/flutter/), [SwiftUI](https://jeltehomminga.github.io/talkover/recipes/swiftui/) and [UIKit](https://jeltehomminga.github.io/talkover/recipes/uikit/) for iOS, [an AI agent](https://jeltehomminga.github.io/talkover/recipes/ai-agent/), [CI](https://jeltehomminga.github.io/talkover/recipes/ci/)
 - [EN 301 549](https://jeltehomminga.github.io/talkover/en-301-549/): what a transcript is evidence for
 - [Limits](https://jeltehomminga.github.io/talkover/limits/), [FAQ](https://jeltehomminga.github.io/talkover/faq/) and [the accessibility of the site](https://jeltehomminga.github.io/talkover/accessibility/)
 

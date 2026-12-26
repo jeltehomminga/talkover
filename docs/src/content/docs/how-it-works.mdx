@@ -37,7 +37,7 @@ It does not say which element VoiceOver is on, or whether a move went anywhere. 
 1. It checks your options and takes the [lock for the simulator](#one-run-per-simulator).
 2. It checks that `xcodebuild` is Xcode 27.2 or later and that the simulator runs iOS 27.2 or later. It hands the Xcode it found to the runner, for the `start` line.
 3. It builds the runner when there is no build yet, or when a source is newer than the build: `project.pbxproj`, the shared scheme or a file in `ios/TalkOverRunner/`. A build takes 5 to 10 seconds. In a clone it goes to `ios/build/`, which is not in git. An install (Homebrew, `install.sh`) may not be writable, so it builds in a folder for that install under `$(getconf DARWIN_USER_CACHE_DIR)talkover`. npm's `talkover` names the folder in `TALKOVER_BUILD_DIR`: `~/Library/Caches/talkover/<Xcode build>/<TalkOver version>/`.
-4. It starts one test method with `xcodebuild test-without-building`, and copies each new line of the runner to stdout, or in a terminal only the words of a walk.
+4. It starts one test method with `xcodebuild test-without-building`, and copies each new line of the runner to stdout, or in a terminal and with `--text` only the words of a walk.
 
 Each command is one test method in `TalkOverRunner/VoiceOverTests`. They are test methods only because xcodebuild can start nothing else; none of them tests anything.
 
@@ -70,7 +70,7 @@ xcodebuild runs in a session of its own, not as a child of `run.sh`. A caller th
 
 ## Before a walk
 
-Your app has to be running already, on the screen you want to hear. The runner brings it to the front. It does not start it again, so the app keeps its screen. When the app is not running, the walk ends with an error that says so.
+Your app has to be running already, on the screen you want to hear, or `--open` opens it with a link. `run.sh` then reads in the simulator's log whether iOS opened the link or asks "Open in …?", and waits until the app is in front and two screenshots in a row, or more, stay the same for a second and a half. The runner brings the app to the front. It does not start it again, so the app keeps its screen. When the app is not running, the walk ends with an error that says so.
 
 Without `--bundle-id`, `run.sh` looks for the app in front: of the running apps that `simctl` lists, the one with the priority that iOS gives to what is on the screen. Right after a switch, the app behind can keep that priority for up to 3 seconds, so `run.sh` then looks again, for about 5 seconds. With no app in front, or two side by side on an iPad, it stops and asks for `--bundle-id`. stderr names the app it found, and so does the `start` line.
 
@@ -166,7 +166,7 @@ On Android, a walk ends only with `stayed`, `limit` or `error`. On iOS, with any
 
 The walk of Settings ended with `limit`: it was run with `--max-moves 12`.
 
-In a terminal, a sentence says the same, with this word behind it:
+In a terminal, and with `--text`, a sentence says the same, with this word behind it:
 
 ```text
 The walk ended: it made all the moves it was allowed (limit). The screen may go on.

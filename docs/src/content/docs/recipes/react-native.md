@@ -27,7 +27,7 @@ A Release build has no development warnings on the screen, so the screen reader 
 
 On Android, the Expo commands were tried, and those of the React Native CLI not.
 
-Then go to the screen you want to hear. TalkOver walks the app in front and does not restart it, so the app stays on that screen.
+Then go to the screen you want to hear. TalkOver walks the app in front and does not restart it, so the app stays on that screen. When your app has links, `npx talkover walk --open 'basket://orders'` goes there first: [how to add them](/talkover/recipes/customer-journey/#add-a-link-to-a-react-native-app).
 
 ## Walk the screen
 
