@@ -30,11 +30,13 @@ The same on iOS and on Android:
 npx talkover walk --open 'basket://orders'
 ```
 
-TalkOver opens the link, waits until its app is in front and the screen stands still, at most about 10 seconds, and walks. When the screen does not stand still in that time, stderr says so and the walk goes on. It cannot know [whether everything has loaded](#before-you-walk). It does not stop the app first, because that loses what the app holds in memory.
+TalkOver opens the link, then waits until its app is in front and the screen stands still, at most about 10 seconds, and walks. On Android, a slow start of the app can come before that. When the screen does not stand still in that time, stderr says so and the walk goes on. It cannot know [whether everything has loaded](#before-you-walk). It does not stop the app first, because that loses what the app holds in memory.
 
-Keep the single quotes: your shell then leaves a `?` or `&` in the link alone. When no app opens the link, there is no walk: exit code 2, and stderr has what the system said. We tried one `https` link: on iOS Safari opened it. On Android Chrome did, and on a new emulator that showed its own first screens, so the walk read those.
+Keep the single quotes: your shell then leaves a `?` or `&` in the link alone. When no app opens the link, there is no walk: exit code 2, and stderr has what the system said. We tried one `https` link: on iOS Safari opened it. On Android Chrome did, and on a new emulator that showed its own first screens, so the walk read those. With `--bundle-id`, only your own app counts: when another app opens the link, or yours does not take it, there is no walk, and the exit code is 2. On Android you need it when several apps take the link, because Android then asks which one.
 
 **On iOS, the first link of an app asks "Open in “Basket”?".** The walk then does not start: it ends with exit code 2 and without lines. Tap **Open** on the simulator and walk again. The simulator remembers it for that app, also after you install the app again. TalkOver never answers for you.
+
+**When stderr says that iOS did not open the link within 10 seconds, or that its log did not say so,** look at the simulator. TalkOver reads iOS's log, which [can change with a new iOS](/talkover/limits/#where-it-runs). Open the link without a walk, as below, and walk without `--open`.
 
 Where nobody can tap, this line gives the answer beforehand. Apple does not document it. It worked on iOS 27.2, on a simulator whose answer we had taken away:
 
@@ -126,7 +128,7 @@ for screen in basket problems orders; do
 done
 ```
 
-**More than one device running?** Name yours once, before the loop: `export TALKOVER_UDID=emulator-5554`, with the serial that `adb devices` shows, or with the UDID of a simulator. Every `talkover` command then uses it, and `--udid` still wins. Give it to the other line too: `simctl terminate $TALKOVER_UDID $app`, or `adb -s $TALKOVER_UDID shell …`.
+**More than one running, or a simulator and an emulator?** Name yours before the loop: `export TALKOVER_UDID=emulator-5554`, with the serial that `adb devices` shows, or with the UDID of a simulator. Every `talkover` command in that terminal then uses it; `--udid` still wins. Give it to the other line too: `xcrun simctl terminate $TALKOVER_UDID $app`, or `adb -s $TALKOVER_UDID shell am force-stop $app`. When your shell does not find `adb`, it is in `~/Library/Android/sdk/platform-tools`: put that folder on your PATH first, because the loop goes on without it.
 
 `--text` prints the words of each stop while it walks, and `--out` keeps the JSON lines in the file. On iOS VoiceOver speaks aloud: mute the Mac if you like, the text is the same. The first walk builds a small helper; on Android that is an app, which [stays on the device](/talkover/android/#what-it-changes-on-the-device-and-puts-back), switched off.
 
@@ -145,7 +147,7 @@ jq -r 'select(.type == "end") | "\(input_filename): \(.reason)"' $folder/*.jsonl
 `--text` has shown the words of each stop. To read a walk again later, one line for each stop:
 
 ```sh
-jq -r 'select(.type == "step") | "\(.index). \(.utterance // "(no speech)")"' $folder/basket.jsonl
+jq -a 'select(.type == "step") | "\(.index). \(.utterance // "(no speech)")"' $folder/basket.jsonl
 ```
 
 Look for five things. The lines are from walks of the small app, and most are in the [recorded ones](/talkover/transcripts/):
@@ -159,7 +161,7 @@ Look for five things. The lines are from walks of the small app, and most are in
 | An odd order | `Remove milk Button`, and then `Milk` | `Milk`, and then `Remove milk. Button. Double-tap to activate` | On iOS you hear the button before you hear what it is about |
 | The same words twice | `Gift wrap`, and then `Gift wrap Switch button off Double tap to toggle setting.` | `Gift wrap`, and then `OFF. Gift wrap. Switch. Double-tap to toggle` | A text and its control are two stops, where one would do |
 
-An icon's own character is invisible in most terminals, so `--text` writes it out: `3. (icon U+F5F2) Button`. On Android, `(name not heard: walk again)` is not a missing label: the app gives a name, and TalkBack did not say it in time. On iOS, the picture of a silent stop can still show the words of the stop before, so go by the line.
+An icon's own character is invisible in most terminals, so `--text` writes it out: `3. (icon U+F5F2) Button`, and `jq -a` as `\uf5f2`. On Android, `(name not heard: walk again)` is not a missing label: the app gives a name, and TalkBack did not say it in time. On iOS, the picture of a silent stop can still show the words of the stop before, so go by the line.
 
 The two screen readers can go through one screen in another order, as with the milk, so walk both.
 
@@ -175,6 +177,8 @@ for screen in basket problems orders; do
   npx talkover diff walks/checkout-ios/$screen.jsonl $folder/$screen.jsonl
 done
 ```
+
+On Android, write `walks/checkout-android` in both places.
 
 After the button with only an icon got its label, TalkBack's walk of that screen gave this, here over several lines and shortened:
 

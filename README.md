@@ -28,7 +28,7 @@ In [a small Expo app with mistakes](examples/react-native/App.js), this is what 
 | A `Pressable` without a role: it is not called a button | `Add to basket` | `Add to basket. Double-tap to activate` | Add `accessibilityRole="button"` |
 | A button with a code name as its label | `btn_pay Button` | `btn_pay. Button. Double-tap to activate` | Move that name to `testID`: without the label, the text on the button is read |
 
-At the icon button, both lines begin with the icon's own character, which is left out here. The whole walks: [with VoiceOver](https://jeltehomminga.github.io/talkover/transcripts/#the-same-screen-with-mistakes), [with TalkBack](https://jeltehomminga.github.io/talkover/transcripts/#the-same-screen-with-mistakes-with-talkback), and [three more](https://jeltehomminga.github.io/talkover/transcripts/). TalkOver reports the words and does not judge: the repairs are our advice.
+At the icon button, both lines begin with the icon's own character, which a terminal shows as `(icon U+F5F2)`; it is left out here. The whole walks: [with VoiceOver](https://jeltehomminga.github.io/talkover/transcripts/#the-same-screen-with-mistakes), [with TalkBack](https://jeltehomminga.github.io/talkover/transcripts/#the-same-screen-with-mistakes-with-talkback), and [three more](https://jeltehomminga.github.io/talkover/transcripts/). TalkOver reports the words and does not judge: the repairs are our advice.
 
 ## Quick start
 
@@ -63,7 +63,7 @@ In the terminal you read what the screen reader says: `1. Settings Heading` and 
 
 Left: VoiceOver in Apple's Settings. Right: TalkBack in the small app from the table above.
 
-TalkOver walks the app that is open, so for your own app, open that and leave out the first command. A screen with a link needs no tapping: `npx talkover walk --open 'basket://orders'` opens it first, on both. It finds the simulator or the emulator by itself. When a simulator and an emulator both run, it walks the simulator: shut that down, or [name the emulator](https://jeltehomminga.github.io/talkover/android/#when-more-is-running). More than one simulator? [Say which one](https://jeltehomminga.github.io/talkover/quick-start/#more-than-one-simulator). The first walk also builds a small helper, in up to 10 seconds. On Android that is an app, which stays on the emulator, switched off.
+TalkOver walks the app that is open, so for your own app, open that and leave out the first command. A screen with a link needs no tapping: `npx talkover walk --open 'basket://orders'`, with a link of your own app, opens it first, on iOS and on Android. The first time, iOS asks "Open in …?": tap Open, and walk again. It finds the simulator or the emulator by itself. When a simulator and an emulator both run, it walks the simulator: shut that down, or [name the emulator](https://jeltehomminga.github.io/talkover/android/#when-more-is-running). More than one simulator? [Say which one](https://jeltehomminga.github.io/talkover/quick-start/#more-than-one-simulator). The first walk also builds a small helper, in up to 10 seconds. On Android that is an app, which stays on the emulator, switched off.
 
 Or install with [Homebrew](https://brew.sh), and leave out `npx`:
 

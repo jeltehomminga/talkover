@@ -17,7 +17,7 @@ Runs on two simulators at once work.
 - A stop where VoiceOver says nothing takes about 9 seconds.
 - The first run also builds the runner, for some seconds; stderr then says `Building the runner first, in <folder>.`
 - Exit 2: Xcode or iOS older than 27.2, a simulator that is not booted, no `--udid` with several booted, or with none and no Android emulator, or no `--bundle-id` with none or several apps in front.
-- Exit 2 with `iOS asks "Open in …?"`, after `--open`: ask the user to tap Open on the simulator, once for each app, and run the same command again. Exit 2 with "The link was not opened": no app takes that link.
+- Exit 2 with `iOS asks "Open in …?"`, after `--open`: ask the user to tap Open on the simulator, once for each app, and run the same command again. Exit 2 with "The link was not opened": no app takes that link. Exit 2 with "iOS did not open the link within 10 seconds, or its log did not say so": the link can be open all the same, for instance on an iOS later than 27.2 or right after the simulator started. Open it with `xcrun simctl openurl <udid> '<link>'`, look at a picture of the screen, and walk without `--open`.
 - No `end` line and exit 1: the runner ended early. stderr names the log of xcodebuild.
 - VoiceOver is off after every run, also after a stop. When stderr says `VoiceOver is still on`, tell the user.
 

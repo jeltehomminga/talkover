@@ -99,6 +99,7 @@ printf '%s\n' "$@" > "$FAKE/am"
 [[ $FAKE_MODE != no-app ]] || { echo "Error: Activity not started, unable to resolve Intent { act=android.intent.action.VIEW }"; exit 1; }
 [[ $FAKE_MODE != running ]] || echo "Warning: Activity not started, intent has been delivered to currently running top-most instance."
 [[ $FAKE_MODE == no-front ]] || echo com.example.app > "$FAKE/top"
+[[ $FAKE_MODE != chooser ]] || { echo android > "$FAKE/top"; printf 'Status: ok\nActivity: android/com.android.internal.app.ResolverActivity\n'; exit; }
 printf 'Status: ok\nLaunchState: COLD\nActivity: com.example.app/.Main\nComplete\n'
 END
 printf '#!/bin/bash\ncase $1 in *sdk) cat "$FAKE/sdk" ;; *) cat "$FAKE/release" ;; esac\n' > "$work/android-bin/getprop"
@@ -948,6 +949,7 @@ a_link() {
     check "--open, exit 2: $1"
   }
   not_opened no-app "The link was not opened. Android says: Error: Activity not started, unable to resolve Intent"
+  not_opened chooser "Several apps can open the link, and Android asks which one"
   not_opened no-front "The link opened com.example.app, but com.example.launcher is in front on $D."
   fresh
   FAKE_MODE=moves "$here/repo/bin/talkover" walk --udid $D --open app://x > "$here/out" 2> "$here/err" && lines .type | grep -q step &&

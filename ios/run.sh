@@ -28,7 +28,8 @@ usage="Usage: $0 walk [--udid <udid>] [--bundle-id <id>] [--open <link>] [--max-
        $0 --version
 Without --udid, a command uses the simulator in TALKOVER_UDID, or else the one booted simulator with iOS $oldest or later;
 without --bundle-id, the app in front.
---open opens a link first, such as basket://orders, and walks when its app is in front and the screen stands still.
+--open opens a link first, such as basket://orders, and walks when its app is in front and the screen stands still,
+or after about $link_limit seconds all the same.
 When no simulator is booted, walk and doctor of bin/talkover use the one Android emulator that runs. bin/talkover help --android has the rest.
 The kinds, all by default: ${(j:, :)kinds}.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.

@@ -25,7 +25,8 @@ Without --udid, a command uses the device in TALKOVER_UDID, or else the one Andr
 --bundle-id, the app in front.
 Through bin/talkover, without --udid, TALKOVER_UDID or --android: a booted iOS simulator goes first, then the one
 emulator that adb shows. A phone is used only with one of the three.
---open opens a link first, such as basket://orders, and walks when its app is in front and the screen stands still.
+--open opens a link first, such as basket://orders, and walks when its app is in front and the screen stands still,
+or after about $link_limit seconds all the same.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
 TalkBack is heard; --silent leaves the voice out. The walk does not wait for the voice: --pause gives it time.
 --out writes the JSON lines into that file, made or overwritten, instead of stdout.
@@ -93,6 +94,7 @@ open_link() {
   found=$(on_device shell "timeout 20 am start -W -a android.intent.action.VIEW -d ${(qq)option[--open]} ${option[--bundle-id]:+${(qq)option[--bundle-id]}}" 2>&1)
   [[ $found == *'Status: ok'* ]] || not_ready "The link was not opened. Android says: $found"
   [[ $found =~ $'(^|\n)Activity: ([A-Za-z0-9_.]+)/' ]] && opener=$match[2]
+  [[ $opener != (android|*intentresolver) ]] || not_ready "Several apps can open the link, and Android asks which one, so no walk was made. Give --bundle-id with the package of yours."
   SECONDS=0
   while find_front; [[ $front != ${opener:-$front} || -z $front ]]; do
     ((SECONDS < link_limit)) || not_ready "The link opened $opener, but ${front:-no app} is in front on $udid."

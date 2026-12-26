@@ -70,7 +70,7 @@ xcodebuild runs in a session of its own, not as a child of `run.sh`. A caller th
 
 ## Before a walk
 
-Your app has to be running already, on the screen you want to hear, or `--open` opens it with a link. `run.sh` then reads in the simulator's log whether iOS opened the link or asks "Open in …?", and waits until the app is in front and two screenshots in a row, or more, stay the same for a second and a half. The runner brings the app to the front. It does not start it again, so the app keeps its screen. When the app is not running, the walk ends with an error that says so.
+Your app has to be running already, on the screen you want to hear, or `--open` opens it with a link. `run.sh` then reads in the simulator's log whether iOS opened the link or asks "Open in …?", and waits until the app is in front and the pictures of the screen stay the same for a second and a half. After about 10 seconds it walks all the same, and says so on stderr. On Android the link goes to `am start`, which says itself whether an app took it, and the wait is the same. The runner brings the app to the front. It does not start it again, so the app keeps its screen. When the app is not running, the walk ends with an error that says so.
 
 Without `--bundle-id`, `run.sh` looks for the app in front: of the running apps that `simctl` lists, the one with the priority that iOS gives to what is on the screen. Right after a switch, the app behind can keep that priority for up to 3 seconds, so `run.sh` then looks again, for about 5 seconds. With no app in front, or two side by side on an iPad, it stops and asks for `--bundle-id`. stderr names the app it found, and so does the `start` line.
 

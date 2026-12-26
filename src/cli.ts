@@ -26,7 +26,8 @@ On Android: talkover walk [--udid <serial>] [--bundle-id <package>] [--open <lin
 Without --udid, a command uses the one booted simulator with iOS ${oldest()} or later; without --bundle-id, the app in front.
 When no simulator is booted, walk and doctor use the one Android emulator that runs, and never a phone by themselves.
 TALKOVER_UDID, in the environment, names the device when there is no --udid: a simulator's UDID or an Android serial.
---open <link> opens the link first, and walks when the app is in front and the screen stands still.
+--open <link> opens the link first, and walks when the app is in front and the screen stands still, or
+after about 10 seconds all the same.
 --text prints the list that a terminal gets, also in a pipe or a file; with --out the JSON lines go into the file and
 the list to stdout.
 --verbose, with any command: also xcodebuild's output on stderr, and the stack of an unexpected error.

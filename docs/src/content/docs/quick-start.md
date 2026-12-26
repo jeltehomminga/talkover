@@ -46,7 +46,7 @@ TalkBack on Android:
 5. Apps. Assistant, recent apps, default apps. Double-tap to activate
 ```
 
-The walk goes on to the last element, on iOS in about a minute. Then the screen reader is off again; only TalkBack that was on before stays on. Ctrl+C stops it sooner. A line that starts with `In the same place:` is something new that was said without moving on, such as a hint, or on iOS a second element with the same frame. The first time, npx fetches TalkOver, and TalkOver builds a small helper: the runner for iOS in 5 to 10 seconds, or the helper app for Android in a few.
+The walk goes on to the last element, on iOS in about a minute. Then the screen reader is off again; only TalkBack that was on before stays on. Ctrl+C stops it sooner. A line that starts with `In the same place:` is something that was said without moving on, such as a hint, or on iOS a second element with the same frame. The first time, npx fetches TalkOver, and TalkOver builds a small helper: the runner for iOS in 5 to 10 seconds, or the helper app for Android in a few.
 
 Three marks can come up in the list. `(icon U+F5F2)` is [a character of an icon font](/talkover/limits/#what-the-lines-cannot-tell), written out because most terminals show nothing there: mostly a button without a name. `(may be cut off)`, only on iOS, is a text of exactly 64 characters, where VoiceOver sometimes cuts. `(name not heard: walk again)`, only on Android, is an element whose name TalkBack did not say in time.
 
@@ -69,7 +69,7 @@ Does the screen have a link? Then TalkOver can open it first, and walk when it s
 npx talkover walk --open 'basket://orders'
 ```
 
-On iOS, the first link of an app asks "Open in …?". Tap **Open** on the simulator, once, and walk again.
+`basket://orders` stands for a link of your own app: put yours there. No link yet? [Add one to a React Native app](/talkover/recipes/customer-journey/#add-a-link-to-a-react-native-app). On iOS, the first link of an app asks "Open in …?", and no walk is made. Tap **Open** on the simulator, once for each app, and walk again. Android does not ask that.
 
 More than one screen? [A customer journey](/talkover/recipes/customer-journey/) shows how to get to each screen of a flow, walk it, keep the walks and compare them later.
 
@@ -93,7 +93,7 @@ TalkOver uses the one booted simulator with iOS 27.2 or later, so you do not hav
 npx talkover walk --udid <udid>
 ```
 
-For several emulators it is the same, with the serial that `adb devices` shows. `export TALKOVER_UDID=<udid>` names the device for every command in that terminal, a simulator or an Android device; `--udid` wins over it, and stderr says which one was taken. TalkOver never takes a phone by itself: [when more is running](/talkover/android/#when-more-is-running).
+For several emulators it is the same, with the serial that `adb devices` shows. `export TALKOVER_UDID=<udid>` names the device for every command in that terminal, a simulator or an Android device; `--udid` wins over it, and stderr says when the variable was used. TalkOver never takes a phone by itself: [when more is running](/talkover/android/#when-more-is-running).
 
 ## JSON lines for scripts
 

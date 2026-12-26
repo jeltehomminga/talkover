@@ -8,7 +8,7 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- `walk --open <link>` opens a screen of your app by its link, such as `basket://orders`, waits until the app is in front and the screen stands still, at most about 10 seconds, and walks it, on iOS and on Android. It does not stop the app first. When no app opens the link, or iOS asks "Open in …?", no walk is made and the exit code is 2. In the npm library: `walkAll({ open: 'basket://orders' })`.
+- `walk --open <link>` opens a screen of your app by its link, such as `basket://orders`, then waits until the app is in front and the screen stands still, at most about 10 seconds, and walks it, on iOS and on Android. It does not stop the app first. When no app opens the link, iOS asks "Open in …?", or Android asks which app opens it, no walk is made and the exit code is 2. In the npm library: `walkAll({ open: 'basket://orders' })`.
 - `TALKOVER_UDID` names the simulator or the Android device for every command without `--udid`, also through npm.
 - `walk --text` prints the list that a terminal gets, also into a pipe or a file. With `--out`, the JSON lines go into the file and the list to stdout. When the walk broke off, the list says so.
 - On Android, a line without words has `"nameNotHeard": true` when the app has words there that TalkBack did not say in time, and the list says `(name not heard: walk again)`. `schemaVersion` stays 1.

@@ -18,8 +18,8 @@ export interface WalkOptions {
   udid?: string;
   /**
    * A link that is opened first, such as basket://orders. The walk begins when the app is in front and the screen stands
-   * still. The app is not stopped before. When no app opens the link, or iOS asks "Open in …?", the walk throws a
-   * TalkOverError with exitCode 2.
+   * still, or after about 10 seconds all the same. The app is not stopped before. When no app opens the link, iOS asks
+   * "Open in …?", or Android asks which app, the walk throws a TalkOverError with exitCode 2.
    */
   open?: string;
   /** Walk the one Android device that adb shows. Not needed with its serial in `udid`. */

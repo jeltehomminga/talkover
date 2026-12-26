@@ -14,7 +14,7 @@
 ## Repair it, and show it
 
 1. **Walk** the screen, and keep the lines, with `talkover-before` in both paths. Before you call a stop a mistake in the app, check in the reference whether the walk can cause it. The user decides which stops to change.
-2. **Find the element in the code by its words.** The label comes first, then the role and the hint: for `Remove milk Button` on iOS, or `Remove milk. Button. Double-tap to activate` on Android, search the code and its translations for `Remove milk`. For a stop without a name, look at its picture, and search for the words of the stops around it: `jq -c 'select(.index == 3)' <file>` gives its `picture` and `ring`. On iOS, `talkover tree` can give its `testID`: see the reference.
+2. **Find the element in the code by its words.** The label comes first, then the role and the hint: for `Remove milk Button` on iOS, or `Remove milk. Button. Double-tap to activate` on Android, search the code and its translations for `Remove milk`. For a stop without a name, look at its picture, and search for the words of the stops around it: `jq -a -c 'select(.index == 3)' <file>` gives its `picture` and `ring`. On iOS, `talkover tree` can give its `testID`: see the reference.
 3. **Change it** after the walk has ended. For a new name, take the words that the app already uses for the same action, without the role.
 4. **Build** and install the app with the project's own commands, and make sure that the new build is what runs.
 5. **Open the same screen**, with the same content, scrolled the same. An install stops the app, and a plain start opens its first screen: when yours is another one, [journey.md](journey.md) says how to get there.

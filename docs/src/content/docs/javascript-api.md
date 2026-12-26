@@ -8,7 +8,7 @@ The npm package `talkover` has a JavaScript API next to its command. It starts t
 - **on iOS**, in a booted iPhone simulator with iOS 27.2 or later, with Xcode 27.2 or later;
 - **on Android**, in a running emulator, with the Android SDK and a JDK 17 or later, and no Xcode. Tried on Android 17 only: [Android](/talkover/android/).
 
-Without options, a walk takes the one booted simulator, and when none is booted, the one Android emulator that runs.
+Without options, a walk takes the device in `TALKOVER_UDID`, when that is set. Otherwise it takes the one booted simulator, and when none is booted, the one Android emulator that runs.
 
 ```sh
 npm install --save-dev talkover
@@ -74,7 +74,7 @@ An abort, a `break` out of the loop, or an error thrown inside it stops the walk
 |---|---|---|
 | `bundleId` | string | The app, such as `com.apple.Preferences`, which has to be running. Without it, the app in front; with none or several in front, the walk throws. In a test, name the app. On Android its package, and it has to be in front |
 | `udid` | string | The simulator, or the serial of an Android emulator, as `adb devices` shows it. Without it, the one that `TALKOVER_UDID` in the environment names, a simulator's UDID or an Android serial; empty counts as not set. Without that too, the one booted simulator with iOS 27.2 or later, and when none is booted, the one Android emulator that runs. With several, or with neither, the walk throws |
-| `open` | string | A link that is opened first, such as `basket://orders`. The walk begins when the app is in front and the screen stands still. The app is not stopped before. When no app opens the link, or iOS asks "Open in …?", the walk does not start, and throws with `exitCode` 2 |
+| `open` | string | A link that is opened first, such as `basket://orders`. The walk begins when the app is in front and the screen stands still, or after about 10 seconds all the same. The app is not stopped before. When no app opens the link, iOS asks "Open in …?", or Android asks which app opens it, the walk does not start, and throws with `exitCode` 2 |
 | `android` | boolean | `true` walks the one Android device that `adb` shows. Not needed with its serial in `udid` |
 | `silent` | boolean | Only on Android: `true` leaves TalkBack's voice out |
 | `maxSteps` | number | The walk stops after this many moves. 200 by default |

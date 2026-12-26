@@ -16,14 +16,14 @@ When there is no link and no argument, you can propose to add one. Do not add it
 | | iOS | Android |
 |---|---|---|
 | Stop the app | `xcrun simctl terminate <udid> <bundle-id>` | `adb -s <serial> shell am force-stop <package>` |
-| Link, and a walk | `talkover walk --udid <udid> --open 'basket://orders'` | `talkover walk --udid <serial> --open 'basket://orders'` |
+| Link, and a walk | `talkover walk --udid <udid> --bundle-id <bundle-id> --open 'basket://orders'` | `talkover walk --udid <serial> --bundle-id <package> --open 'basket://orders'` |
 | Link, without a walk | `xcrun simctl openurl <udid> basket://orders` | `adb -s <serial> shell am start -W -a android.intent.action.VIEW -d basket://orders <package>` |
 | Launch argument | `xcrun simctl launch <udid> <bundle-id> -screen orders` | Not in React Native without native code |
 | Tap | a tool such as AXe, when it is there | `adb -s <serial> shell input tap <x> <y>`, in pixels |
 | Picture of the screen | `xcrun simctl io <udid> screenshot "$TMPDIR/screen.png"` | `adb -s <serial> exec-out screencap -p > "$TMPDIR/screen.png"` |
 
-- **`--open`** waits until the app is in front and the screen stands still, at most about 10 seconds. It does not stop the app, and does not know whether the content has loaded. Put the link in single quotes.
-- **iOS asks "Open in “Basket”?" at the first link** on a simulator, and remembers a tap on Open. `--open` then makes no walk and ends with exit 2: ask the user to tap Open, and run it again. Without `--open`, a walk with that question up can read `Open in …`, `Cancel Button` and `Open Button` and end with exit 0: that is not a walk of the app.
+- **`--open`** waits until the app is in front and the screen stands still, at most about 10 seconds. It does not stop the app, and does not know whether the content has loaded. Put the link in single quotes. Always give `--bundle-id` with it: without it, a link that another app takes is walked in that app, such as an `https` link in the browser, with exit 0.
+- **iOS asks "Open in “Basket”?" at the first link** on a simulator, and remembers a tap on Open. `--open` then makes no walk and ends with exit 2: ask the user to tap Open, and run it again. Without `--open`, a walk with that question up can read `Open in …`, `Cancel Button` and `Open Button` and end with exit 0, which is not a walk of the app; when the app was stopped, it ends with `… is not running` and exit 1.
 - **A launch argument does nothing when the app runs already.** Stop it first.
 - **With `adb shell am start` yourself**, keep `-a android.intent.action.VIEW`: without it, the command says `Activity not started`.
 - **In an Expo development build, a link does not open a stopped app**, says Expo. Ask for a Release build, or open the app first and then the link.
@@ -35,7 +35,7 @@ When there is no link and no argument, you can propose to add one. Do not add it
 
 ## Walk them all
 
-Take a folder that does not exist yet: `--out` empties a file that is there, also when the walk then does not start. Three small screens take about 100 seconds. When your shell call has a shorter limit than the walks need, give each screen its own call, and write the values out: variables do not outlive a call.
+Take a folder that does not exist yet: `--out` empties a file that is there. After exit 2 the old file can still be there: do not read it as the new walk. Three small screens take about 100 seconds. When your shell call has a shorter limit than the walks need, give each screen its own call, and write the values out: variables do not outlive a call.
 
 On iOS:
 

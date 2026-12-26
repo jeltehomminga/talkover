@@ -36,7 +36,7 @@ For an app on both, finish one platform first, then open the other file. Two mor
 - More than one screen, or a deeper one that has to be opened first: [references/journey.md](references/journey.md)
 - Repair the app, or compare with an earlier walk (`talkover diff`): [references/repair.md](references/repair.md), before the first walk
 
-A plain `talkover doctor` or `talkover walk` goes to the booted simulator, and when none is booted, to the one Android emulator that runs, also when you meant iOS; stderr then says `No simulator is booted: using the Android emulator emulator-5554.` To be sure, add `--udid` to every `doctor` and `walk`, with the UDID of the simulator or the serial of the emulator, or put that in the variable `TALKOVER_UDID`, in every shell call. A simulator and an emulator that both run give no error: the simulator is taken. With several simulators, or with none and several emulators, `walk` exits 2 and lists them: ask the user which one.
+A plain `talkover doctor` or `talkover walk` goes to the booted simulator, and when none is booted, to the one Android emulator that runs, also when you meant iOS; stderr then says `No simulator is booted: using the Android emulator emulator-5554.` To be sure, add `--udid` to every `doctor` and `walk`, with the UDID of the simulator or the serial of the emulator, or set `TALKOVER_UDID` to it in the same shell call. stderr then says `No --udid: using <device>, from TALKOVER_UDID.` Without that sentence TalkOver is an older version and did not read it: use `--udid`. A simulator and an emulator that both run give no error: the simulator is taken. With several simulators, or with none and several emulators, `walk` exits 2 and lists them: ask the user which one.
 
 ## Before a walk
 
@@ -56,14 +56,14 @@ talkover walk --udid <device> --bundle-id <app> --max-moves 30 --pictures "$TMPD
 echo "exit $?"
 ```
 
-- `--text` prints a list to read, one line for each stop, and `--out` puts the JSON lines into a file, for `talkover diff` and for what the list leaves out. When TalkOver does not know `--text` or `--open`, it is an older version: leave them out, read the file with `jq -a -c '[.index // .type, .utterance]'`, and tell the user.
+- `--text` prints a list to read, one line for each stop, and `--out` puts the JSON lines into a file, for `talkover diff` and for what the list leaves out. When TalkOver does not know `--text` or `--open`, it is an older version: leave them out, read the file with `jq -a -c 'if .type == "end" then . else [.index // .type, .utterance, .moved, .possiblyTruncated, .repeat] end'`, and tell the user.
 
 - Take another file name for each screen and each walk: `--out` empties a file that is there.
 - `--bundle-id` names the app, on Android by its package name. On iOS it also brings that app to the front, when it runs; on Android the walk does not start when another app is there. For "this screen", leave it out: TalkOver walks the app in front, and the `start` line names it.
 - `--max-moves n` stops after n moves forward; 200 by default. A small number gives a quick first look.
 - `--pictures <folder>` keeps a screenshot after each move, named in the line's `picture` field, and `before.png`.
 - `--pause <seconds>` waits after each stop, so that a person hears the voice to the end. The text is the same without it.
-- Exit 0: the walk ran to its end, also at a limit. Exit 1: it could not run, broke off or was stopped. Exit 2: the Mac or the device is not ready. stderr says why, or what to fix. Exit 128 plus a number: a signal ended it before the walk started.
+- Exit 0: the walk ran to its end, also at a limit. Exit 1: it could not run, broke off or was stopped. Exit 2: the Mac or the device is not ready, or `--open` did not get its screen, and no walk was made. stderr says why, or what to fix. Exit 128 plus a number: a signal ended it before the walk started.
 
 ## Read the lines
 
@@ -74,9 +74,10 @@ echo "exit $?"
 - `5. (icon U+F5F6) Button`: a character of an icon font, with no other words than the role: an element without a name.
 - `6. (name not heard: walk again)`, only on Android: the app has words there that TalkBack did not say in time.
 - `(may be cut off)`, only on iOS: do not judge the end of that text.
-- `In the same place: …`: other words after a move that led nowhere.
+- `In the same place: …`: words after a move that led nowhere, on iOS only when they are other ones than before.
 
-No sentence on how the walk ended: it broke off or did not start, and stderr says why.
+- The same words at two numbers in a row, on iOS: this can be one element twice. The JSON line then has `"moved": null` and `repeat`.
+- `The walk broke off, so this list is not whole: …`: the walk ended with `error`, and why. No sentence at the end at all: the walk did not start, and stderr says why.
 
 | `reason` | Meaning |
 |---|---|
@@ -89,8 +90,10 @@ No sentence on how the walk ended: it broke off or did not start, and stderr say
 - Open the JSON lines only for what the list does not have: where a stop is (`ring`), its picture, whether the screen reader moved, all of `notReached`:
 
 ```sh
-jq -c 'select(.index == 3 or .type == "end")' "$TMPDIR/talkover-walk.jsonl"
+jq -a -c 'select(.index == 3 or .type == "end")' "$TMPDIR/talkover-walk.jsonl"
 ```
+
+- `-a` writes an icon's character as `\uf5f6`; without it you see nothing there.
 
 - `step` is a stop, numbered by `index`. `stay`: after a move, the screen reader was still in the same place. Before the end that is normal, also with `utterance` `null`: it is not a silent element.
 - `moved`: `true` when the screen reader went to another place, `false` when nothing changed, as at the first stop, on iOS also `null`.
