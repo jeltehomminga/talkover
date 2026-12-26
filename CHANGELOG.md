@@ -12,7 +12,7 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- On Android, a slow device could leave an element without its name while the walk ended as normal. When the app gives the element words, the walk now waits until TalkBack says one of its texts: at most about 15 seconds while it says nothing, and about 2.5 seconds after its last word when it said something else. An element without words takes as long as before.
+- On Android, a slow device could leave an element without its name while the walk ended as normal. When the app gives the element words, the walk now waits until TalkBack says one of its texts: at most about 15 seconds while it says nothing, and about 2.5 seconds after its last word when it said something else. An element without words takes as long as before. On a very slow device a name can still be missing.
 - On Android, a walk no longer ends with "TalkBack is not on any more" when the device gave no answer once.
 - On Android, an element that comes late and is drawn twice is one step. A walk whose first element was drawn again further down, or that has only two elements, no longer ends with "TalkBack left the first element by itself" without reason. A first and a last element with the same size and words are no longer taken for one.
 - On Android, a walk could end with "TalkBack came to no element" when TalkBack came to the first one late.
