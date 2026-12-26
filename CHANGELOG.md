@@ -6,6 +6,8 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-26
+
 ### Added
 
 - `walk --open <link>` opens a screen of your app by its link, such as `basket://orders`, then waits until the app is in front and the screen stands still, at most about 10 seconds, and walks it, on iOS and on Android. It does not stop the app first. When no app opens the link, iOS asks "Open in …?", or Android asks which app opens it, no walk is made and the exit code is 2. In the npm library: `walkAll({ open: 'basket://orders' })`.
@@ -220,7 +222,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/jeltehomminga/talkover/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/jeltehomminga/talkover/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/jeltehomminga/talkover/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/jeltehomminga/talkover/compare/v0.13.0...v0.13.1
