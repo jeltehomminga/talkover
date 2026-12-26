@@ -44,7 +44,7 @@ schema/walk.schema.json    the JSON Schema of a walk's lines
 schema/diff.schema.json    the JSON Schema of the lines of talkover diff
 docs/src/content/docs/     the pages of the site (Astro Starlight)
 examples/settings/         a recorded walk of Apple's Settings app, as text and as sound
-examples/react-native/     a recorded walk of a small Expo app, with its App.js; react-native-problems/ and ended-early/ walk it too
+examples/react-native/     a recorded walk of a small Expo app, with its App.js and app.json; react-native-problems/ and ended-early/ walk it too
 examples/react-native-problems-android/  its screen with mistakes, walked with TalkBack; transcript.md says what differs in the app
 examples/flutter/          a recorded walk of a small Flutter app, with its main.dart
 skills/talkover/SKILL.md   the Agent Skill for people who use TalkOver
@@ -60,7 +60,7 @@ RELEASING.md               the steps of a release, in order
 
 - `ios/run.sh` and `android/run.sh` stay the only engines. Only `bin/talkover` decides between iOS and Android. The npm package asks it, with `TALKOVER_GOES`, checks the Mac (for Android only that it is one; `run.sh` does the rest), sets `TALKOVER_BUILD_DIR` and starts `bin/talkover`; a new option goes into `run.sh`. The package has no runtime dependency and no install script.
 - `run.sh` is zsh on purpose: bash cannot trap a signal that was ignored at its start. Use only what macOS ships (zsh, bash 3.2, jq, lockf, perl). Add no dependencies. `android/run.sh` also needs the Android SDK and a JDK, and nothing more.
-- stdout carries only JSON lines, except the text of `--help` and `--version`, and the words of a walk and the list of `doctor` when stdout is a terminal; every message goes to stderr.
+- stdout carries only JSON lines, except the text of `--help` and `--version`, the words of a walk when stdout is a terminal or with `--text`, and the list of `doctor` when stdout is a terminal; every message goes to stderr.
 - Every line starts with `type`, then `schemaVersion`, then its fields in the order of `json-output.md`. Raise `schemaVersion` when a field is renamed or removed, or changes its type or meaning; a new field does not raise it.
 - A change to the lines also changes `docs/src/content/docs/json-output.md`, and `schema/walk.schema.json` for a walk's lines or `schema/diff.schema.json` for those of `diff`. A change to what a command prints also goes into the docs and under `[Unreleased]` in `CHANGELOG.md`.
 - Xcode 27.2 or later and iOS 27.2 or later, compared as numbers (27.10 is later than 27.9); a later major version passes too. The oldest is one variable at the top of `ios/run.sh`; the npm package reads it from there. Tried on Xcode 27.2 and 27.3, with iOS 27.2; iOS 27.3 not yet. The recorded walks of Settings in `examples/` and `docs/src/data/` ran on Xcode 27.2, those of the Expo app on 27.3: keep them as they were recorded.

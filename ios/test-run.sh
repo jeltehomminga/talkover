@@ -70,7 +70,11 @@ case "$2 $3${4:+ $4}" in
     printf '70\t0\tcom.apple.SpringBoard\n'
     printf '%s\t0\tUIKitApplication:%s[6568][rb-legacy]\n' 47 com.example.app 47 com.example.service 4 com.example.behind - com.example.ended ;;
   "spawn "*" log")
-    [[ $FAKE_MODE != slow-log || ! -e $FAKE/opened ]] || sleep 3.1
+    echo "$(date +%s) $*" >> "$FAKE/log-reads"
+    case $FAKE_MODE in
+      slow-boot*) [[ $* != *"--last boot"* ]] || sleep 3.1 ;; # as after days without a restart
+      slow-log) [[ ! -e $FAKE/opened ]] || sleep 3.1 ;;
+    esac
     cat "$FAKE/links" 2> /dev/null ;;
   "openurl "*) # SpringBoard's log, with the process number of the simulator's start that is up now
     [[ $FAKE_MODE != no-app ]] || { echo "Simulator device failed to open $4." >&2; exit 115; }
@@ -103,6 +107,7 @@ cat > "$work/bin/ps" << 'END'
 [[ $2 == pri= ]] || exec /bin/ps "$@"
 case $FAKE_MODE in # the fake launchctl gives the priority as the pid
   home) echo 4 ;;
+  slow-boot-late) [[ $4 != 47 || -e $FAKE/came ]] && echo "$4" || { touch "$FAKE/came"; echo 4; } ;; # one look too early
   two-in-front) echo 47 ;;
   switching) [[ $4 == 47 || ! -e $FAKE/switched ]] && echo 47 || echo 4; [[ $4 == 47 ]] || touch "$FAKE/switched" ;;
   *) echo "$4" ;;
@@ -467,12 +472,12 @@ question='Df SpringBoard[70:1] [com.apple.SpringBoard:AlertItems] Received reque
 answer='Df SpringBoard[70:1] [com.apple.SpringBoard:AlertItems] Will deactivate alertItem: <SBUserNotificationAlert: 0x1a; title: Open in “App”?; source: lsd> for reason: Button Pressed'
 open_link() { # a walk with --open, after the lines that SpringBoard has logged before it
   printf '%s\n' "$1" > "$FAKE/links"
-  rm -f "$FAKE/opened" "$FAKE/shot"
+  rm -f "$FAKE/opened" "$FAKE/shot" "$FAKE/log-reads" "$FAKE/came"
   "$runner/run.sh" walk --udid $A --open "${@:2}" > "$work/out" 2> "$work/err"
 }
 link="app://a b?x=1&y='2'\"\$(touch $work/ran)\`touch $work/ran\`;é"
 open_link "" "$link" && printed && [[ $(cat "$FAKE/opened") == "4"$'\n'"$link" && ! -e $work/ran ]] &&
-  parameters | grep -qx TALKOVER_BUNDLE_ID=com.example.app && said "using com.example.app, the app that the link opened." && ! said "stand still"
+  parameters | grep -qx TALKOVER_BUNDLE_ID=com.example.app && said "using com.example.app, the app that the link opened." && ! said "stand still" && ! said "Reading"
 check "--open: the link as one argument, never as code, and then a walk of the app that it opened"
 for before in "$question"$'\n'"$answer" "${question/70:/69:}"; do
   open_link "$before" app://x && printed
@@ -497,7 +502,16 @@ FAKE_MODE=other-opens not_opened "The link opened com.example.behind, but that a
 check "and nothing was started for any of them"
 FAKE_MODE=moves open_link "" app://x && printed && said "The screen did not stand still within 3 seconds after the link."
 check "--open: a screen that never stands still is said, and walked"
-for mode in slow-log no-picture one-picture; do
+for mode in slow-boot slow-boot-late slow-log; do
+  FAKE_MODE=$mode open_link "" app://x && printed && ! said "stand still" && { [[ $mode == slow-log ]] || said "Reading the simulator's log for a question"; }
+  check "--open: a log that takes long costs the app and the screen none of their time: $mode"
+done
+FAKE_MODE=slow-boot open_link "" app://x
+read -r began _ < "$FAKE/log-reads"
+[[ $(grep -c -e "--last boot" "$FAKE/log-reads") == 1 && $(grep -c -e "--start @" "$FAKE/log-reads") -ge 2 ]] &&
+  (($(sed -n 's/.*--start @\([0-9]*\).*/\1/p' "$FAKE/log-reads" | sort -n | tail -1) <= began))
+check "--open: only the first read goes back to the boot, and the later ones to the moment that one began"
+for mode in no-picture one-picture; do
   FAKE_MODE=$mode open_link "" app://x && printed && said "The screen did not stand still within 3 seconds after the link." && ! said md5
   check "--open: the same when nobody could see whether it stood still: $mode"
 done

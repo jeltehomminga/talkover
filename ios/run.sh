@@ -9,7 +9,7 @@
 #
 # zsh, not bash: a command that a script starts with & ignores SIGINT from its first moment. bash cannot
 # trap a signal that was ignored at the start, zsh can.
-zmodload zsh/system zsh/datetime
+zmodload zsh/system zsh/datetime zsh/zselect
 trap - INT TERM HUP # during the checks and the build a signal simply ends this script
 trap '' PIPE        # a reader of stdout that went away is handled in copy
 setopt no_bg_nice   # zsh gives commands started with & a lower priority
@@ -127,12 +127,12 @@ find_front() {
 # What SpringBoard, which draws the home screen and its questions, has logged about links: the last one that was opened
 # in $opened and its app in $opener, and $asks when a question "Open in …?" is up. The log is the same in every language.
 # Apple does not document these messages, and they were seen on iOS 27.2 only: without one that the link was opened, no walk.
-find_links() {
+find_links() { # from when: --last boot, or --start and a time
   local line pid
   local -A up
   pid=$(xcrun simctl spawn "$udid" launchctl list 2> /dev/null | sed -n $'s/\t.*\tcom\\.apple\\.SpringBoard$//p')
   opened= opener= asks=
-  for line in "${(@f)$(xcrun simctl spawn "$udid" log show --last boot --style compact --predicate 'process == "SpringBoard" AND
+  for line in "${(@f)$(xcrun simctl spawn "$udid" log show "$@" --style compact --predicate 'process == "SpringBoard" AND
     (eventMessage CONTAINS "Received request to open" AND eventMessage CONTAINS "on behalf of CoreSimulatorB" OR
     eventMessage CONTAINS "alertItem: <SBUserNotificationAlert" AND eventMessage CONTAINS "source: lsd")' 2> /dev/null)}"; do
     [[ $line == *" SpringBoard[$pid:"* ]] || continue # from before the simulator was started again
@@ -149,19 +149,23 @@ find_links() {
 
 # Opens the link of --open, and waits until its app is in front and the screen stands still, at most $link_limit seconds.
 open_link() {
-  local before last= now= still shot name
+  local before last= now= still shot name began=$EPOCHSECONDS started
   local question="iOS asks \"Open in …?\" on the simulator, so no walk was made. Tap Open there, which is needed once for each app, and walk again."
-  find_links
+  # Since the boot, for a question that is up already. After 14 days that took 20 seconds, so later ones begin here.
+  (zselect -t 200; kill -0 $$ 2> /dev/null && say "Reading the simulator's log for a question \"Open in …?\" that is up already. When it has not been restarted for days, that can take half a minute.") > /dev/null 9>&- &
+  find_links --last boot
+  kill $! 2> /dev/null
   [[ -z $asks ]] || not_ready "$question" # another link would only add a question
   before=$opened
   found=$(xcrun simctl openurl "$udid" "$option[--open]" 2>&1) || not_ready "The link was not opened. simctl says: $found"
   SECONDS=0
-  while find_links; [[ -z $asks && ( -z $opened || $opened == $before ) ]]; do
-    ((SECONDS < link_limit)) || not_ready "iOS did not open the link within $link_limit seconds, or its log did not say so, as can happen right after a start or on an iOS later than 27.2. Open the screen yourself, and walk without --open."
+  while started=$SECONDS; find_links --start @$began; [[ -z $asks && ( -z $opened || $opened == $before ) ]]; do
+    ((started < link_limit)) || not_ready "iOS did not open the link within $link_limit seconds, or its log did not say so, as can happen right after a start or on an iOS later than 27.2. Open the screen yourself, and walk without --open."
     sleep 0.2
   done
   [[ -z $asks ]] || not_ready "$question"
   [[ $opener == ${option[--bundle-id]:-$opener} ]] || not_ready "The link opened $opener, and not $option[--bundle-id]."
+  SECONDS=0 # the app and the screen get all of their time, however long the log took
   while find_front; [[ $front != $opener ]]; do
     ((SECONDS < link_limit)) || not_ready "The link opened $opener, but that app is not in front${front:+: ${(j:, :)front}}."
     sleep 0.5
@@ -180,7 +184,7 @@ open_link() {
   rm -rf "$shot"
   trap - INT TERM HUP
   ((EPOCHREALTIME - still >= 1.5)) || say "The screen did not stand still within $link_limit seconds after the link. The walk starts all the same."
-  find_links
+  find_links --start @$began
   [[ -z $asks ]] || not_ready "A question \"Open in …?\" came up over the app, so no walk was made. Answer it on the simulator, and walk again."
   [[ -n $option[--bundle-id] ]] || say "No --bundle-id: using $opener, the app that the link opened."
   option[--bundle-id]=$opener
