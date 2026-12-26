@@ -44,7 +44,7 @@ schema/walk.schema.json    the JSON Schema of a walk's lines
 schema/diff.schema.json    the JSON Schema of the lines of talkover diff
 docs/src/content/docs/     the pages of the site (Astro Starlight)
 examples/settings/         a recorded walk of Apple's Settings app, as text and as sound
-examples/react-native/     a recorded walk of a small Expo app, with its App.js and app.json; react-native-problems/ and ended-early/ walk it too
+examples/react-native/     a recorded walk of a small Expo app, with its App.js; react-native-problems/ and ended-early/ walk it too
 examples/react-native-problems-android/  its screen with mistakes, walked with TalkBack; transcript.md says what differs in the app
 examples/flutter/          a recorded walk of a small Flutter app, with its main.dart
 skills/talkover/SKILL.md   the Agent Skill for people who use TalkOver
