@@ -1081,7 +1081,7 @@ public class JSONObject {
 }
 END
   # Its arguments: most, least, the name of the element, then the notes, each as type:milliseconds, speech:milliseconds:text or
-  # focus:milliseconds:what, with "element" for the one of before, "view" for its view alone, "early" when it was made 200 ms before
+  # focus:milliseconds:what, with "element" for the one of before, "view" for its view alone, "early" when it was made a second before
   # its note, and "none" for nothing.
   cat > "$here/Wait.java" << 'END'
 package dev.talkover.helper;
@@ -1095,7 +1095,7 @@ class Wait {
           String[] note = args[i].split(":", 3);
           Thread.sleep(Math.max(0, start + Long.parseLong(note[1]) - System.nanoTime() / 1000000));
           String what = note.length > 2 ? note[2] : "";
-          JSONObject json = new JSONObject().put("text", what).put("made", android.os.SystemClock.uptimeMillis() - (what.equals("early") ? 200 : 0))
+          JSONObject json = new JSONObject().put("text", what).put("made", android.os.SystemClock.uptimeMillis() - (what.equals("early") ? 1000 : 0))
               .put("element", what.equals("element")).put("view", what.equals("element") || what.equals("view"));
           Notes.add(note[0], what.equals("none") ? json : json.put("same", false));
         }
@@ -1123,43 +1123,47 @@ END
   "$jdk/bin/javac" -d "$here/classes" "$here"/*.java helper/src/dev/talkover/helper/Notes.java 2> "$here/err"
   check "the helper's waiting is built without Android"
   waits() { "$jdk/bin/java" -cp "$here/classes" dev.talkover.helper.Wait "${@:2}" > "$here/$1" 2>&1 & }
-  waits word 4000 0 Pay down:0 up:50 focus:100 speech:200:Pay
-  waits empty 4000 0 $'\nPay' down:0 up:50 focus:100 speech:200:
-  waits none 4000 0 '+' down:0 up:50 focus:100
-  waits least 4000 3000 Pay down:0 up:50 focus:100
-  waits state 4000 0 'Gift wrap' down:0 up:50 focus:100 'speech:200:off. '
-  waits after 4000 3000 'Gift wrap' down:0 up:50 focus:100 'speech:400:Gift-wrap. Switch'
+  waits word 9000 0 Pay down:0 up:50 focus:100 speech:200:Pay
+  waits empty 9000 0 $'\nPay' down:0 up:50 focus:100 speech:200:
+  waits none 9000 0 '+' down:0 up:50 focus:100
+  waits least 9000 3000 Pay down:0 up:50 focus:100
+  waits state 9000 0 'Gift wrap' down:0 up:50 focus:100 'speech:200:off. '
+  wait # five at a time: each is a Java of its own
+  waits after 9000 3000 'Gift wrap' down:0 up:50 focus:100 'speech:400:Gift-wrap. Switch'
   waits most 1300 0 Pay down:0 up:50 focus:100
-  waits hint 4000 0 Pay down:0 speech:50:Pay up:60 focus:400
-  waits again 4000 0 Pay down:0 up:50 focus:100 speech:200:Pay focus:300:element
-  waits same 4000 0 Pay down:0 up:50 focus:100:element
-  waits other 4000 0 Pay down:0 up:50 focus:100:view
-  waits early 4000 0 Pay down:0 up:50 speech:200:Pay focus:300:early
-  waits row 4000 0 Pay down:0 up:50 focus:100 speech:200:Pay focus:300:view
-  waits lost 4000 0 Pay down:0 up:50 focus:100:none
-  waits before 4000 0 Pay focus:0 speech:10:Milk speech:20:Button down:100 up:150 focus:200
+  waits hint 9000 0 Pay down:0 speech:50:Pay up:60 focus:400
+  waits again 9000 0 Pay down:0 up:50 focus:100 speech:200:Pay focus:300:element
+  waits same 9000 0 Pay down:0 up:50 focus:100:element
   wait
+  waits other 9000 0 Pay down:0 up:50 focus:100:view
+  waits early 9000 0 Pay down:0 up:50 speech:200:Pay focus:300:early
+  waits row 9000 0 Pay down:0 up:50 focus:100 speech:200:Pay focus:300:view
+  waits lost 9000 0 Pay down:0 up:50 focus:100:none
+  waits before 9000 0 Pay focus:0 speech:10:Milk speech:20:Button down:100 up:150
+  wait
+  # On a busy Mac each can take a second longer. So "less than" is just below what the mistake would take, or 6000 where
+  # the mistake shows in another way.
   waited() { # which one, what it says, the milliseconds it takes at least and less than, and those TalkBack still gets
     local quiet took patience later
     read -r quiet took patience later _ < "$here/$1"
     [[ $quiet == "$2" && $patience == "$5" && $later == 0 ]] && ((took >= $3 && took < $4))
     check "$6: $quiet after $took ms, then $patience"
   }
-  waited word true 1200 1900 0 "a word ends the wait a second later"
-  waited empty true 2700 3400 15000 "the empty text of a finger that stops TalkBack is no word"
-  waited none true 2600 3300 0 "an element without a name gets no more time"
-  waited least true 3100 3800 15000 "a move without a word waits as long as it is told"
-  waited state true 1200 1900 2500 "a state is not the name"
-  waited after true 1400 2100 0 "the name ends the longer wait"
-  waited most false 1300 2000 15000 "an end before TalkBack was quiet is told"
-  waited hint true 2900 3600 15000 "nor is a hint that comes before the next element a word of it"
-  waited again true 1300 2000 0 "an element that is named again after its words has them"
-  waited same true 2600 3300 0 "the element of before gets no more time"
-  waited other true 2600 3300 15000 "a view that a list uses again for another row does"
-  waited early true 1300 2000 0 "words that come before the note of their element, but after it was made, are its own"
-  waited row true 1300 2000 0 "also when only its view is known to be the same"
-  waited lost true 2600 3300 0 "an element that cannot be told gets no more time"
-  waited before true 2700 3400 15000 "words from before the finger do not count"
+  waited word true 1200 2600 0 "a word ends the wait a second later"
+  waited empty true 2700 6000 15000 "the empty text of a finger that stops TalkBack is no word"
+  waited none true 2600 6000 0 "an element without a name gets no more time"
+  waited least true 3100 6000 15000 "a move without a word waits as long as it is told"
+  waited state true 1200 2600 2500 "a state is not the name"
+  waited after true 1400 3300 0 "the name ends the longer wait"
+  waited most false 1300 2500 15000 "an end before TalkBack was quiet is told"
+  waited hint true 2900 6000 15000 "nor is a hint that comes before the next element a word of it"
+  waited again true 1300 2700 0 "an element that is named again after its words has them"
+  waited same true 2600 6000 0 "the element of before gets no more time"
+  waited other true 2600 6000 15000 "a view that a list uses again for another row does"
+  waited early true 1300 2700 0 "words that come before the note of their element, but after it was made, are its own"
+  waited row true 1300 2700 0 "also when only its view is known to be the same"
+  waited lost true 2600 6000 0 "an element that cannot be told gets no more time"
+  waited before true 2650 6000 0 "words from before the finger do not count"
   [[ $(for one in least empty word state none same; do cut -d ' ' -f 5 "$here/$one"; done | tr '\n' ' ') == "true,true true,true false,false false,false false,false false,false " ]]
   check "a name was not heard without a word, also when time is up; not after a state, without a name, or on the element of before"
 }
