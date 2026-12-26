@@ -18,5 +18,11 @@
     "@axe-core/playwright": "4.14.1",
     "ajv": "8.20.0",
     "playwright-core": "1.66.0"
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0"
+    }
   }
 }
