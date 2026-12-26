@@ -19,7 +19,7 @@ helper_limit=60   # seconds for the helper to answer after it was turned on: on 
 talkback_limit=90 # seconds for TalkBack to come on after that: there it took 48
 link_limit=10    # seconds for the app of a link to come to the front and for the screen to stand still
 page=https://jeltehomminga.github.io/talkover/android/
-usage="Usage: $0 walk [--udid <serial>] [--bundle-id <package>] [--open <link>] [--max-steps n] [--pause seconds] [--pictures folder] [--silent] [--out file]
+usage="Usage: $0 walk [--udid <serial>] [--bundle-id <package>] [--open <link>] [--max-steps n] [--pause seconds] [--pictures folder] [--silent] [--text] [--out file]
        $0 doctor [--udid <serial>]
 Without --udid, a command uses the device in TALKOVER_UDID, or else the one Android device that adb shows; without
 --bundle-id, the app in front.
@@ -28,7 +28,8 @@ emulator that adb shows. A phone is used only with one of the three.
 --open opens a link first, such as basket://orders, and walks when its app is in front and the screen stands still.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
 TalkBack is heard; --silent leaves the voice out. The walk does not wait for the voice: --pause gives it time.
---out writes the JSON lines into that file, made or overwritten, instead of stdout."
+--out writes the JSON lines into that file, made or overwritten, instead of stdout.
+--text prints the list that a terminal gets, also into a pipe or a file; with --out the JSON lines go into the file and the list to stdout."
 help="$usage
 
 Examples, with your app open on a device that adb devices shows:
@@ -248,7 +249,7 @@ shift
 typeset -A option=(--max-moves 200 --pause 0)
 given=()
 while (($#)); do
-  if [[ $1 == --android || $1 == --silent && $command == walk ]]; then
+  if [[ $1 == --android || $1 == --(silent|text) && $command == walk ]]; then
     given+=($1)
     shift
     continue
@@ -296,7 +297,9 @@ find_front
 [[ -n $option[--bundle-id] ]] || say "No --bundle-id: using $front, the app in front."
 
 [[ -z $pictures ]] || mkdir -p -- "$pictures" || fail "The folder for the pictures cannot be made: $pictures"
-[[ -z $option[--out] ]] || exec 1> "$option[--out]" || fail "The file for the lines cannot be made: $option[--out]"
+text_too=$given[(Ie)--text]
+[[ -z $option[--out] ]] || if ((text_too)); then sysopen -w -o creat,trunc,cloexec -u 4 "$option[--out]"; else exec 1> "$option[--out]"; fi ||
+  fail "The file for the lines cannot be made: $option[--out]"
 run=$(mktemp -d) || exit 1
 log=$run/log
 mkdir -p "$build" || fail "The folder for the build cannot be made: $build"
@@ -321,14 +324,18 @@ if [[ $(of_device 'md5sum $(pm path dev.talkover.helper | cut -d: -f2)') != $(/s
     fail "The helper could not be installed. The whole output is in $log"$'\n'"$(tail -n 3 "$log")"
 fi
 
-# Prints a line: to a terminal only the words of a walk, for a person.
-for_person=0
+# Prints a line: to a terminal, and with --text, only the words of a walk, for a person.
+for_person=$((text_too != 0))
 [[ -t 1 ]] && for_person=1
 line() {
   # Node's readline ends a line at these two characters, which jq writes as they are.
   local text=${${1//$'\xe2\x80\xa8'/\\u2028}//$'\xe2\x80\xa9'/\\u2029}
-  ((for_person)) && text=$(jq -r --arg page "$page" 'def clean: gsub("[[:cntrl:]]"; " ");
-    if .type == "step" then "\(.index). \(.utterance // "(no speech)" | clean)"
+  ((! text_too)) || [[ -z $option[--out] ]] || print -r -u 4 -- "$text" 2> /dev/null || stopped="The lines could not be written."
+  ((for_person)) && text=$(jq -r --arg page "$page" --argjson text_too $text_too '
+    def hex: [recurse(if . > 15 then . / 16 | floor else empty end) % 16 | "0123456789ABCDEF"[.:. + 1]] | reverse | add;
+    # A character of an icon font shows as nothing or as an empty box.
+    def clean: gsub("(?<icon>\\p{Co})"; "(icon U+\(.icon | explode[0] | hex))") | gsub("[[:cntrl:]\u2028\u2029]"; " ");
+    if .type == "step" then "\(.index). \(.utterance // if .nameNotHeard then "(name not heard: walk again)" else "(no speech)" end | clean)"
     elif .type == "stay" and .utterance != null then "   In the same place: \(.utterance | clean)"
     elif .type == "end" and .reason != "error" then
       "The walk ended: " + {stayed: "TalkBack did not go on, so it is at the last element",
@@ -336,6 +343,7 @@ line() {
       + if .notReached then .notReached as {$before, $after, $between}
           | "\nThe app shows elements that TalkBack was not on: \($before | length) above the first stop, \($between | length) between or beside the stops and \($after | length) below the last (\($before + $between + $after | .[:3] | map("\"\(.label | clean)\"") | join(", "))). \($page)"
         else "" end
+    elif .type == "end" and $text_too > 0 then "The walk broke off, so this list is not whole: \(.message | clean)"
     else empty end' <<< "$text")
   [[ -z $text ]] || print -r -- "$text" 2> /dev/null || stopped="The lines could not be written."
 }

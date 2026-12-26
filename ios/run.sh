@@ -20,7 +20,7 @@ why="On 27.0 VoiceOver breaks after it was turned off and on, which every walk d
 link_limit=10 # seconds for a link to open and for the screen to stand still
 limits=https://jeltehomminga.github.io/talkover/limits/#what-voiceover-can-get-wrong
 kinds=(contrast elementDetection hitRegion sufficientElementDescription dynamicType textClipped trait)
-usage="Usage: $0 walk [--udid <udid>] [--bundle-id <id>] [--open <link>] [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--out file]
+usage="Usage: $0 walk [--udid <udid>] [--bundle-id <id>] [--open <link>] [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--text] [--out file]
        $0 audit [--udid <udid>] [--bundle-id <id>] [--kinds contrast,hitRegion] [--out file]
        $0 tree [--udid <udid>] [--bundle-id <id>] [--out file]
        $0 turn [--udid <udid>] --orientation portrait|landscape
@@ -32,7 +32,8 @@ without --bundle-id, the app in front.
 When no simulator is booted, walk and doctor of bin/talkover use the one Android emulator that runs. bin/talkover help --android has the rest.
 The kinds, all by default: ${(j:, :)kinds}.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
---out writes the JSON lines into that file, made or overwritten, instead of stdout."
+--out writes the JSON lines into that file, made or overwritten, instead of stdout.
+--text prints the list that a terminal gets, also into a pipe or a file; with --out the JSON lines go into the file and the list to stdout."
 help="$usage
 
 Examples, with your app open on a booted simulator:
@@ -294,7 +295,7 @@ command=$1
 case $command in
   walk)
     method=testWalk
-    allowed=(--udid --bundle-id --open --max-repeats --max-silent --max-moves --max-steps --pause --pictures --out)
+    allowed=(--udid --bundle-id --open --max-repeats --max-silent --max-moves --max-steps --pause --pictures --text --out)
     required=()
     stopping="Turning VoiceOver off can take up to 20 seconds."
     ;;
@@ -335,6 +336,7 @@ typeset -A option=(--max-repeats 2 --max-silent 3 --max-moves 200 --pause 0 --ki
 given=()
 while (($#)); do
   (($allowed[(Ie)$1])) || fail "Unknown option: $1"$'\n'"$usage"
+  [[ $1 != --text ]] || { given+=($1); shift; continue; }
   [[ -n $2 && $2 != --* ]] || fail "$1 needs a value."
   option[$1]=$2 given+=($1)
   shift 2
@@ -396,7 +398,8 @@ if (($allowed[(Ie)--bundle-id])) && [[ -z $option[--bundle-id] ]]; then
 fi
 
 [[ -z $pictures ]] || mkdir -p -- "$pictures" || fail "The folder for the pictures cannot be made: $pictures"
-[[ -z $out ]] || exec 1> "$out" || fail "The file for the lines cannot be made: $out"
+text_too=$given[(Ie)--text]
+[[ -z $out ]] || if ((text_too)); then sysopen -w -o creat,trunc,cloexec -u 4 "$out"; else exec 1> "$out"; fi || fail "The file for the lines cannot be made: $out"
 
 run=$(mktemp -d) || exit 1
 log=$run/xcodebuild.log
@@ -457,15 +460,16 @@ stop() {
   say "Stopping. $stopping"
 }
 
-# Prints what the runner wrote since the last time: to a terminal only the words of a walk, for a person.
+# Prints what the runner wrote since the last time: to a terminal, and with --text, only the words of a walk, for a person.
 [[ $command == walk && -t 1 ]]
-for_person=$((! $?))
+for_person=$((! $? || text_too))
 copy() {
-  local result=0 chunk
+  local result=0 chunk words
   while ((result == 0)); do
     if ((for_person)); then
       sysread -i 3 chunk
       result=$? text+=$chunk
+      ((! text_too)) || [[ -z $out || -z $chunk ]] || syswrite -o 4 -- "$chunk" || result=3
     else
       sysread -i 3 -o 1
       result=$?
@@ -474,10 +478,12 @@ copy() {
   if [[ $text == *$'\n'* ]]; then
     # A stay line counts when its words are new, so the line before comes along. The words come from the app: no
     # control character of them may reach the terminal.
-    print -r -- "$last${text%$'\n'*}" | jq -rs --argjson from $(($#last > 0)) --arg limits "$limits" 'def clean: gsub("[[:cntrl:]]"; " ");
+    words=$(print -r -- "$last${text%$'\n'*}" | jq -rs --argjson from $(($#last > 0)) --arg limits "$limits" '
+      def hex: [recurse(if . > 15 then . / 16 | floor else empty end) % 16 | "0123456789ABCDEF"[.:. + 1]] | reverse | add;
+      # A character of an icon font shows as nothing or as an empty box.
+      def clean: gsub("(?<icon>\\p{Co})"; "(icon U+\(.icon | explode[0] | hex))") | gsub("[[:cntrl:]\u2028\u2029]"; " ");
       . as $all | range($from; length) as $i | $all[$i]
-      | ((.utterance // "(no speech)" | clean) + if .possiblyTruncated then " (may be cut off)" else "" end
-        + if .utterance // "" | test("\\p{Co}") then " (a character of an icon font: VoiceOver says other words here)" else "" end) as $said
+      | ((.utterance // "(no speech)" | clean) + if .possiblyTruncated then " (may be cut off)" else "" end) as $said
       | if .type == "step" then "\(.index). \($said)"
         elif .type == "stay" and .utterance != null and .utterance != $all[$i - 1].utterance then "   In the same place: \($said)"
         elif .type == "end" and .reason != "error" then
@@ -496,7 +502,8 @@ copy() {
                 + " (" + ($missed[:3] | map("\"\(.label | clean)\"") | join(", "))
                 + if ($missed | length) > 3 then ", and more" else "" end + ")."
             else "" end
-        else empty end' || stop
+        else empty end') || stop
+    [[ -z $words ]] || print -r -- "$words" 2> /dev/null || stop
     last=${${text%$'\n'*}##*$'\n'}$'\n'
     text=${text##*$'\n'}
   fi
@@ -541,6 +548,10 @@ elif [[ $(jq -r .reason <<< "$end") == error ]]; then
   code=1
 elif [[ $(jq -r .reason <<< "$end") == incomplete ]]; then
   say "The $command is incomplete. Each error line names a kind that failed and says why."
+fi
+# Who reads only the list has no other sign of it. In a subshell, as in say.
+if ((text_too)) && [[ $(jq -r .reason <<< "${end:-null}") == (null|error) ]]; then
+  (print -r -- "The walk broke off, so this list is not whole: $(jq -r '.message // "the runner ended early" | gsub("[[:cntrl:]]"; " ")' <<< "${end:-null}")") 2> /dev/null
 fi
 [[ -e $run/stop ]] && code=1 # also when the runner was done before it saw the stop, or a line was not written
 rm -rf "$run/out.jsonl" "$run/stop" "$run/Products" "$run/$method.xcresult" "$run/testTurnOff.xcresult"

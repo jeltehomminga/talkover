@@ -189,7 +189,8 @@ for ((step = 1; step <= FAKE_STEPS; step++)); do
   [[ $FAKE_MODE != crash* ]] || exit 65
 done
 if [[ $FAKE_MODE == stays ]]; then
-  for words in new new '\uf5f6 Button'; do
+  say '{"type":"step","schemaVersion":1,"index":4,"utterance":null}'
+  for words in new new '\uf5f6\udb80\udc01 \u00e9 \ud83d\ude00\u2028Button'; do
     sleep 0.2 # each in a batch of its own
     say "{\"type\":\"stay\",\"schemaVersion\":1,\"utterance\":\"$words\",\"possiblyTruncated\":true}"
   done
@@ -202,7 +203,7 @@ fi
 element() { printf '{"type":"button","label":"%s","identifier":"","frame":{"x":1,"y":2,"width":3,"height":4}}' "$1"; }
 case $FAKE_MODE in
   missed-above) end+=",\"notReached\":{\"before\":[$(element 'Ba\u001bck')],\"after\":[]}" ;;
-  missed-below) end+=",\"notReached\":{\"before\":[],\"after\":[$(element Help),$(element Me),$(element Last)]}" ;;
+  missed-below) end+=",\"notReached\":{\"before\":[],\"after\":[$(element Help),$(element '\uf5f6'),$(element Last)]}" ;;
   missed-both) end+=",\"notReached\":{\"before\":[$(element Back),$(element Top)],\"after\":[$(element Help),$(element Me),$(element Last)]}" ;;
   missed-limit) end="\"reason\":\"limit\",\"notReached\":{\"before\":[],\"after\":[$(element Help)]}" ;;
   missed-error) end="\"reason\":\"error\",\"message\":\"x\",\"notReached\":{\"before\":[],\"after\":[$(element Help)]}" ;;
@@ -293,6 +294,8 @@ for number in 11 10.5 -1 .5 1e1 two; do
 done
 refused "Unknown option: --out" turn --udid $A --orientation portrait --out x
 refused "The file for the lines cannot be made: /nonexistent/x" walk --udid $A --bundle-id x --out /nonexistent/x
+refused "The file for the lines cannot be made: /nonexistent/x" walk --udid $A --bundle-id x --text --out /nonexistent/x
+refused "Unknown option: --text" tree --udid $A --bundle-id x --text
 refused "Usage:" turn --udid $A
 refused "--orientation has to be portrait or landscape, not upside-down" turn --udid $A --orientation upside-down
 refused "not the UDID of a simulator" walk --udid booted --bundle-id x
@@ -367,12 +370,21 @@ FAKE_MODE=stays /usr/bin/script -q /dev/null "$runner/run.sh" walk --udid $A < /
   grep -q "known limit: https://.*/limits/" "$work/out" && ! grep -q '"type"' "$work/out" &&
   [[ $(grep -c "In the same place" "$work/out") == 2 ]] && grep -qx "   In the same place: new (may be cut off)" "$work/out"
 check "a walk in a terminal: the words of each stop without control characters, new words in the same place, why it ended, and no JSON"
-grep -qx "   In the same place: "$'\xef\x97\xb6'" Button (may be cut off) (a character of an icon font: VoiceOver says other words here)" "$work/out"
-check "a walk in a terminal: a note at an icon font's character"
+grep -qx "   In the same place: (icon U+F5F6)(icon U+F0001) é 😀 Button (may be cut off)" "$work/out"
+check "a walk in a terminal: the characters of an icon font are written out, an accented letter and an emoji are not"
+mv "$work/out" "$work/terminal"
+FAKE_MODE=stays walk $A --text && [[ $(wc -l < "$work/out") -eq 8 ]] && grep -qx "4. (no speech)" "$work/out" && ! grep -vxF -f "$work/terminal" "$work/out"
+check "--text, into a file: the lines of the list that a terminal gets"
+mv "$work/out" "$work/list"
+FAKE_MODE=stays walk $A --out "$work/lines.jsonl" --text && cmp -s "$work/out" "$work/list" && cmp -s "$work/lines.jsonl" "$FAKE/said-$A"
+check "--text with --out: the list on stdout, the lines in the file byte for byte"
 echo old > "$work/lines.jsonl"
 (cd "$work" && walk $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A" &&
   (cd "$work" && audit $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A"
 check "--out, relative to the caller: the lines of a walk and an audit go into that file, overwritten, and not to stdout"
+/usr/bin/script -q /dev/null "$runner/run.sh" walk --udid $A --bundle-id x --out "$work/lines.jsonl" < /dev/null > "$work/out" 2> "$work/err" &&
+  ! grep -q "1\. " "$work/out" && cmp -s "$work/lines.jsonl" "$FAKE/said-$A"
+check "--out without --text, in a terminal: the lines go into the file and no list comes"
 for seconds in 2.5 10; do
   walk $A --pause $seconds && printed && parameters | grep -qx "TALKOVER_PAUSE=$seconds"
   check "--pause $seconds: handed over as it was given, stdout byte for byte"
@@ -428,7 +440,7 @@ missed() { # the mode, then the end of the sentence
   check "$1, in a terminal: $2"
 }
 missed missed-above '1 above the first stop ("Ba ck").'
-missed missed-below '3 below the last stop ("Help", "Me", "Last").'
+missed missed-below '3 below the last stop ("Help", "(icon U+F5F6)", "Last").'
 missed missed-both '2 above the first stop and 3 below the last stop ("Back", "Top", "Help", and more).'
 missed missed-limit '1 below the last stop ("Help").'
 FAKE_MODE=missed-error in_terminal
@@ -530,6 +542,10 @@ check "kill -9 of the caller: VoiceOver off, run.sh gone"
 FAKE_STEPS=300 "$runner/run.sh" walk --bundle-id x --udid $A 2> "$work/err" | head -1 > "$work/out"
 [[ ${PIPESTATUS[0]} == 1 && $(wc -l < "$work/out") -eq 1 ]] && voiceover $A 0 && free
 check "run.sh | head -1: one line, VoiceOver off"
+FAKE_STEPS=300 "$runner/run.sh" walk --bundle-id x --udid $A --text --out "$work/lines.jsonl" 2> "$work/err" | head -1 > "$work/out"
+[[ ${PIPESTATUS[0]} == 1 && $(wc -l < "$work/out") -eq 1 ]] && voiceover $A 0 && free && cmp -s "$work/lines.jsonl" "$FAKE/said-$A" &&
+  tail -1 "$work/lines.jsonl" | grep -q '"stopped"' && ! said "jq:"
+check "the same with --text and --out: the file has every line, also the end"
 
 echo "# More than one run"
 walk_on env
@@ -574,6 +590,11 @@ check "no end line: exit 1"
 FAKE_MODE=error walk $A
 [[ $? == 1 && $(grep -c "Output of xcodebuild" "$work/err") == 1 ]] && printed && said 'The app "x" is not running.'
 check "an end line with an error: its message on stderr, the log named once, exit 1"
+
+FAKE_MODE=error walk $A --text
+[[ $? == 1 && $(tail -1 "$work/out") == 'The walk broke off, so this list is not whole: The app "x" is not running.' ]] &&
+  { FAKE_MODE=crash walk $A --text; [[ $? == 1 && $(tail -1 "$work/out") == "The walk broke off, so this list is not whole: the runner ended early" ]]; }
+check "--text: the list says itself that the walk broke off, with an end line and without"
 
 echo "# An audit"
 : > "$FAKE/methods"

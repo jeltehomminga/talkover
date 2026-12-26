@@ -467,6 +467,10 @@ broken_off() {
   FAKE_MODE=goes-off walk
   [[ $? == 1 ]] && as_before && [[ $(grep -c . "$FAKE/swipes") == 3 ]] && said "TalkBack is not on any more, or gave no answer, so no swipe was made."
   check "when TalkBack goes off in the middle: no more swipe, exit 1"
+  fresh
+  FAKE_MODE=goes-off walk --text
+  [[ $? == 1 && $(tail -1 "$here/out") == "The walk broke off, so this list is not whole: TalkBack is not on any more"* ]]
+  check "--text: the list says itself that the walk broke off"
   [[ $(grep -c . "$FAKE/on") == 5 ]] # one before the walk, one before each of the four swipes
   check "a clear off is not asked again"
   fresh
@@ -891,6 +895,36 @@ more_lines() {
   grep -q '2\. Remove milk\. Button\. Double-tap to activate$' "$here/out" && grep -q "^The walk ended: TalkBack did not go on" "$here/out" &&
     grep -q -F ': 0 above the first stop, 1 between or beside the stops and 0 below the last ("Help").' "$here/out" && ! grep -q '{' "$here/out"
   check "in a terminal: the words"
+  icons() { # letters that are no icon, two icons, no words, and a character that ends a line for some readers
+    fresh
+    printf '%s\n' '100|Café 😀' '220|\uf5f6\udb80\udc01|Button' '340|' '460|Pay\u2028now' > "$FAKE/app"
+    item '\uf5f7' 900 > "$FAKE/tree"
+  }
+  icons
+  /usr/bin/script -q /dev/null "$talkover" walk --udid $D < /dev/null 2> "$here/err" | tr -d '\r' > "$here/terminal"
+  icons
+  walk --text && [[ $(head -4 "$here/out") == $'1. Café 😀\n2. (icon U+F5F6)(icon U+F0001). Button\n3. (no speech)\n4. Pay now' ]] &&
+    grep -q -F '("(icon U+F5F7)").' "$here/out" && [[ $(wc -l < "$here/out") -eq 6 ]] && ! grep -vxF -f "$here/terminal" "$here/out"
+  check "--text, into a file: the list that a terminal gets, with the characters of an icon font written out"
+  mv "$here/out" "$here/list"
+  icons
+  walk --text --out "$here/lines" && cmp -s "$here/out" "$here/list" && [[ $(jq -r .type "$here/lines" | tr '\n' ' ') == "start step step step step stay end " &&
+    $(jq -r 'select(.index == 2) | .utterance | explode[:2] | join(" ")' "$here/lines") == "62966 983041" ]]
+  check "--text with --out: the list on stdout, and the lines in the file as they were said"
+  icons
+  "$talkover" walk --udid $D --text --out "$here/lines" 2> "$here/err" | head -1 > "$here/out"
+  [[ ${PIPESTATUS[0]} == 1 && $(< "$here/out") == "1. Café 😀" ]] && as_before &&
+    [[ $(jq -r 'select(.type == "end") | .message' "$here/lines") == "The lines could not be written." ]]
+  check "--text and --out into head -1: exit 1, everything back, and the file has its end line"
+  icons
+  /usr/bin/script -q /dev/null "$talkover" walk --udid $D --out "$here/lines" < /dev/null > "$here/out" 2> "$here/err" &&
+    ! grep -q '1\. ' "$here/out" && [[ $(jq -r .type "$here/lines" | tail -1) == end ]]
+  check "--out without --text, in a terminal: the lines go into the file and no list comes"
+  # The function alone: no fake here makes a walk miss a name.
+  listed() { zsh -fc "$(sed -n '/^line() {/,/^}/p' run.sh)"$'\nfor_person=1 text_too=0 page=; line "$1"' - "$1"; }
+  [[ $(listed '{"type":"step","index":6,"utterance":null,"error":"noSpeech","nameNotHeard":true}') == "6. (name not heard: walk again)" &&
+    $(listed '{"type":"step","index":6,"utterance":null,"error":"noSpeech","nameNotHeard":false}') == "6. (no speech)" ]]
+  check "a name that was not heard is told apart from no speech"
 }
 
 a_link() {
@@ -956,6 +990,8 @@ refusals() {
   refused 1 "audit works on iOS only." audit --udid $D
   refused 1 "Unknown option on Android: --max-repeats" walk --udid $D --max-repeats 2
   refused 1 "Unknown option on Android: --max-silent" walk --udid $D --max-silent 2
+  refused 1 "Unknown option on Android: --text" doctor --udid $D --text
+  refused 1 "The file for the lines cannot be made: /nonexistent/x" walk --udid $D --text --out /nonexistent/x
   refused 1 "--max-steps has to be a whole number from 1, not 0." walk --udid $D --max-steps 0
   refused 2 "adb cannot use the device emulator-5000" walk --udid emulator-5000
   refused 2 "com.example.other is not in front on $D. com.example.app is." walk --udid $D --bundle-id com.example.other
