@@ -124,6 +124,7 @@ Paste this into your agent's instructions file. With npm, write `npx talkover` i
 - Name why the walk ended. `limit`: the screen may go on. When it names elements that the screen reader was not on, name them, and walk again.
 - `(no speech)` is a stop where the screen reader said nothing, and `(icon U+…)` with only a role behind it an element without a name. On Android, `Unlabelled` is one too. Name the number of the stop.
 - `(name not heard: walk again)`, on Android: walk again before you call it a mistake.
+- `(the same again: maybe the same element)`, on iOS: do not count it as one more element before a picture shows that. Walk again with `--max-repeats 10` when the walk ended with `repeat`.
 - `(may be cut off)`: the text may be cut off at 64 characters. Do not judge its end.
 - `In the same place:` is, on iOS, another element with the same frame, or the same element read again with the hint about its custom actions. On Android, it is words that TalkBack said without going on.
 - After a repair, build, open the same screen, walk again into another file, and run `talkover diff before.jsonl after.jsonl`. Tell me the words of before and after.

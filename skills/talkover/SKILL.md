@@ -76,7 +76,7 @@ echo "exit $?"
 - `(may be cut off)`, only on iOS: do not judge the end of that text.
 - `In the same place: …`: words after a move that led nowhere, on iOS only when they are other ones than before.
 
-- The same words at two numbers in a row, on iOS: this can be one element twice. The JSON line then has `"moved": null` and `repeat`.
+- `(the same again: maybe the same element)`, only on iOS: do not count it as one more element. The pictures show whether VoiceOver went on: `ring` does not, because it can stay in one place while the screen scrolls.
 - `The walk broke off, so this list is not whole: …`: the walk ended with `error`, and why. No sentence at the end at all: the walk did not start, and stderr says why.
 
 | `reason` | Meaning |
@@ -84,7 +84,8 @@ echo "exit $?"
 | `stayed` | The screen reader went no further: mostly at the last element, but not always. The reference says how to check |
 | `limit` | The walk made `--max-steps` moves. The screen may go on: say so, or walk again from the top with a higher number |
 | `error` | The walk broke off. `message` says why |
-| `repeat`, `silent` | Only on iOS: the same text, or no speech, came several times where the screen could not show a move |
+| `repeat` | Only on iOS: the same text came several times where the screen could not show a move, so the screen may go on. Walk again from the top with `--max-repeats 10` |
+| `silent` | Only on iOS: no speech came several times where the screen could not show a move |
 
 - Elements that the screen reader was not on: the list names three of them at most, and `notReached` on the `end` line has all. Name them and walk again; the app can also hide them on purpose. Without it, elements can still be missed.
 - Open the JSON lines only for what the list does not have: where a stop is (`ring`), its picture, whether the screen reader moved, all of `notReached`:
@@ -114,7 +115,7 @@ These are places to look at, and not a verdict:
 | A text, and then its control with the same words | `Gift wrap`, then `Gift wrap Switch button off …` | `Gift wrap`, then `OFF. Gift wrap. Switch. …` |
 | The same words at several stops | `View order Button`, eight times | `View order. Button. Double-tap to activate`, eight times |
 
-Compare the words with the pictures too (`before.png` is the whole screen; the caption in a later one can still show the stop before, so go by the line): a label can hide text that everyone else sees, such as the number of an order. With the same words at every stop, `ring` and the pictures show whether the screen reader went on. On Android, walk again before you say that a name is missing.
+Compare the words with the pictures too (`before.png` is the whole screen; the caption in a later one can still show the stop before, so go by the line): a label can hide text that everyone else sees, such as the number of an order. With the same words at every stop, the pictures show whether the screen reader went on. On Android, walk again before you say that a name is missing.
 
 ## Report
 

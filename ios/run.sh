@@ -484,7 +484,8 @@ copy() {
       # A character of an icon font shows as nothing or as an empty box.
       def clean: gsub("(?<icon>\\p{Co})"; "(icon U+\(.icon | explode[0] | hex))") | gsub("[[:cntrl:]\u2028\u2029]"; " ");
       . as $all | range($from; length) as $i | $all[$i]
-      | ((.utterance // "(no speech)" | clean) + if .possiblyTruncated then " (may be cut off)" else "" end) as $said
+      | ((.utterance // "(no speech)" | clean) + if .possiblyTruncated then " (may be cut off)" else "" end
+        + if .repeat then " (the same again: maybe the same element)" else "" end) as $said
       | if .type == "step" then "\(.index). \($said)"
         elif .type == "stay" and .utterance != null and .utterance != $all[$i - 1].utterance then "   In the same place: \($said)"
         elif .type == "end" and .reason != "error" then

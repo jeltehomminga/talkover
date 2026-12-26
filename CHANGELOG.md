@@ -17,6 +17,7 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - In the list of a walk, a character of an icon font, which most terminals do not show, is written out: `3. (icon U+F5F2) Button`. On iOS that takes the place of a note after the text. The JSON lines keep the character.
+- On iOS, the list says `(the same again: maybe the same element)` at a stop with the words of the one before, when the screen did not show whether VoiceOver moved. The JSON lines have `repeat` there, as before.
 - On Android, the npm library shows the message about words that TalkBack said too late for a line on stderr without `verbose: true` too.
 - The Agent Skill reads the list of `--text`, and opens a screen with `--open`.
 

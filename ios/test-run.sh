@@ -188,6 +188,7 @@ for ((step = 1; step <= FAKE_STEPS; step++)); do
   say "{\"type\":\"step\",\"schemaVersion\":1,\"index\":$step,\"utterance\":\"\\u00e9 é \\\"a\\\" \\n 50% $(printf '%09000d' 0)\"}"
   [[ $FAKE_MODE != crash* ]] || exit 65
 done
+[[ $FAKE_MODE != again ]] || say '{"type":"step","schemaVersion":1,"index":4,"utterance":"View","moved":null,"repeat":1}'
 if [[ $FAKE_MODE == stays ]]; then
   say '{"type":"step","schemaVersion":1,"index":4,"utterance":null}'
   for words in new new '\uf5f6\udb80\udc01 \u00e9 \ud83d\ude00\u2028Button'; do
@@ -378,6 +379,8 @@ check "--text, into a file: the lines of the list that a terminal gets"
 mv "$work/out" "$work/list"
 FAKE_MODE=stays walk $A --out "$work/lines.jsonl" --text && cmp -s "$work/out" "$work/list" && cmp -s "$work/lines.jsonl" "$FAKE/said-$A"
 check "--text with --out: the list on stdout, the lines in the file byte for byte"
+FAKE_MODE=again walk $A --text && grep -qx "4. View (the same again: maybe the same element)" "$work/out" && [[ $(grep -c "the same again" "$work/out") == 1 ]]
+check "--text: a stop that can be the one before again says so"
 echo old > "$work/lines.jsonl"
 (cd "$work" && walk $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A" &&
   (cd "$work" && audit $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A"

@@ -118,8 +118,8 @@ A list of eight orders in the same app. Each order is a tall card, and each card
 ```text
 1. Orders Heading
 2. View order Button
-3. View order Button
-4. View order Button
+3. View order Button (the same again: maybe the same element)
+4. View order Button (the same again: maybe the same element)
 The walk ended: the same words came again and again, and the screen did not show whether VoiceOver moved (repeat).
 On a screen that scrolls, a walk can end before the last element. That is a known limit: https://jeltehomminga.github.io/talkover/limits/#what-voiceover-can-get-wrong
 ```

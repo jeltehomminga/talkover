@@ -24,7 +24,8 @@ Runs on two simulators at once work.
 ## Read the lines
 
 - `stayed`: VoiceOver stayed in place twice with the same words. That is mostly at the last element, but it can also get stuck in the middle of a screen, more often on screens that scroll. Compare the steps with `talkover tree`, and walk again when elements are missing.
-- `repeat`: the same text came `--max-repeats` times more (2 by default) where the screen could not show a move.
+- `repeat`: the same text came `--max-repeats` times more (2 by default) where the screen could not show a move. A list whose rows have the same words ends too early that way: walk again from the top with `--max-repeats 10`. Then the last row can come several times too.
+- `steps` on the `end` line counts the stops without those that say `(the same again …)`.
 - `silent`: `--max-silent` moves in a row (3 by default) gave no speech where the screen could not show a move.
 - `"possiblyTruncated": true`: the text is exactly 64 UTF-16 units long, where VoiceOver sometimes cuts a text off.
 - `moved` is `null` when the screen cannot show it, for instance after a scroll. A `step` with `moved: null` and the same text as the line before has a `repeat` count.
