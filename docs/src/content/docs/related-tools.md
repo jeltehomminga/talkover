@@ -7,7 +7,7 @@ Each of these tools goes its own way with screen readers in tests, and each does
 
 ## At a glance
 
-| | TalkOver | [VOFocus](https://github.com/marybm-dev/vofocus) | [aloud](https://github.com/IRS-Public/aloud) | [Guidepup](https://www.guidepup.dev/) |
+| Subject | TalkOver | [VOFocus](https://github.com/marybm-dev/vofocus) | [aloud](https://github.com/IRS-Public/aloud) | [Guidepup](https://www.guidepup.dev/) |
 |---|---|---|---|---|
 | What it does | Writes down what real VoiceOver or real TalkBack says at each stop | Checks what real VoiceOver does: focus order, focus that the app moves, announcements, adjustable controls, the rotor. Its `vo_walk` gives what VoiceOver says at each stop of a screen, without a scenario | Collects accessibility evidence: screen reader transcripts, checks, screenshots, reports and a draft OpenACR | Drives screen readers on the desktop from tests and scripts, with one API |
 | Where | The iOS Simulator, with real VoiceOver, and [an Android emulator](/talkover/android/), with real TalkBack. Tried on Android 17 only, and on no phone | The iOS Simulator and devices | Android, with real TalkBack. iOS, computed, with real VoiceOver as an option that it marks as partial. The web, as an experiment | VoiceOver on macOS, NVDA on Windows, Orca on Linux |

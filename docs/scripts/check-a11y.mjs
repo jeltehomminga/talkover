@@ -36,6 +36,49 @@ const types = {
   '.xml': 'application/xml',
 };
 
+// Runs in the page: what axe does not look at, by the id under which it is reported.
+function ownChecks() {
+  const tables = [...document.querySelectorAll('.sl-markdown-content table')];
+  const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+  const level = (heading) => Number(heading.tagName[1]);
+  // What a link's ::before and ::after draw without text: a line, or a filled shape in another colour than the page.
+  const sign = (link) =>
+    ['::before', '::after'].some((part) => {
+      const style = getComputedStyle(link, part);
+      if (['none', 'normal'].includes(style.content)) return false;
+      const line = style.borderInlineStartStyle !== 'none' && parseFloat(style.borderInlineStartWidth) > 0;
+      const page = getComputedStyle(document.body).backgroundColor;
+      return line || !['rgba(0, 0, 0, 0)', page].includes(style.backgroundColor);
+    });
+  return {
+    // The first cell of a row names it, and an empty one names nothing.
+    'table-row-name': tables.flatMap((table) => [
+      ...[...table.tBodies].flatMap((body) => [...body.rows]).filter((row) => !row.cells[0]?.matches('th[scope="row"]')),
+      ...[...table.rows].filter((row) => !row.cells[0]?.textContent.trim()),
+    ]).map((row) => [...row.cells].map((cell) => cell.textContent.trim() || '(empty)').join(' | ').slice(0, 80)),
+    // A heading one level under the one above the cards, and not in the wrapper that gives a heading a link button.
+    'card-title': [...document.querySelectorAll('.card > :first-child')]
+      .filter((title) => {
+        const above = headings.findLast((h) => !h.closest('.card') && h.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING);
+        return !headings.includes(title) || !above || level(title) !== level(above) + 1;
+      })
+      .map((title) => title.textContent.trim()),
+    // Exactly one link of the table of contents that this window shows has the sign, and it is the current one.
+    'toc-colour-alone': [...document.querySelectorAll('starlight-toc, mobile-starlight-toc')]
+      .filter((toc) => toc.querySelector('nav').getClientRects().length)
+      .filter((toc) => {
+        const signed = [...toc.querySelectorAll('a')].filter(sign);
+        return signed.length !== 1 || !signed[0].matches('[data-current="true"]');
+      })
+      .map((toc) => toc.localName),
+  };
+}
+const ownHelp = {
+  'table-row-name': 'The first cell of a row is no <th scope="row">, or is empty, so a screen reader cannot say the row',
+  'card-title': 'The title of a card looks like a heading and is none, or not one level under the heading above it',
+  'toc-colour-alone': 'Only the colour shows the current part in the table of contents',
+};
+
 let server;
 let browser;
 
@@ -95,6 +138,7 @@ async function main() {
       let incomplete = [];
       let sideways = false;
       let tocAriaCurrent = 0;
+      let own = {};
       try {
         await tab.goto(origin + base + page);
         // Lazy images far down a page are never fetched, so a missing one would not count as failed.
@@ -116,6 +160,10 @@ async function main() {
         ({ violations, incomplete } = await new AxeBuilder({ page: tab }).withTags(tags).analyze());
         // A new Starlight could undo the rename in astro.config.mjs; the table of contents has set its current link by now.
         tocAriaCurrent = await tab.evaluate(() => document.querySelectorAll(':is(starlight-toc, mobile-starlight-toc) [aria-current]').length);
+        own = await tab.evaluate(ownChecks);
+        await tab.emulateMedia({ forcedColors: 'active' });
+        const forced = await tab.evaluate(ownChecks);
+        own['toc-colour-alone'].push(...forced['toc-colour-alone'].map((toc) => `${toc}, in forced colours`));
       } catch (error) {
         violations = [{ id: 'not-checked', impact: 'critical', help: error.message.split('\n')[0], nodes: [] }];
       }
@@ -126,6 +174,9 @@ async function main() {
       if (sideways) violations.push({ id: 'scrolls-sideways', impact: 'serious', help: 'The page is wider than the window', nodes: [] });
       if (tocAriaCurrent) {
         violations.push({ id: 'toc-aria-current', impact: 'serious', help: 'The table of contents moves aria-current, and VoiceOver says "Current item"', nodes: [] });
+      }
+      for (const [id, found] of Object.entries(own)) {
+        if (found.length) violations.push({ id, impact: 'serious', help: ownHelp[id], nodes: found.map((what) => ({ target: [what] })) });
       }
       await tab.close();
       total += violations.length;

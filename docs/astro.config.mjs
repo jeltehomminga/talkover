@@ -4,6 +4,26 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLlmsTxt from 'starlight-llms-txt';
 
+// The first cell of each row in a Markdown table names the row: as <th scope="row"> a screen reader can say it with
+// the other cells. Added the way Starlight adds its own plugins, to the processor that Astro has by default.
+const rowNames = {
+  name: 'table-row-names',
+  hooks: {
+    'astro:config:setup': ({ config }) => {
+      config.markdown.processor.options.hastPlugins.push({
+        name: 'table-row-names',
+        element: {
+          filter: ['tr'],
+          visit: (row, context) => {
+            const cell = row.children.find((child) => child.type === 'element');
+            if (cell?.tagName === 'td') context.replaceNode(cell, { ...cell, tagName: 'th', properties: { ...cell.properties, scope: 'row' } });
+          },
+        },
+      });
+    },
+  },
+};
+
 export default defineConfig({
   // The repo name "talkover" is assumed; the base is also in scripts/check-a11y.mjs and the page links.
   site: 'https://jeltehomminga.github.io',
@@ -21,6 +41,7 @@ export default defineConfig({
     ],
   },
   integrations: [
+    rowNames,
     starlight({
       title: 'TalkOver',
       // alt is empty because the site name stays next to the logo, as text.

@@ -18,6 +18,31 @@ starlight-tabs [role='tablist'] {
   flex-wrap: wrap;
 }
 
+/* The name of a row is a <th> and looks like the other cells. */
+.sl-markdown-content tbody th {
+  color: inherit;
+  font-weight: inherit;
+}
+
+/* "On this page": a line before the current part, as the colour alone is too close to that of the others.
+   A border, because forced colours take away a background and a shadow. It lies in the padding, so no text moves. */
+starlight-toc a[data-current='true'] {
+  position: relative;
+}
+starlight-toc a[data-current='true']::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-inline-start: 2px solid;
+}
+/* The menu of a narrow window has a check mark, a background that forced colours would hide. */
+@media (forced-colors: active) {
+  mobile-starlight-toc a[data-current='true']::after {
+    background-color: LinkText;
+  }
+}
+
 .card-grid .card {
   --sl-card-border: var(--sl-color-accent);
   --sl-card-bg: var(--sl-color-accent-low);

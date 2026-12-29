@@ -13,14 +13,14 @@ With Expo, TalkOver was tried on an app of SDK 58. On iOS, an app of SDK 57 that
 
 Build the app and start it:
 
-| | iOS | Android |
+| App | iOS | Android |
 |---|---|---|
 | Expo | `npx expo run:ios` | `npx expo run:android` |
 | React Native CLI | `npx react-native run-ios` | `npx react-native run-android` |
 
 A Release build has no development warnings on the screen, so the screen reader reads only your app. Add:
 
-| | iOS | Android |
+| App | iOS | Android |
 |---|---|---|
 | Expo | `--configuration Release` | `--variant release` |
 | React Native CLI | `--mode Release` | `--mode release` |
@@ -66,7 +66,7 @@ export function Basket({ onRemoveMilk }: { onRemoveMilk: () => void }) {
 
 The label comes first, then the role word. In recorded walks of a small Expo app, these were the words:
 
-| | VoiceOver | TalkBack |
+| Element | VoiceOver | TalkBack |
 |---|---|---|
 | The heading | `Basket Heading` | `Basket. Heading` |
 | The button | `Remove milk Button` | `Remove milk. Button. Double-tap to activate` |

@@ -9,7 +9,7 @@ TalkOver is young. This page says plainly what it cannot do, what has not been t
 
 TalkOver runs on a Mac only: a walk on iOS needs Xcode, and the script for Android uses tools of macOS. `talkover diff` needs only zsh and jq, and no simulator, emulator, Xcode or Android SDK. It was not tried on Linux.
 
-| | iOS | Android |
+| Subject | iOS | Android |
 |---|---|---|
 | Runs on | The iOS Simulator, not a real iPhone or iPad | An emulator. A phone may work, but none was tried |
 | Needs | Xcode 27.2 or later, and iOS 27.2 or later | The Android SDK, a JDK 17 or later, Android 12 or later and Google's TalkBack |

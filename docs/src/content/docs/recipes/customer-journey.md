@@ -15,7 +15,7 @@ Take the few screens that someone cannot do without, such as the basket, the add
 
 ## Get to a screen
 
-| | iOS | Android |
+| Way | iOS | Android |
 |---|---|---|
 | **A link** | **The best way**, after one question | **The best way** |
 | **A launch argument** | Works without the question, when the app reads one | Needs native code in React Native |
@@ -155,7 +155,7 @@ Look for five things. The lines are from walks of the small app, and most are in
 | Look for | VoiceOver said | TalkBack said | What it can mean |
 |---|---|---|---|
 | No name | nothing | `Unlabelled. Image` | An image without a label |
-| | `Button`, after the icon's own character | `Button. Double-tap to activate`, after the icon's own character | A button with only an icon, without a label |
+| No name | `Button`, after the icon's own character | `Button. Double-tap to activate`, after the icon's own character | A button with only an icon, without a label |
 | A name without a role | `Add to basket` | `Add to basket. Double-tap to activate` | A button that is not called a button |
 | A code name | `btn_pay Button` | `btn_pay. Button. Double-tap to activate` | A label that was meant for a test |
 | An odd order | `Remove milk Button`, and then `Milk` | `Milk`, and then `Remove milk. Button. Double-tap to activate` | On iOS you hear the button before you hear what it is about |
