@@ -6,6 +6,8 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-30
+
 ### Fixed
 
 - `--help` and `-h` work after a command too, such as `npx talkover walk --help`, on iOS and on Android: the same help as `talkover --help`, with exit code 0. They look for no device and need no Xcode and no Android SDK. Before, they were an unknown option.
@@ -227,7 +229,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/jeltehomminga/talkover/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/jeltehomminga/talkover/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/jeltehomminga/talkover/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/jeltehomminga/talkover/compare/v0.13.1...v0.14.0
