@@ -6,6 +6,11 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `--help` and `-h` work after a command too, such as `npx talkover walk --help`, on iOS and on Android: the same help as `talkover --help`, with exit code 0. They look for no device and need no Xcode and no Android SDK. Before, they were an unknown option.
+- The usage after a wrong option, and the help of `bin/talkover`, say `talkover walk` in place of the whole path of a script.
+
 ## [0.15.0] - 2026-12-26
 
 ### Added

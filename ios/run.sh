@@ -20,17 +20,18 @@ why="On 27.0 VoiceOver breaks after it was turned off and on, which every walk d
 link_limit=10 # seconds for a link to open and for the screen to stand still
 limits=https://jeltehomminga.github.io/talkover/limits/#what-voiceover-can-get-wrong
 kinds=(contrast elementDetection hitRegion sufficientElementDescription dynamicType textClipped trait)
-usage="Usage: $0 walk [--udid <udid>] [--bundle-id <id>] [--open <link>] [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--text] [--out file]
-       $0 audit [--udid <udid>] [--bundle-id <id>] [--kinds contrast,hitRegion] [--out file]
-       $0 tree [--udid <udid>] [--bundle-id <id>] [--out file]
-       $0 turn [--udid <udid>] --orientation portrait|landscape
-       $0 doctor [--udid <udid>]
-       $0 --version
+me=${TALKOVER_COMMAND:-$0} # what the usage and the help call this command: bin/talkover hands over its own name
+usage="Usage: $me walk [--udid <udid>] [--bundle-id <id>] [--open <link>] [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--text] [--out file]
+       $me audit [--udid <udid>] [--bundle-id <id>] [--kinds contrast,hitRegion] [--out file]
+       $me tree [--udid <udid>] [--bundle-id <id>] [--out file]
+       $me turn [--udid <udid>] --orientation portrait|landscape
+       $me doctor [--udid <udid>]
+       $me --version
 Without --udid, a command uses the simulator in TALKOVER_UDID, or else the one booted simulator with iOS $oldest or later;
 without --bundle-id, the app in front.
 --open opens a link first, such as basket://orders, and walks when its app is in front and the screen stands still,
 or after about $link_limit seconds all the same.
-When no simulator is booted, walk and doctor of bin/talkover use the one Android emulator that runs. bin/talkover help --android has the rest.
+When no simulator is booted, walk and doctor of ${TALKOVER_COMMAND:-bin/talkover} use the one Android emulator that runs. ${TALKOVER_COMMAND:-bin/talkover} help --android has the rest.
 The kinds, all by default: ${(j:, :)kinds}.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
 --out writes the JSON lines into that file, made or overwritten, instead of stdout.
@@ -38,11 +39,11 @@ The kinds, all by default: ${(j:, :)kinds}.
 help="$usage
 
 Examples, with your app open on a booted simulator:
-  $0 doctor
-  $0 walk --max-steps 12 --pictures \"\$TMPDIR/walk\"
-  $0 audit --kinds contrast,hitRegion
+  $me doctor
+  $me walk --max-steps 12 --pictures \"\$TMPDIR/walk\"
+  $me audit --kinds contrast,hitRegion
 
-To compare two walks, without a simulator: ${here:h}/bin/talkover diff --help
+To compare two walks, without a simulator: ${TALKOVER_COMMAND:-${here:h}/bin/talkover} diff --help
 In a terminal, walk prints the words of each stop, and doctor a list. Into a file or a pipe they print JSON lines, as the other commands always do. Messages go to stderr: https://jeltehomminga.github.io/talkover/json-output/
 Exit codes:
   0      the command ran to its end, also at a limit or with an incomplete audit; doctor: every check passed
@@ -51,7 +52,7 @@ Exit codes:
          several booted without --udid, not one app in front without --bundle-id, a link that did not open or that iOS
          asks about; doctor: a check failed. stderr says why
   128+n  signal n came during the checks or the build, before the runner started; 130 for Ctrl-C"
-usage+=$'\n'"$0 --help gives examples and the exit codes."
+usage+=$'\n'"$me --help gives examples and the exit codes."
 
 # In a subshell: zsh ends a script when a write to a closed stderr fails, and we still have to turn VoiceOver off.
 say() (print -r -- "$1" >&2)
@@ -346,6 +347,7 @@ shift
 typeset -A option=(--max-repeats 2 --max-silent 3 --max-moves 200 --pause 0 --kinds ${(j:,:)kinds} --pictures '')
 given=()
 while (($#)); do
+  [[ $1 != (--help|-h) ]] || { print -r -- "$help"; exit 0; }
   (($allowed[(Ie)$1])) || fail "Unknown option: $1"$'\n'"$usage"
   [[ $1 != --text ]] || { given+=($1); shift; continue; }
   [[ -n $2 && $2 != --* ]] || fail "$1 needs a value."

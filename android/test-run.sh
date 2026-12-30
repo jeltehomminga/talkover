@@ -52,7 +52,7 @@ END
 
 # A Mac with Xcode but without a booted simulator, unless $FAKE says otherwise.
 printf '#!/bin/bash\n[[ ! -e $FAKE/no-xcode ]]\n' > "$work/bin/xcode-select"
-printf '#!/bin/bash\n[[ ! -e $FAKE/no-xcode ]] || touch "$FAKE/window"\n[[ ! -e $FAKE/booted ]] || echo "    iPhone (A) (Booted) "\n' > "$work/bin/xcrun"
+printf '#!/bin/bash\necho "$*" >> "$FAKE/simctl"\n[[ ! -e $FAKE/no-xcode ]] || touch "$FAKE/window"\n[[ ! -e $FAKE/booted ]] || echo "    iPhone (A) (Booted) "\n' > "$work/bin/xcrun"
 printf '#!/bin/bash\n[[ -e $FAKE/booting ]]\n' > "$work/bin/pgrep"
 
 printf '#!/bin/bash\n[[ $1 != 0.25 ]] || echo pause >> "$FAKE/pauses"\n[[ $FAKE_MODE != helper-late || $1 != 0.25 ]] || exit 0\nexec /bin/sleep "$1"\n' > "$work/bin/sleep"
@@ -1008,6 +1008,8 @@ from_the_environment() { # TALKOVER_UDID
   [[ $(TALKOVER_UDID="" "$talkover" walk) == "ios walk" && $(TALKOVER_UDID=5999 "$talkover" walk) == "ios walk" ]]
   [[ $(TALKOVER_UDID=$D "$talkover" --version) == "ios --version" && $(TALKOVER_UDID=$D "$talkover" --help) == "ios --help" ]]
   check "and --version and --help stay as they are"
+  [[ $(TALKOVER_UDID=$D "$talkover" walk --help) == "ios help" ]]
+  check "nor does it change walk --help"
   [[ $(TALKOVER_UDID="" "$talkover" walk) == "ios walk" && $(TALKOVER_UDID=5999 "$talkover" walk) == "ios walk" ]]
   check "empty is not set, and what adb does not know goes to iOS, which refuses it"
   TALKOVER_UDID=emulator-5000 "$talkover" walk > "$here/out" 2> "$here/err"
@@ -1020,6 +1022,31 @@ from_the_environment() { # TALKOVER_UDID
   rm -f "$FAKE/booted" && TALKOVER_UDID=emulator-5000 "$talkover" walk > "$here/out" 2> "$here/err"
   [[ $? == 2 && ! -e $FAKE/swipes ]]
   check "also when no simulator is booted and another emulator runs"
+}
+
+help_after_a_command() {
+  fresh # no simulator is booted and an emulator runs, so a walk would ask both
+  for me in "$work/repo/android/run.sh" "$talkover"; do
+    of_android=() name=$me
+    [[ $me != "$talkover" ]] || of_android=(--android) name=talkover
+    "$me" help ${of_android[@]+"${of_android[@]}"} > "$here/help" 2> "$here/err" && [[ $(grep -c "^  $name [dw]" "$here/help") == 2 ]] &&
+      grep -q "^Usage: $name walk" "$here/help" && [[ $name != talkover || $(grep -c -E 'run\.sh|bin/' "$here/help") == 0 ]]
+    check "${me##*/} help: the usage and the examples say $name"
+    for asked in "walk --help" "walk --silent -h" "walk --udid $D --text --help" "doctor -h"; do
+      "$me" $asked ${of_android[@]+"${of_android[@]}"} > "$here/out" 2> "$here/err" && [[ ! -s $here/err && ! -e $FAKE/asked && ! -e $FAKE/simctl ]] &&
+        cmp -s "$here/out" "$here/help"
+      check "${me##*/} $asked: the same help, exit 0, and neither adb nor simctl is asked"
+    done
+  done
+  for asked in "walk --help" "walk --udid R5CT1234 -h" "audit -h" "tree --help" "turn --help" "doctor -h"; do
+    [[ $("$talkover" $asked 2> "$here/err") == "ios help" && ! -s $here/err && ! -e $FAKE/asked && ! -e $FAKE/simctl ]]
+    check "talkover $asked, without --android: the help of iOS, and neither adb nor simctl is asked"
+  done
+  "$talkover" walk --android --hlep > "$here/out" 2> "$here/err"
+  [[ $? == 1 && ! -s $here/out ]] && said "Unknown option on Android: --hlep" && said "Usage: talkover walk" && ! said run.sh
+  check "a wrong option through bin/talkover: the usage says talkover"
+  (cd "$here" && walk --out -h) && [[ ! -s $here/out && $(jq -r .type "$here/-h" | tail -1) == end ]]
+  check "--out -h: a file with that name, and no help"
 }
 
 refusals() {
@@ -1250,7 +1277,7 @@ which_run() {
 }
 
 # The groups side by side, each with its own folder, and what they print one after the other.
-groups=(goes_back broken_off old_values by_hand the_lines the_first late_ones the_screen more_lines a_link from_the_environment refusals the_build the_wait which_run)
+groups=(goes_back broken_off old_values by_hand the_lines the_first late_ones the_screen more_lines a_link from_the_environment help_after_a_command refusals the_build the_wait which_run)
 for group in "${groups[@]}"; do
   mkdir "$work/$group"
   (trap - EXIT; here=$work/$group; : > "$here/err"; $group; exit $failed) > "$work/$group.log" 2>&1 &

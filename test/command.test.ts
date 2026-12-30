@@ -144,6 +144,27 @@ test('--version, and --help with the exit codes and the docs', () => {
   assert.match(run.stdout, /https:\/\/jeltehomminga\.github\.io\/talkover\/\n$/);
 });
 
+test('--help and -h after a command: the same help, no device or Xcode is asked for, and nothing starts or is removed', () => {
+  const help = talkover(['--help']).stdout;
+  const cache = join(home, 'Library', 'Caches', 'talkover');
+  mkdirSync(cache, { recursive: true });
+  for (const args of [['walk', '--help'], ['walk', '--udid', 'x', '--text', '-h'], ['walk', '--android', '--help'], ['audit', '-h'], ['tree', '--help'],
+    ['turn', '--help'], ['doctor', '-h'], ['cache', '--help'], ['cache', 'clear', '-h']]) {
+    const run = talkover(args, { FAKE_XCODE: 'none', FAKE_DEVICE: 'emulator-5554', FAKE_BOOTED: 'none' });
+    assert.deepEqual([run.status, run.stdout, run.stderr], [0, help, ''], args.join(' '));
+    assert.equal(kept('asked'), undefined);
+    assert.equal(kept('args'), undefined);
+  }
+  assert.ok(existsSync(cache));
+});
+
+test('the value of an option stays a value, also -h', () => {
+  for (const args of [['walk', '--out', '-h'], ['walk', '--out', '--help']]) {
+    assert.equal(talkover(args).status, 0);
+    assert.equal(kept('argv'), args.join('\n'));
+  }
+});
+
 test("package.json has the version of Run.swift and of the README's CI line", () => {
   const swift = /static let version = "([^"]+)"/.exec(readFileSync(join(repo, 'ios', 'TalkOverRunner', 'Run.swift'), 'utf8'));
   assert.equal(version, swift?.[1]);

@@ -55,9 +55,14 @@ talkover diff has its own: 0 the same, 1 different, 2 a file it cannot read or a
 The lines, the commands and every option: https://jeltehomminga.github.io/talkover/
 `;
 
+/** Whether --help or -h is in the place of an option. After an option that takes a value, -h is that value, as in bin/talkover. */
+const asksHelp = ([command, ...rest]: string[]) =>
+  ['walk', 'audit', 'tree', 'turn', 'doctor', 'cache'].includes(command) &&
+  rest.some((arg, i) => /^(--help|-h)$/.test(arg) && !/^--(?!(text|silent|android)$)/.test(rest[i - 1] ?? ''));
+
 async function main(args: string[], verbose: boolean): Promise<number> {
   let env: Record<string, string> = {};
-  switch (args[0]) {
+  switch (asksHelp(args) ? '--help' : args[0]) {
     case undefined:
     case 'help':
     case '--help':

@@ -19,11 +19,12 @@ helper_limit=60   # seconds for the helper to answer after it was turned on: on 
 talkback_limit=90 # seconds for TalkBack to come on after that: there it took 48
 link_limit=10    # seconds for the app of a link to come to the front and for the screen to stand still
 page=https://jeltehomminga.github.io/talkover/android/
-usage="Usage: $0 walk [--udid <serial>] [--bundle-id <package>] [--open <link>] [--max-steps n] [--pause seconds] [--pictures folder] [--silent] [--text] [--out file]
-       $0 doctor [--udid <serial>]
+me=${TALKOVER_COMMAND:-$0} # what the usage and the help call this command: bin/talkover hands over its own name
+usage="Usage: $me walk [--udid <serial>] [--bundle-id <package>] [--open <link>] [--max-steps n] [--pause seconds] [--pictures folder] [--silent] [--text] [--out file]
+       $me doctor [--udid <serial>]
 Without --udid, a command uses the device in TALKOVER_UDID, or else the one Android device that adb shows; without
 --bundle-id, the app in front.
-Through bin/talkover, without --udid, TALKOVER_UDID or --android: a booted iOS simulator goes first, then the one
+Through ${TALKOVER_COMMAND:-bin/talkover}, without --udid, TALKOVER_UDID or --android: a booted iOS simulator goes first, then the one
 emulator that adb shows. A phone is used only with one of the three.
 --open opens a link first, such as basket://orders, and walks when its app is in front and the screen stands still,
 or after about $link_limit seconds all the same.
@@ -34,8 +35,8 @@ TalkBack is heard; --silent leaves the voice out. The walk does not wait for the
 help="$usage
 
 Examples, with your app open on a device that adb devices shows:
-  $0 doctor
-  $0 walk --max-steps 12 --pictures \"\$TMPDIR/walk\"
+  $me doctor
+  $me walk --max-steps 12 --pictures \"\$TMPDIR/walk\"
 
 During a walk TalkBack is on and the TalkOver helper is the device's speech engine. Both go back as they were at the end.
 Exit codes, as on iOS: 0 the command ran to its end, 1 it could not run, ended with an error or was stopped, 2 this
@@ -262,6 +263,7 @@ shift
 typeset -A option=(--max-moves 200 --pause 0)
 given=()
 while (($#)); do
+  [[ $1 != (--help|-h) ]] || { print -r -- "$help"; exit 0; }
   if [[ $1 == --android || $1 == --(silent|text) && $command == walk ]]; then
     given+=($1)
     shift
