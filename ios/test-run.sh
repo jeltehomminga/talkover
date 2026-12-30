@@ -60,6 +60,7 @@ END
 
 cat > "$work/bin/xcrun" << 'END'
 #!/bin/bash
+echo "$*" >> "${FAKE%/*}/asked" # not in $FAKE, which doctor must leave as it was
 [[ $FAKE_MODE != warns ]] || echo "warning: something odd" >&2
 case "$2 $3${4:+ $4}" in
   "getenv C"*) echo 27.0 ;;
@@ -331,13 +332,28 @@ done
 said "On 27.0 VoiceOver breaks after it was turned off and on, which every walk does; 27.1 was never tried."
 check "a refusal of a version says why"
 for asked in "$runner/run.sh help" "$runner/run.sh -h" "talkover --help"; do
+  me=${asked% *} diff="/bin/talkover diff --help$"
+  [[ $me != talkover ]] || diff=": talkover diff --help$"
   $asked > "$work/out" 2> "$work/err"
-  [[ $? == 0 && ! -s $work/err && $(grep -c '^  /.*/run\.sh [a-z]' "$work/out") == 3 &&
-    $(grep -c -E '^  (0|1|2|128\+n) ' "$work/out") == 4 ]] && grep -q "^Usage:" "$work/out" &&
-    grep -q -F -- '"$TMPDIR/walk"' "$work/out" && grep -q "/bin/talkover diff --help$" "$work/out"
+  [[ $? == 0 && ! -s $work/err && $(grep -c "^  $me [a-z]" "$work/out") == 3 &&
+    $(grep -c -E '^  (0|1|2|128\+n) ' "$work/out") == 4 ]] && grep -q "^Usage: $me walk" "$work/out" &&
+    grep -q -F -- '"$TMPDIR/walk"' "$work/out" && grep -q "$diff" "$work/out" &&
+    [[ $me != talkover || $(grep -c -E 'run\.sh|bin/' "$work/out") == 0 ]]
   check "${asked##*/}: the usage, three examples, where diff is and the exit codes on stdout, exit 0"
 done
 refused "run.sh --help gives examples and the exit codes"
+rm -f "$work/asked"
+for me in "$runner/run.sh" talkover; do
+  $me help > "$work/help"
+  for asked in "walk --help" "walk --udid $A --text -h" "audit -h" "tree --help" "turn --help" "doctor -h"; do
+    $me $asked > "$work/out" 2> "$work/err" && [[ ! -s $work/err && ! -e $work/asked ]] && cmp -s "$work/out" "$work/help"
+    check "${me##*/} $asked: the same help, exit 0, and simctl is not asked"
+  done
+done
+refused "--out needs a value" walk --out --help
+talkover walk --hlep > "$work/out" 2> "$work/err"
+[[ $? == 1 && ! -s $work/out ]] && said "Unknown option: --hlep" && said "Usage: talkover walk" && ! said run.sh
+check "a wrong option through bin/talkover: the usage says talkover"
 [[ $("$repo/bin/talkover" --version) == "$(jq -r .version "$repo/package.json")" ]]
 check "--version: the version of the release"
 [[ ! -s $FAKE/pids ]]
@@ -399,6 +415,8 @@ echo old > "$work/lines.jsonl"
 (cd "$work" && walk $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A" &&
   (cd "$work" && audit $A --out lines.jsonl) && [[ ! -s $work/out ]] && cmp -s "$work/lines.jsonl" "$FAKE/said-$A"
 check "--out, relative to the caller: the lines of a walk and an audit go into that file, overwritten, and not to stdout"
+(cd "$work" && talkover walk --udid $A --bundle-id x --out -h > "$work/out" 2> "$work/err") && [[ ! -s $work/out ]] && cmp -s "$work/-h" "$FAKE/said-$A"
+check "--out -h: a file with that name, and no help"
 /usr/bin/script -q /dev/null "$runner/run.sh" walk --udid $A --bundle-id x --out "$work/lines.jsonl" < /dev/null > "$work/out" 2> "$work/err" &&
   ! grep -q "1\. " "$work/out" && cmp -s "$work/lines.jsonl" "$FAKE/said-$A"
 check "--out without --text, in a terminal: the lines go into the file and no list comes"

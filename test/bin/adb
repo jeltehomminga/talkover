@@ -2,4 +2,5 @@
 # SPDX-FileCopyrightText: 2026 The TalkOver contributors
 # SPDX-License-Identifier: Apache-2.0
 # The fake adb of the tests: only devices, with $FAKE_DEVICE.
+echo "${0##*/}" >> "$FAKE/asked"
 printf 'List of devices attached\n%s\tdevice\n' "$FAKE_DEVICE"

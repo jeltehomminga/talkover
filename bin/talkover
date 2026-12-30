@@ -9,6 +9,15 @@
 root=${0:A:h:h}
 [[ $1 == diff ]] && exec "$root/lib/diff.zsh" "${@:2}"
 udid=${argv[$argv[(ie)--udid]+1]}
+export TALKOVER_COMMAND=talkover # for the usage and the help of run.sh
+# A question for help looks for no device. After an option that takes a value, -h is that value. src/cli.ts has the same.
+if [[ $1 == (walk|audit|tree|turn|doctor) ]]; then
+  for ((i = 2; i <= $#; i++)); do
+    [[ $argv[i] == (--help|-h) && ($argv[i-1] != --* || $argv[i-1] == --(text|silent|android)) ]] || continue
+    [[ -e $root/android && (-n ${argv[(r)--android]} || $udid == emulator-<->) ]] && exec "$root/android/run.sh" help
+    exec "$root/ios/run.sh" help
+  done
+fi
 # run.sh reads it too, and says so. Not for --version and --help.
 [[ -n ${argv[(r)--udid]} || $1 != (walk|audit|tree|turn|doctor) ]] || udid=$TALKOVER_UDID
 to=ios serial= note=

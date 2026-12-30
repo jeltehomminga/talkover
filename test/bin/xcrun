@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # The fake xcrun of the tests: simctl list runtimes -j, with one runtime of iOS $FAKE_IOS, and simctl list devices
 # booted, with one simulator unless FAKE_BOOTED is none.
+echo "${0##*/}" >> "$FAKE/asked"
 if [ "$3" = devices ]; then
   [ "$FAKE_BOOTED" = none ] || echo '    iPhone (AAAAAAAA-0000-0000-0000-00000000000A) (Booted) '
   exit
