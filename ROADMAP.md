@@ -9,7 +9,7 @@ What may come to TalkOver, without dates. Ideas and help are welcome: open an is
 - An MCP server of TalkOver's own.
 - The rotor, and adjustable controls.
 - Walks on a real iPhone or iPad.
-- Walks of web pages in Mobile Safari: the words work today; the ring and `moved` do not yet.
+- Walks of web pages in Mobile Safari: in 0.15.1 they are not reliable. Headings lose their level, many texts come twice, and `ring` is often wrong after the page scrolls.
 - Headings in the tree dump: XCUITest does not give the header trait today.
 - Smaller pictures, as JPEG.
 - VoiceOver's ring on iPad.
