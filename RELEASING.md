@@ -22,7 +22,7 @@ Every command and click on this page is for the maintainer alone: each one chang
 
    The first release links to its own page: `0.6.0` was never tagged, and a compare link needs a tag or a commit at both ends, so `[0.6.0]` stays without a link. From the second release on, a version compares with the one before it: `[0.8.0]: https://github.com/jeltehomminga/talkover/compare/v0.7.0...v0.8.0`.
 3. **The versions**: `static let version` in `ios/TalkOverRunner/Run.swift`, which every `start` line prints, and the version of the npm package in `package.json` and `package-lock.json`, which `npm version 0.7.0 --no-git-tag-version` sets. Raise it in `examples/jest/package-lock.json` too, and in the `url` of `packaging/homebrew/talkover.rb`. The workflow stops when one of them differs from the tag, and `npm test` checks that `package.json` and `Run.swift` agree. Raise it in the line `uses: jeltehomminga/talkover@v…` of `README.md` too: `npm test` checks that one as well.
-4. **Commit and push**: first the checks, `ios/test-run.sh`, `android/test-run.sh`, `tests/action-test.sh` and `npm test`, and what CI cannot do: one walk on an Android emulator from the packed file. `npm pack`, `npm install` that file in an empty folder, and there `npx talkover doctor` and `npx talkover walk --silent --max-steps 8`, with Android's Settings open and no simulator booted. When there is a new version of iOS: `walk --open` with a link of an app on a new simulator with that version, once before the tap on Open (exit code 2, and no lines) and once after it (a walk), because it reads messages in the simulator's log that Apple does not document. Then `git commit -s -m "TalkOver 0.7.0"`, merge it into `main` with a pull request, and wait until CI passes on `main`: the workflow stops without it. The merge also publishes the docs, so tag soon after.
+4. **Commit and push**: first the checks, `ios/test-run.sh`, `android/test-run.sh`, `tests/action-test.sh` and `npm test`, and what CI cannot do: one walk on an Android emulator from the packed file. `npm pack`, `npm install` that file in an empty folder, and there `npx talkover doctor` and `npx talkover walk --silent --max-steps 8`, with Android's Settings open and no simulator booted. To try a file before step 3, set `TALKOVER_BUILD_DIR` to an empty folder: it still has the version of the last release, and would build in the folder of that one. When there is a new version of iOS: `walk --open` with a link of an app on a new simulator with that version, once before the tap on Open (exit code 2, and no lines) and once after it (a walk), because it reads messages in the simulator's log that Apple does not document. And two web pages in Safari, because what makes their words right cannot be checked with the fakes, see [the web pages](#the-web-pages). Do not wait for the new version with that: see [a beta of iOS](#a-beta-of-ios). Then `git commit -s -m "TalkOver 0.7.0"`, merge it into `main` with a pull request, and wait until CI passes on `main`: the workflow stops without it. The merge also publishes the docs, so tag soon after.
 5. **Tag and push the tag**:
 
    ```sh
@@ -43,7 +43,52 @@ Every command and click on this page is for the maintainer alone: each one chang
    Commit and push the tap.
 8. **List the action on the GitHub Marketplace**: on GitHub, open the release, click the pencil (Edit), tick "Publish this Action to the GitHub Marketplace", keep the categories Continuous integration and Testing, and click "Update release". A release that `release.yml` makes is not listed by itself, so each release needs this. Do not use the "Draft a release" button that GitHub shows on the repo's page: it makes a new release. To take a version off the Marketplace, edit its release and untick the box.
 
+### The web pages
+
+With one booted simulator, in the folder of the repo. The first command serves the pages, in a terminal of its own:
+
+```sh
+python3 -m http.server 8125 --directory examples/web
+for page in headings problems; do bin/talkover walk "localhost:8125/$page.html" --out "$TMPDIR/$page.jsonl" && bin/talkover diff "examples/web/$page.jsonl" "$TMPDIR/$page.jsonl"; done
+```
+
+Both have to end with a `same` line. A `changed` line where a heading has no level, or where a text comes twice, means that something read the page before VoiceOver did: do not release. `examples/web/` has the lines of a good walk on iOS. Make them anew only when a page changes, or when a new version of iOS words something in another way.
+
 The tap is updated by hand for now: two lines a release, and `brew test` runs before users get the new version. A workflow that does it would need a token that can write to the tap repo, kept as a secret; that is worth it once releases come often.
+
+### A beta of iOS
+
+TalkOver reads three logs of iOS that Apple does not document, so a new iOS can word a line in another way. Do this when Xcode has a beta of a new iOS, and not only when that iOS is out. On a new simulator with the beta:
+
+1. The walk of step 4 with `--open` and a link of an app, before the tap on Open and after it.
+2. The two [web pages](#the-web-pages).
+3. Look at stderr. None of these sentences may be there. When one is, take the new words from the log, and add them next to the old ones in the function that reads it, in its filter and where it looks for them: older versions of iOS keep their words. Add a check to `ios/test-run.sh` or `ios/tests/main.swift`.
+
+With only this simulator booted, and within 5 minutes after the walk:
+
+| On stderr | Who reads the log | The log, after a walk |
+|---|---|---|
+| `iOS's log did not say that the page was opened`, `iOS did not open the page in Safari within 10 seconds`, or `iOS did not open the link within 10 seconds` | `find_links` in `ios/run.sh` | `xcrun simctl spawn booted log show --last 5m --style compact --predicate 'process == "SpringBoard" AND (eventMessage CONTAINS[c] "open" OR eventMessage CONTAINS[c] "alertItem")'` |
+| `Safari's log did not say whether the page is there` | `find_page` in `ios/run.sh` | `xcrun simctl spawn booted log show --last 5m --style compact --predicate 'process == "MobileSafari" AND subsystem == "com.apple.WebKit" AND eventMessage CONTAINS[c] "load"'` |
+| `VoiceOver's own log could not be read` | `listen` in `ios/run.sh`, and `VoiceLog.swift` | `xcrun simctl spawn booted log stream --level debug --style compact --predicate 'process == "vot"'`, in a second terminal during a walk: `log show` does not have most of these lines |
+
+Not every line has a sentence. This is what goes wrong when only that one has other words:
+
+| The line | Without it |
+|---|---|
+| SpringBoard, `Received request to open` | A web page: a walk after 10 seconds, and stderr says so. A link of an app: no walk, exit code 2 |
+| SpringBoard, `Received request to activate alertItem` | Before the tap on Open: exit code 2, and stderr says that iOS did not open the link. **Nothing on stderr** when the question comes after the app was opened: the walk can start on it |
+| SpringBoard, `Will deactivate alertItem` | After one answered question, each walk with a link of an app says that iOS asks, until the simulator is started again |
+| WebKit, `didCommitLoadForFrame`, or all lines with `did` | A walk after 10 seconds, or after 30 when it is all of them. stderr says so, but not that the server answered 404 |
+| WebKit, `didFinishLoadForFrame` | A walk after 10 seconds, and stderr says that the page still loads something |
+| WebKit, `didFailProvisionalLoadForFrame` or `loadAlternateHTML` | **Nothing on stderr.** When Safari cannot get a page, its error page is walked. Try it with an address that does not exist, such as `https://talkover.invalid`: that has to be exit code 2 |
+| WebKit, `didReceiveResponse` | **Nothing on stderr** about a page that the server does not have. Try `localhost:8125/none.html`, with the server of the web pages running: stderr has to say `The server answered 404` |
+| WebKit, `didStartProvisionalLoadForFrame` | **Nothing on stderr.** A page that goes on to another one is walked too early. A page that does not come in 30 seconds is walked all the same, and stderr says that the log did not say it |
+| WebKit, `didFailLoadForFrame` | A page that broke off is walked 10 seconds later, or not at all: exit code 2, and stderr says that it did not load |
+| WebKit, `loadRequest` | **Nothing on stderr.** An old tab that loads at the same time can be taken for the page |
+| WebKit, `didFinishDocumentLoadForFrame` | A page that never stops loading is not walked: exit code 2, and stderr says that it did not load |
+| VoiceOver, `SEND req`, `ElementMovement decision` or `Will set element` | Texts can be cut off at 64 characters, and stderr says so |
+| VoiceOver, how both of the last two describe an element | **Nothing on stderr.** `moved` is `null` more often, so a list of rows with the same words can end too early, and a question of iOS over a page is not noticed |
 
 ## npm
 

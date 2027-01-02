@@ -29,7 +29,9 @@ tests/action-test.sh
 
 `ios/test-run.sh` takes under a minute. It checks how the ring and the end of a walk are found, on drawn pictures, which elements a walk missed, the form of the JSON lines, and `run.sh` with fakes of Xcode's commands. `tests/action-test.sh` checks the script of the GitHub Action, with a fake `talkover`, in a second. Run both before every pull request.
 
-`android/test-run.sh` takes about a minute. It checks a walk on Android with a fake `adb`. Without the Android SDK and a JDK it leaves out the check of the build, and says so. Run it when you change `android/` or `bin/talkover`.
+While you work on one part of iOS, `ios/test-run.sh a_web_page` runs only that group of checks; a name that does not exist gives the list.
+
+`android/test-run.sh` takes about a minute. It checks a walk on Android with a fake `adb`, and runs one group of checks in the same way: `android/test-run.sh a_page`. Without the Android SDK and a JDK it leaves out the check of the build, and says so. Run it when you change `android/` or `bin/talkover`.
 
 The npm package, in `src/`, needs the Node version of `.node-version` (24.24.0). Its tests start a fake `run.sh`, and need no simulator either:
 
@@ -63,7 +65,7 @@ TalkOver is under the [Apache License 2.0](LICENSE). What you send comes in unde
 
 ## When VoiceOver or TalkBack said something odd
 
-Open an issue with the form "VoiceOver or TalkBack said something odd". Give the versions of iOS and Xcode, or of Android and TalkBack, the app or a small example that shows it, what you expected to hear, and the JSON lines of the walk. Remove private data from the lines and pictures first: names, addresses, account numbers, anything from a real user.
+Open an issue with the form "VoiceOver or TalkBack said something odd". Give the versions of iOS and Xcode, or of Android and TalkBack, and for a web page that of the browser, the app, the HTML of the page or a small example that shows it, what you expected to hear, and the JSON lines of the walk. Remove private data from the lines and pictures first: names, addresses, account numbers, anything from a real user.
 
 A walk writes what the screen reader said and does not judge it. So tell us what you expected, and why.
 

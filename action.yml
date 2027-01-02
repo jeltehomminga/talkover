@@ -14,7 +14,7 @@ inputs:
     description: The UDID of a booted simulator with iOS 27.2 or later, with the app open on the screen to walk.
     required: true
   bundle-id:
-    description: The bundle ID of the app.
+    description: The bundle ID of the app. The action walks an app, and no web page.
     required: true
   max-moves:
     description: The walk stops after this many moves forward.

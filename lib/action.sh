@@ -15,9 +15,11 @@ wait=${TALKOVER_ACTION_WAIT:-60} # seconds before the second walk; the tests set
 
 # The app's texts become markdown in which nothing is markup: every ASCII punctuation mark as a character
 # reference, also a | that would end a table cell, and a line break as <br>. In <code>, GitHub makes no emoji,
-# mention or issue link of it.
+# mention or issue link of it. A character of an icon font shows as nothing, so it is written out, as in a walk's list.
 defs='
-def md: tostring | gsub("(?<c>[!-/:-@\\[-`{-~])"; "&#\(.c | explode[0]);") | gsub("\r\n|\r|\n"; "<br>")
+def hex: [recurse(if . > 15 then . / 16 | floor else empty end) % 16 | "0123456789ABCDEF"[.:. + 1]] | reverse | add;
+def md: tostring | gsub("(?<icon>\\p{Co})"; "(icon U+\(.icon | explode[0] | hex))")
+  | gsub("(?<c>[!-/:-@\\[-`{-~])"; "&#\(.c | explode[0]);") | gsub("\r\n|\r|\n"; "<br>")
   | gsub("[[:cntrl:]]"; " ");
 def where: if .type == "stay" then "stay" else .index | md end;
 def said: if .utterance == null then "*nothing*"
@@ -96,8 +98,17 @@ if [[ $(jq -r .reason <<< "$end" 2> /dev/null) == error ]]; then
 fi
 echo "lines=$lines" >> "$output"
 
-[[ -n $end ]] && jq -r "$defs"'"The walk ended: \(.reason | md), after \(.steps | md) steps."
-  + if .message then " " + (.message | md) else "" end' <<< "$end" >> "$summary"
+reader=$(jq -r 'select(.type == "start") | if .platform == "android" then "TalkBack" else "VoiceOver" end' "$lines" 2> /dev/null)
+[[ -n $end ]] && jq -r --arg reader "$reader" "$defs"'
+  def names: map("<code>\(.label | md)</code>") | join(", ");
+  "The walk ended: \(.reason | md), after \(.steps | md) steps." + if .message then " " + (.message | md) else "" end,
+  (.notReached // empty | {before, between, after} | map_values(. // [])
+    | (.before + .between + .after | length) as $count | "",
+    "**\($reader) was not on \($count) element\(if $count == 1 then "" else "s" end) that the tree of the app has.**"
+      + if .before != [] then " Above the first stop: \(.before | names)." else "" end
+      + if .between != [] then " Between or beside the stops: \(.between | names)." else "" end
+      + if .after != [] then " Below the last stop: \(.after | names)." else "" end
+      + " Walk again, unless your app hides them on purpose.")' <<< "$end" >> "$summary"
 if ((code)); then
   note ""
   note "The walk failed. What it said:"
@@ -106,7 +117,7 @@ if ((code)); then
   finish error 1
 fi
 note ""
-note "| Stop | $(jq -r 'select(.type == "start") | if .platform == "android" then "TalkBack" else "VoiceOver" end' "$lines") said |"
+note "| Stop | $reader said |"
 note "|---|---|"
 jq -r "$defs"'select(.type == "step" or .type == "stay") | "| \(where) | \(said) |"' "$lines" >> "$summary"
 
@@ -127,6 +138,8 @@ note "Compared with $(md "$INPUT_BASELINE"): $(jq -r \
   '"**\(.type)**, \(.added) added, \(.removed) removed, \(.changed) changed, \(.unchanged) the same."' <<< "$counts")"
 ((code == 0)) && finish same 0
 note ""
+# A walk that an older TalkOver saved can differ although the app did not change: diff says so.
+[[ -s $out/diff.log ]] && note "$(md "$(cat "$out/diff.log")")" && note ""
 note "| Change | Before | After |"
 note "|---|---|---|"
 jq -r "$defs"'select(.before or .after) | "| \(.type) | \(cell(.before; .after)) | \(cell(.after; .before)) |"' \

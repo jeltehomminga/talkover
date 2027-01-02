@@ -7,13 +7,15 @@ import XCTest
 final class Screen {
   let statusBar: Double
   private let isDark = XCUIDevice.shared.appearance == .dark
+  private let onPage: Bool
   private let pictures: URL?
   private var last, before: Sight
   private var lastShot: XCUIScreenshot?
   private var kept = 0
 
   /// Call this before VoiceOver is on. With `pictures`, the screen as it is now goes there as `before.png`.
-  init(pictures: String?) throws {
+  init(pictures: String?, onPage: Bool) throws {
+    self.onPage = onPage
     // The status bar belongs to SpringBoard and not to the app.
     let bar = XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.firstMatch
     let frame = bar.exists ? bar.frame : .zero
@@ -31,9 +33,12 @@ final class Screen {
     // Only one screenshot at a time stays in memory.
     if pictures != nil { lastShot = shot }
     if !again { before = last }
-    last = Sight(picture, after: before, sameWords: sameWords)
+    last = Sight(picture, after: before, sameWords: sameWords, onPage: onPage)
     return (last.moved(since: before, statusBar: statusBar), last.ring)
   }
+
+  /// Whether nothing on the screen changed between the last two pictures, except VoiceOver's rings.
+  var stoodStill: Bool { last.stoodStill(since: before, statusBar: statusBar) }
 
   /// Writes the screenshot of the last look as 001.png, 002.png and so on, and gives its name. Nil without a folder.
   func keepLast() throws -> String? {

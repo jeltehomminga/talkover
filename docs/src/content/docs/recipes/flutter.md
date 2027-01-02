@@ -122,4 +122,4 @@ On iOS:
 
 - **Frames can end between two pixels.** A text can be 27.84 points wide. TalkOver finds the `ring` there since 0.11.1, rounded to whole pixels: in the basket, all 8 stops had a `ring`, and a walk past three buttons "Edit" in a row went on to the last element. Older versions often give `null`, and can end a walk early at neighbours with the same words. With three or four such sides, `ring` is still `null`. See [Limits](/talkover/limits/).
 - **An image without a `semanticLabel` is no stop.** VoiceOver passes it by, so a walk does not show it. `talkover tree` does, as an `image` with an empty label.
-- **A list was walked to its end.** In a `ListView` of 30 rows with different words, VoiceOver was on every row, in four walks. Only 13 of its 31 stops had a `ring`: at nearly all others, VoiceOver's Caption Panel lay over the element. The words are not affected.
+- **A list was walked to its end.** In a `ListView` of 30 rows with different words, VoiceOver was on every row, in four walks. With the Caption Panel on, only 13 of its 31 stops had a `ring`: at nearly all others, the panel lay over the element. The words are not affected.

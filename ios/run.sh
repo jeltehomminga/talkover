@@ -18,10 +18,14 @@ here=${0:A:h} # the folder of this script; inside a function $0 is the function'
 oldest=27.2 # of Xcode and iOS that run.sh accepts; later ones too, also a later major version
 why="On 27.0 VoiceOver breaks after it was turned off and on, which every walk does; 27.1 was never tried."
 link_limit=10 # seconds for a link to open and for the screen to stand still
+page_limit=30 # seconds for a web page to load
+page_steps=500 # of a walk of a web page, without --max-steps
+safari=com.apple.mobilesafari
+way_limit=20 # seconds without a stop, after which a walk says that VoiceOver has not come to the first one yet
 limits=https://jeltehomminga.github.io/talkover/limits/#what-voiceover-can-get-wrong
 kinds=(contrast elementDetection hitRegion sufficientElementDescription dynamicType textClipped trait)
 me=${TALKOVER_COMMAND:-$0} # what the usage and the help call this command: bin/talkover hands over its own name
-usage="Usage: $me walk [--udid <udid>] [--bundle-id <id>] [--open <link>] [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--text] [--out file]
+usage="Usage: $me walk [<address>] [--udid <udid>] [--bundle-id <id>] [--open <link>] [--max-repeats n] [--max-silent n] [--max-steps n] [--pause seconds] [--pictures folder] [--captions] [--text] [--out file]
        $me audit [--udid <udid>] [--bundle-id <id>] [--kinds contrast,hitRegion] [--out file]
        $me tree [--udid <udid>] [--bundle-id <id>] [--out file]
        $me turn [--udid <udid>] --orientation portrait|landscape
@@ -29,16 +33,20 @@ usage="Usage: $me walk [--udid <udid>] [--bundle-id <id>] [--open <link>] [--max
        $me --version
 Without --udid, a command uses the simulator in TALKOVER_UDID, or else the one booted simulator with iOS $oldest or later;
 without --bundle-id, the app in front.
+<address> is a web page, such as https://example.com or localhost:3000: it opens in Safari, and the walk goes from the
+first to the last element of the page, at most $page_steps steps. Put quotes around an address with ? or &.
 --open opens a link first, such as basket://orders, and walks when its app is in front and the screen stands still,
 or after about $link_limit seconds all the same.
 When no simulator is booted, walk and doctor of ${TALKOVER_COMMAND:-bin/talkover} use the one Android emulator that runs. ${TALKOVER_COMMAND:-bin/talkover} help --android has the rest.
 The kinds, all by default: ${(j:, :)kinds}.
 --max-moves is another name for --max-steps: the walk stops after that many moves, 200 by default.
+--captions shows at the bottom of the screen what VoiceOver says, also in the pictures: it turns iOS's Caption Panel on for the walk.
 --out writes the JSON lines into that file, made or overwritten, instead of stdout.
 --text prints the list that a terminal gets, also into a pipe or a file; with --out the JSON lines go into the file and the list to stdout."
 help="$usage
 
 Examples, with your app open on a booted simulator:
+  $me walk https://example.com
   $me doctor
   $me walk --max-steps 12 --pictures \"\$TMPDIR/walk\"
   $me audit --kinds contrast,hitRegion
@@ -47,10 +55,11 @@ To compare two walks, without a simulator: ${TALKOVER_COMMAND:-${here:h}/bin/tal
 In a terminal, walk prints the words of each stop, and doctor a list. Into a file or a pipe they print JSON lines, as the other commands always do. Messages go to stderr: https://jeltehomminga.github.io/talkover/json-output/
 Exit codes:
   0      the command ran to its end, also at a limit or with an incomplete audit; doctor: every check passed
-  1      it could not run (a wrong option, a held lock, a failed build), ended with an error or was stopped. stderr says why
+  1      it could not run (a wrong option, a held lock, a failed build), ended with an error or was stopped, or
+         VoiceOver got stuck before the end of a web page. stderr says why
   2      not ready: Xcode older than $oldest, the simulator not booted, not found or older than iOS $oldest, none or
          several booted without --udid, not one app in front without --bundle-id, a link that did not open or that iOS
-         asks about; doctor: a check failed. stderr says why
+         asks about, a web page that did not load; doctor: a check failed. stderr says why
   128+n  signal n came during the checks or the build, before the runner started; 130 for Ctrl-C"
 usage+=$'\n'"$me --help gives examples and the exit codes."
 
@@ -69,7 +78,8 @@ not_ready() { # this Mac or the simulator is not ready for a run
 
 # The checks that a run and doctor share. Each one leaves what is wrong in $problem.
 check_udid() {
-  problem="$option[--udid]${from:+, $from,} is not the UDID of a simulator. xcrun simctl list devices shows them."
+  local LC_ALL=C # so that bytes that are no UTF-8 do not stop the match
+  problem="$(public "$option[--udid]" "What you gave")${from:+, $from,} is not the UDID of a simulator. xcrun simctl list devices shows them."
   [[ $udid =~ '^[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}$' ]]
 }
 
@@ -127,7 +137,8 @@ find_front() {
 
 # What SpringBoard, which draws the home screen and its questions, has logged about links: the last one that was opened
 # in $opened and its app in $opener, and $asks when a question "Open in …?" is up. The log is the same in every language.
-# Apple does not document these messages, and they were seen on iOS 27.2 only: without one that the link was opened, no walk.
+# Apple does not document these messages, and they were seen on iOS 27.2 and 27.3 only: without one that the link was opened,
+# no walk, except of a web address that Safari takes, see open_link.
 find_links() { # from when: --last boot, or --start and a time
   local line pid
   local -A up
@@ -148,29 +159,148 @@ find_links() { # from when: --last boot, or --start and a time
   asks=${(k)up}
 }
 
-# Opens the link of --open, and waits until its app is in front and the screen stands still, at most $link_limit seconds.
-open_link() {
-  local before last= now= still shot name began=$EPOCHSECONDS started
-  local question="iOS asks \"Open in …?\" on the simulator, so no walk was made. Tap Open there, which is needed once for each app, and walk again."
-  # Since the boot, for a question that is up already. After 14 days that took 20 seconds, so later ones begin here.
+# What WebKit has logged since $1 about the page that the link loads in Safari. $page is asked (and no more is known),
+# coming, shown (all of its HTML is in, and more is to come), there, failed, or nothing when the log does not say;
+# $page_error is the reason, and $page_status what the server answered. Not by the tree of Safari: see Walk.swift. Apple
+# does not document these messages either; seen on iOS 27.2 and 27.3. $old_safari is the process of the Safari that was
+# stopped.
+find_page() {
+  local line process= tab= linked= alternate= committed= ended= id next=0 # pages that were asked for and have not taken the place of this one
+  local -A answered # by the number of the page in its process
+  local -a match mbegin mend
+  page= page_error= page_status=
+  for line in "${(@f)$(xcrun simctl spawn "$udid" log show --start @$1 --style compact --predicate 'process == "MobileSafari" AND
+    subsystem == "com.apple.WebKit" AND (eventMessage CONTAINS "WebPageProxy::did" AND eventMessage CONTAINS "isMainFrame=1" OR
+    eventMessage CONTAINS "WebPageProxy::loadRequest:" OR eventMessage CONTAINS "WebPageProxy::loadAlternateHTML" OR
+    eventMessage CONTAINS "WebResourceLoader::didReceiveResponse")' 2> /dev/null)}"; do
+    [[ $line =~ 'MobileSafari\[([0-9]+):' && $match[1] != $old_safari ]] || continue
+    if [[ $match[1] != $process ]]; then
+      process=$match[1] tab= linked= alternate= ended= next=0 page= page_error= page_status= answered=()
+    fi
+    [[ $line =~ 'webPageID=([0-9]+)' ]] && id=$match[1]
+    [[ $line != *::didCommitLoadForFrame:* ]] || committed=1 # of any tab: this iOS has that line
+    if [[ $line =~ 'pageProxyID=([0-9]+)' ]]; then
+      # Safari can load an old tab again at the same time. It asks only for the page of the link with loadRequest.
+      if [[ -z $linked && $line == *::loadRequest:* ]]; then
+        linked=1 tab=$match[1] alternate= next=0 page=asked
+      elif [[ -z $tab && $line == *::didStartProvisionalLoadForFrame:* ]]; then
+        tab=$match[1] page=coming
+      fi
+      [[ $match[1] == $tab ]] || continue
+    fi
+    case $line in
+      *::didStartProvisionalLoadForFrame:*) # Safari's own error page comes right after loadAlternateHTML, and is no next one
+        [[ -n $alternate ]] || { ((next += 1)); ended=; [[ $page != asked ]] || page=coming; }
+        alternate=
+        ;;
+      *::loadAlternateHTML*) alternate=1 page=failed ;;
+      *::didReceiveResponse:*) # the last one before the page is shown is its own, after every redirect
+        [[ $line =~ 'httpStatusCode=([0-9]+)' ]] && answered[$id]=$match[1]
+        ;;
+      *::didCommitLoadForFrame:*)
+        [[ $next == 0 && $page == failed ]] || page=begun page_status=$answered[$id]
+        next=0
+        ;;
+      *::didFinishDocumentLoadForFrame:*) ended=1; [[ $page != begun ]] || page=shown ;;
+      *::didFinishLoadForFrame:*) ended=1; [[ $page != (begun|shown) ]] || page=there ;;
+      *::didFail*willInternallyHandleFailure=1*) ;; # Safari tries again
+      *::didFailProvisional*) # the next page does not come, such as a download, or another one comes in its place (-999)
+        ((next == 0)) || ((next -= 1))
+        [[ $line =~ 'domain=([A-Za-z]+), code=(-?[0-9]+)' ]] && page_error="$match[1] $match[2]"
+        [[ $page != coming || $page_error == *" -999" ]] || page=failed
+        ;;
+      *::didFail*) # the page broke off: what is there of it stays, unless its HTML was not in. -999: a script stopped it
+        [[ $line =~ 'domain=([A-Za-z]+), code=(-?[0-9]+)' ]] && page_error="$match[1] $match[2]"
+        [[ $page != begun || $page_error == *" -999" ]] || page=failed
+        [[ $page != (begun|shown) ]] || page=there
+        ;;
+    esac
+  done
+  [[ $next == 0 && $page != begun ]] || page=coming
+  [[ $page != coming || -z $ended || -n $committed ]] || page= # it came in and never began: this iOS has other words for that
+}
+
+# Waits until Safari has the page, at most $page_limit seconds since $2. Each look at the log is a command of its own, so
+# the time counts from its start. A page whose HTML is in and that goes on loading something is no reason to refuse.
+wait_for_page() { # since when to read the log, and the second in which the link opened
+  local now shown=
+  while now=$EPOCHREALTIME; find_page $1; [[ $page != (there|failed) ]]; do
+    [[ $page != (asked|coming) ]] || shown=
+    [[ $page != shown ]] || : ${shown:=$now}
+    # A page that Safari asked for starts within seconds, also when its server is slow.
+    if { [[ -z $page ]] && ((now - $2 >= link_limit)) } || { [[ $page == asked ]] && ((now - $2 >= page_limit)) }; then
+      [[ -n $told ]] || say "Safari's log did not say whether the page is there, as can happen on an iOS later than 27.3. The walk starts all the same."
+      told=1
+      return
+    fi
+    if [[ -n $shown ]] && ((now - shown >= link_limit || now - $2 >= page_limit)); then
+      [[ -n $told ]] || say "The page is there, and still loads something. The walk starts all the same."
+      told=1
+      return
+    fi
+    ((now - $2 < page_limit)) || not_ready "The page did not load within $page_limit seconds: $shown_link"
+    sleep 0.3
+  done
+  [[ $page != failed ]] || not_ready "Safari could not get the page, so no walk was made: $shown_link ($page_error)"
+}
+
+# Reads since the boot, for a question that is up already. After 14 days that took 20 seconds, so it is done once.
+look_back() {
   (zselect -t 200; kill -0 $$ 2> /dev/null && say "Reading the simulator's log for a question \"Open in …?\" that is up already. When it has not been restarted for days, that can take half a minute.") > /dev/null 9>&- &
   find_links --last boot
   kill $! 2> /dev/null
-  [[ -z $asks ]] || not_ready "$question" # another link would only add a question
-  before=$opened
-  found=$(xcrun simctl openurl "$udid" "$option[--open]" 2>&1) || not_ready "The link was not opened. simctl says: $found"
+}
+
+# Opens the link of --open or the address, and waits until its app is in front and the screen stands still, at most
+# $link_limit seconds. In Safari it waits for the page first.
+open_link() {
+  local before last= now= still shot name began=$EPOCHSECONDS started opened_at= old_safari= first_page= told= on_web= app
+  local question="iOS asks \"Open in …?\" on the simulator, so no walk was made. Tap Open there, which is needed once for each app, and walk again."
+  check_server
+  if [[ ${(L)option[--open]} == (http|https)://* && ${option[--bundle-id]:-$safari} == $safari ]]; then # not when an app has to take it
+    on_web=1
+    # The same address goes back to the tab that has it, where the words can be spoiled, see Walk.swift; and every open
+    # tab can talk along. After a stop the tabs are still there, and quiet.
+    old_safari=$(xcrun simctl spawn "$udid" launchctl list 2> /dev/null | sed -n "s/^\([0-9]*\)	.*UIKitApplication:$safari\[.*/\1/p")
+    xcrun simctl terminate "$udid" $safari &> /dev/null
+  else
+    look_back
+    [[ -z $asks ]] || not_ready "$question" # another link would only add a question
+    before=$opened
+  fi
+  found=$(xcrun simctl openurl "$udid" "$option[--open]" 2>&1) || {
+    # simctl names the link, in a spelling of its own.
+    [[ $shown_link == $option[--open] ]] || found=${(F)${(f)${found//"$option[--open]"/$shown_link}}:#*[/@]*}
+    not_ready "The link was not opened. simctl says: ${found:-nothing that can be shown here}"
+  }
   SECONDS=0
   while started=$SECONDS; find_links --start @$began; [[ -z $asks && ( -z $opened || $opened == $before ) ]]; do
-    ((started < link_limit)) || not_ready "iOS did not open the link within $link_limit seconds, or its log did not say so, as can happen right after a start or on an iOS later than 27.2. Open the screen yourself, and walk without --open."
+    if ((started >= link_limit)); then
+      [[ -n $on_web ]] || not_ready "iOS did not open the link within $link_limit seconds, or its log did not say so, as can happen right after a start or on an iOS later than 27.3. Open the screen yourself, and walk without --open."
+      find_front # Safari was stopped, so when it is in front, the address opened it
+      (($front[(Ie)$safari])) || not_ready "iOS did not open the page in Safari within $link_limit seconds${front:+: in front is ${(j:, :)front}}. Open the page in Safari yourself, and walk without an address."
+      say "iOS's log did not say that the page was opened, as can happen right after a start or on an iOS later than 27.3. The walk starts all the same."
+      opener=$safari
+      break
+    fi
     sleep 0.2
   done
   [[ -z $asks ]] || not_ready "$question"
-  [[ $opener == ${option[--bundle-id]:-$opener} ]] || not_ready "The link opened $opener, and not $option[--bundle-id]."
+  [[ $opener == ${option[--bundle-id]:-$opener} ]] || not_ready "The link opened $opener, and not $option[--bundle-id].${address:+ To walk the app, use --open.}"
+  if [[ -n $on_web && $opener != $safari ]]; then # an app took it, so a question can have been over that app all along
+    app=$opener
+    look_back
+    opener=$app
+    [[ -z $asks ]] || not_ready "$question"
+  fi
+  opened_at=$EPOCHREALTIME
   SECONDS=0 # the app and the screen get all of their time, however long the log took
   while find_front; [[ $front != $opener ]]; do
     ((SECONDS < link_limit)) || not_ready "The link opened $opener, but that app is not in front${front:+: ${(j:, :)front}}."
     sleep 0.5
   done
+  [[ $opener != $safari ]] || { wait_for_page $began $opened_at; first_page=$page; }
+  SECONDS=0
   shot=$(mktemp -d) || exit 1
   for name in INT TERM HUP; do trap "rm -rf ${(q)shot}; trap - $name; kill -$name $$" $name; done # it shows the app
   still=$EPOCHREALTIME
@@ -184,11 +314,65 @@ open_link() {
   done
   rm -rf "$shot"
   trap - INT TERM HUP
+  if [[ $opener == $safari ]]; then
+    find_page $began # once more: a page can send on to another one
+    [[ $page == (there|$first_page) ]] || wait_for_page $began $opened_at
+    ((${page_status:-200} < 400)) || say "The server answered $page_status. The walk is of the page that it sent with it."
+  fi
   ((EPOCHREALTIME - still >= 1.5)) || say "The screen did not stand still within $link_limit seconds after the link. The walk starts all the same."
+  app=$opener
   find_links --start @$began
+  : ${opener:=$app} # when the log does not say it
   [[ -z $asks ]] || not_ready "A question \"Open in …?\" came up over the app, so no walk was made. Answer it on the simulator, and walk again."
   [[ -n $option[--bundle-id] ]] || say "No --bundle-id: using $opener, the app that the link opened."
   option[--bundle-id]=$opener
+}
+
+# An address for a message, as stderr is kept in CI: without a name and a password, and without what comes after ? or #.
+# $2 in its place when it can have one of them anywhere else, as in https://me:pass/word@example.com. ios/run.sh and
+# android/run.sh have the same lines.
+public() {
+  setopt local_options extended_glob
+  local LC_ALL=C # so that bytes that are no UTF-8 do not stop the match
+  local scheme=${(M)1#[A-Za-z][A-Za-z0-9+.-]#://}
+  local rest=${1#"$scheme"}
+  local host=${rest%%[/?\#]*}
+  local after=${${rest#"$host"}%%[?\#]*}
+  host=${host##*@}
+  local shown=$scheme$host$after
+  # A late @ is fine in https://example.com/@name and https://example.com/?mail=me@example.com.
+  if [[ -z $shown || $host == *:*[^0-9]* || $host == (|*:) && $after == *:* || $shown == *%3[Aa]*%40* ||
+    $rest == *[/?\#]*@* && ( $rest == *:*@* || $after == *[^/]@* || $host != (*.*|localhost) ) ]]; then
+    shown=$2
+  fi
+  print -r -- "$shown"
+}
+whole="Write the whole address, such as https://example.com. In a name and a password, write / as %2F, ? as %3F and # as %23."
+hidden="an address that is not shown, because it can hold a password (write / in one as %2F, ? as %3F and # as %23)"
+
+# Takes an address as the link to open, in Safari. Fails when $1 is none.
+take_address() {
+  [[ -z $address ]] || fail "Give one address, not two." # first: the second can be the rest of a password with a space
+  local LC_ALL=C word=$1 small=${(L)1} shown=$(public "$1") scheme=https # LC_ALL as in public
+  if [[ $small =~ '^(localhost|127\.0\.0\.1)(:[0-9]+)?([/?#].*)?$' ]]; then
+    word=http://$1
+  elif [[ $small != (http|https)://?* ]]; then
+    [[ $small != [a-z]*://?* ]] || fail "Give a link of an app to --open: --open ${shown:-basket://orders}"
+    [[ $1 != *@* || -n $shown ]] || fail "$whole"
+    # A server at home mostly has a port or a number, and no certificate.
+    [[ ! ${(L)shown} =~ '^([a-z0-9.-]+:[0-9]+|([0-9]+\.){3}[0-9]+)([/?#].*)?$' ]] || scheme=http
+    [[ $scheme == https && $small != [^-/.]*.[a-z0-9]* ]] || fail "Write $scheme://${shown:-example.com} for a web page."
+    return 1
+  fi
+  address=$word
+}
+
+# Nobody listens at an address of this Mac: say so, in place of Safari's error page. nc only connects, and asks for nothing.
+check_server() {
+  local LC_ALL=C # as in public
+  local -a match mbegin mend
+  [[ ${(L)option[--open]} =~ '^(http(s?)://(localhost|127\.0\.0\.1)(:([0-9]+))?)([/?#].*)?$' ]] || return 0
+  /usr/bin/nc -z -G 5 $match[3] ${match[5]:-${${match[2]:+443}:-80}} &> /dev/null || not_ready "Nothing answers at $match[1] on this Mac."
 }
 
 lock() { print -r -- "$(getconf DARWIN_USER_CACHE_DIR)/talkover-$udid.lock"; }
@@ -307,7 +491,7 @@ command=$1
 case $command in
   walk)
     method=testWalk
-    allowed=(--udid --bundle-id --open --max-repeats --max-silent --max-moves --max-steps --pause --pictures --text --out)
+    allowed=(--udid --bundle-id --open --max-repeats --max-silent --max-moves --max-steps --pause --pictures --captions --text --out)
     required=()
     stopping="Turning VoiceOver off can take up to 20 seconds."
     ;;
@@ -344,36 +528,47 @@ case $command in
   *) fail "$usage" ;;
 esac
 shift
+address=
 typeset -A option=(--max-repeats 2 --max-silent 3 --max-moves 200 --pause 0 --kinds ${(j:,:)kinds} --pictures '')
 given=()
 while (($#)); do
   [[ $1 != (--help|-h) ]] || { print -r -- "$help"; exit 0; }
-  (($allowed[(Ie)$1])) || fail "Unknown option: $1"$'\n'"$usage"
-  [[ $1 != --text ]] || { given+=($1); shift; continue; }
+  [[ $command != walk || $1 == -* ]] || ! take_address "$1" || { shift; continue; }
+  (($allowed[(Ie)$1])) || { [[ $1 != --* ]] || set -- "${1%%=*}"; fail "Unknown option: $(public "$1" "a word that is not shown here")"$'\n'"$usage"; }
+  [[ $1 != --(text|captions) ]] || { given+=($1); shift; continue; }
   [[ -n $2 && $2 != --* ]] || fail "$1 needs a value."
   option[$1]=$2 given+=($1)
   shift 2
 done
+if [[ -n $address ]]; then
+  [[ -z $option[--open] ]] || fail "Give an address or --open, not both."
+  option[--open]=$address
+  : ${option[--bundle-id]:=$safari}
+fi
+[[ $option[--open] != *$'\n'* ]] || fail "A link has no line breaks."
+# The runner and its log would have it as it is.
+[[ $option[--bundle-id] != *[^A-Za-z0-9._-]* ]] || fail "--bundle-id has to be the ID of an app, such as com.example.app."
+shown_link=$(public "$option[--open]" "$hidden")
 for name in $required; do
   [[ -n $option[$name] ]] || fail "$usage"
 done
 [[ -z $option[--orientation] || $option[--orientation] == (portrait|landscape) ]] ||
-  fail "--orientation has to be portrait or landscape, not $option[--orientation]."
+  fail "--orientation has to be portrait or landscape, not $(public "$option[--orientation]" this)."
 (($given[(Ie)--max-steps] && $given[(Ie)--max-moves])) && fail "Give --max-steps or --max-moves, not both: they are the same."
 for name in --max-repeats --max-silent --max-moves ${given[(r)--max-steps]}; do
-  [[ $option[$name] =~ '^[1-9][0-9]{0,8}$' ]] || fail "$name has to be a whole number from 1, not $option[$name]."
+  [[ $option[$name] =~ '^[1-9][0-9]{0,8}$' ]] || fail "$name has to be a whole number from 1, not $(public "$option[$name]" this)."
 done
 option[--max-moves]=${option[--max-steps]:-$option[--max-moves]}
 [[ $option[--pause] =~ '^([0-9](\.[0-9]+)?|10(\.0+)?)$' ]] ||
-  fail "--pause has to be a number of seconds from 0 to 10, not $option[--pause]."$'\n'"$usage"
+  fail "--pause has to be a number of seconds from 0 to 10, not $(public "$option[--pause]" this)."$'\n'"$usage"
 typeset -U asked=("${(@s:,:)option[--kinds]}") # quotes and @ keep an empty name, so that it is refused
 for name in "$asked[@]"; do
-  (($kinds[(Ie)$name])) || fail "Unknown kind: \"$name\""$'\n'"$usage"
+  (($kinds[(Ie)$name])) || { [[ $option[--kinds] != *@* ]] || name=; fail "Unknown kind: \"$(public "$name")\""$'\n'"$usage"; }
 done
 from= # where the device came from, when not from --udid
 [[ -n $option[--udid] || -z $TALKOVER_UDID ]] || option[--udid]=$TALKOVER_UDID from="from TALKOVER_UDID"
 udid=${(U)option[--udid]}
-[[ -z $from ]] || say "No --udid: using $option[--udid], $from."
+[[ -z $from ]] || say "No --udid: using $(public "$option[--udid]" "what it has"), $from."
 [[ $command == doctor ]] && doctor
 if [[ -z $udid ]]; then
   find_booted
@@ -408,6 +603,12 @@ if (($allowed[(Ie)--bundle-id])) && [[ -z $option[--bundle-id] ]]; then
   (($#front == 1)) || not_ready "Give --bundle-id: $#front apps are in front: ${(j:, :)front}."
   option[--bundle-id]=$front[1]
   say "No --bundle-id: using $front[1], the app in front."
+fi
+on_page= browser_version=
+if [[ $command == walk && $option[--bundle-id] == $safari ]]; then
+  on_page=1
+  (($given[(Ie)--max-steps] || $given[(Ie)--max-moves])) || option[--max-moves]=$page_steps
+  browser_version=$(plutil -extract CFBundleShortVersionString raw "$(xcrun simctl get_app_container "$udid" $safari 2> /dev/null)/Info.plist" 2> /dev/null) || browser_version=
 fi
 
 [[ -z $pictures ]] || mkdir -p -- "$pictures" || fail "The folder for the pictures cannot be made: $pictures"
@@ -457,6 +658,8 @@ start() {
     TEST_RUNNER_TALKOVER_PICTURES=$pictures \
     TEST_RUNNER_TALKOVER_ORIENTATION=$option[--orientation] \
     TEST_RUNNER_TALKOVER_KINDS=${(j:,:)asked} \
+    TEST_RUNNER_TALKOVER_BROWSER_VERSION=$browser_version \
+    TEST_RUNNER_TALKOVER_VOICE_LOG=$run/voice.ndjson \
       /usr/bin/perl -MPOSIX=setsid -e 'setsid; exec @ARGV or die' \
       xcodebuild test-without-building -xctestrun "$product" -destination "platform=iOS Simulator,id=$udid" \
       "-only-testing:TalkOverRunner/VoiceOverTests/$1" -parallel-testing-enabled NO \
@@ -464,6 +667,20 @@ start() {
       < /dev/null >> "$log" 2>&1 &
     print $!
   )
+}
+
+# VoiceOver's own log, which has its words whole, and the element: VoiceLog.swift reads it. The `log` in the simulator
+# lives on when simctl goes, so its predicate holds a name of this run, by which it is ended. In a session of its own, as
+# in start, so that it ends also after a kill -9 of this script or of its group. LC_ALL=C: otherwise pkill -f breaks off
+# over another program with bytes in its command that are no text.
+listen() {
+  : > "$run/voice.ndjson"
+  /usr/bin/perl -MPOSIX=setsid -e 'setsid; exec @ARGV or die' /bin/zsh -f -c '
+    xcrun simctl spawn $1 log stream --level debug --style ndjson --predicate "process == \"vot\" AND (
+      eventMessage BEGINSWITH \"SEND req\" OR eventMessage BEGINSWITH \"Will set element\" OR
+      eventMessage BEGINSWITH \"ElementMovement decision\") AND eventMessage != \"talkover-log-$2\"" >> $3 &
+    while kill -0 $2 && [[ -e $3 ]]; do sleep 0.2; done
+    for try in 1 2 3; do LC_ALL=C pkill -f "talkover-log-$2\""; sleep 0.5; done' zsh "$udid" $$ "$run/voice.ndjson" < /dev/null &> /dev/null 3<&- 4>&- 9>&- &
 }
 
 stop() {
@@ -476,8 +693,10 @@ stop() {
 # Prints what the runner wrote since the last time: to a terminal, and with --text, only the words of a walk, for a person.
 [[ $command == walk && -t 1 ]]
 for_person=$((! $? || text_too))
+text= last= # not from the environment of the caller
 copy() {
   local result=0 chunk words
+  local -a stops
   while ((result == 0)); do
     if ((for_person)); then
       sysread -i 3 chunk
@@ -491,51 +710,111 @@ copy() {
   if [[ $text == *$'\n'* ]]; then
     # A stay line counts when its words are new, so the line before comes along. The words come from the app: no
     # control character of them may reach the terminal.
-    words=$(print -r -- "$last${text%$'\n'*}" | jq -rs --argjson from $(($#last > 0)) --arg limits "$limits" '
+    words=$(print -r -- "$last${text%$'\n'*}" | jq -rs --argjson from $(($#last > 0)) --arg limits "$limits" --arg page "$on_page" \
+      --argjson steps $option[--max-moves] --argjson repeats $option[--max-repeats] --argjson silent $option[--max-silent] --rawfile lines "$run/out.jsonl" '
       def hex: [recurse(if . > 15 then . / 16 | floor else empty end) % 16 | "0123456789ABCDEF"[.:. + 1]] | reverse | add;
       # A character of an icon font shows as nothing or as an empty box.
       def clean: gsub("(?<icon>\\p{Co})"; "(icon U+\(.icon | explode[0] | hex))") | gsub("[[:cntrl:]\u2028\u2029]"; " ");
+      # Whether an element is higher up than the one before, or in its place: then the screen scrolled, whatever "moved" says.
+      # Not when it is beside it: a tall button at the right of a row is read before the words at the left.
+      def scrolled: [.[] | select(.type == "step") | .ring // empty] as $rings | any(range(1; $rings | length); $rings[. - 1] as $a | $rings[.] as $b
+        | $b.y + $b.height <= $a.y + $a.height + 1 and ($b.y <= $a.y and $b.x <= $a.x or $b.y + $b.height <= $a.y
+          or $b.x < $a.x + $a.width - 1 and $a.x < $b.x + $b.width - 1)); # 1: rings are rounded
       . as $all | range($from; length) as $i | $all[$i]
       | ((.utterance // "(no speech)" | clean) + if .possiblyTruncated then " (may be cut off)" else "" end
         + if .repeat then " (the same again: maybe the same element)" else "" end) as $said
       | if .type == "step" then "\(.index). \($said)"
-        elif .type == "stay" and .utterance != null and .utterance != $all[$i - 1].utterance then "   In the same place: \($said)"
+        elif .type == "stay" and .utterance != null and .utterance != ([$all[:$i][] | select(.type != "heard")][-1].utterance) then "   In the same place: \($said)"
+        elif .type == "heard" then "   Said by itself: \($said)"
         elif .type == "end" and .reason != "error" then
-          "The walk ended: " + {
-            stayed: "VoiceOver did not move on, so it is at the last element or got stuck before it",
-            repeat: "the same words came again and again, and the screen did not show whether VoiceOver moved",
-            silent: "VoiceOver said nothing, several times in a row",
-            limit: "it made all the moves it was allowed"
-          }[.reason] + " (\(.reason))." + if .reason == "limit" then " The screen may go on."
-          else "\nOn a screen that scrolls, a walk can end before the last element. That is a known limit: \($limits)" end
-          + if .notReached then .notReached as {$before, $after} | ($before + $after) as $missed
-              | "\nThe tree of the app has elements that VoiceOver was not on: " + ([
-                  if $before != [] then "\($before | length) above the first stop" else empty end,
-                  if $after != [] then "\($after | length) below the last stop" else empty end
-                ] | join(" and "))
-                + " (" + ($missed[:3] | map("\"\(.label | clean)\"") | join(", "))
-                + if ($missed | length) > 3 then ", and more" else "" end + ")."
-            else "" end
+          (if .notReached then .notReached as {$before, $after} | ($before + $after) as $missed
+            | "\nThe tree of the app has elements that VoiceOver was not on: " + ([
+                if $before != [] then "\($before | length) above the first stop" else empty end,
+                if $after != [] then "\($after | length) below the last stop" else empty end
+              ] | join(" and "))
+              + " (" + ($missed[:3] | map("\"\(.label | clean)\"") | join(", "))
+              + if ($missed | length) > 3 then ", and more" else "" end + ")."
+            else "" end) as $missed
+          | [$lines | split("\n")[] | fromjson? | select(.type == "step" or .type == "stay")] as $stops
+          | if .reason == "limit" then "The walk ended: it made all the moves it was allowed (limit). "
+              + (if $page != "" then "The page may go on: --max-steps \($steps * 2) goes further." else "The screen may go on." end) + $missed
+            elif .reason == "page-end" then "The walk is done: VoiceOver is at the last element of the page (page-end)." + $missed
+            elif .reason != "stayed" then "The walk ended: " + {
+                repeat: "the same words came again and again, and the screen did not show whether VoiceOver moved",
+                silent: "VoiceOver said nothing, several times in a row"
+              }[.reason] + " (\(.reason)).\nWhen your screen goes on, walk again with " + {
+                repeat: "--max-repeats \([10, $repeats * 2] | max)", silent: "--max-silent \([10, $silent * 2] | max)"
+              }[.reason] + ".\nOn a screen that scrolls, a walk can end before the last element. That is a known limit: \($limits)" + $missed
+            elif $page != "" then "The walk ended, and VoiceOver did not get to the end of the page (stayed)." + $missed
+              + "\nWalk again. What can be the cause:\n\($limits)"
+            elif $missed != "" then "The walk ended, and VoiceOver did not get everywhere (stayed)." + $missed
+              + "\nWalk again, unless your app hides them on purpose. What can be the cause:\n\($limits)"
+            # After a scroll, or without a ring at either end, the runner cannot see everything that was missed.
+            elif any($stops[]; .moved == null) or ($stops | scrolled) or $stops[0].ring == null or $stops[-1].ring == null then
+              "The walk is done: VoiceOver went no further (stayed).\nCompare your screen with the list. After a scroll, a walk can end too early.\n\($limits)"
+            else "The walk is done: VoiceOver is at the last element (stayed)." end
         else empty end') || stop
     [[ -z $words ]] || print -r -- "$words" 2> /dev/null || stop
-    last=${${text%$'\n'*}##*$'\n'}$'\n'
+    stops=(${${(f)text%$'\n'*}:#\{\"type\":\"heard\"*}) # what was said in between is no place to compare with
+    ((! $#stops)) || last=$stops[-1]$'\n'
     text=${text##*$'\n'}
   fi
   ((result == 3)) && stop # nobody reads our stdout any more
 }
 
+# iOS's own bar with VoiceOver's words. Apple does not document these two: a setting, and the process that draws the bar,
+# which reads the setting when it starts and which iOS starts again by itself. $panel is what to put back.
+panel=
+# A Ctrl-C reaches these commands too. They run to their end, or for 30 seconds when they hang.
+in_simulator() (trap '' INT TERM HUP; exec /usr/bin/perl -e 'alarm 30; exec @ARGV' xcrun simctl spawn "$udid" "$@" 2>> "$log")
+panel_setting() { in_simulator defaults "$1" com.apple.VoiceOverTouch VoiceOverCaptionPanelEnabled "${@:2}"; }
+draw_again() { in_simulator launchctl stop com.apple.AccessibilityUIServer; }
+panel_back() {
+  case $panel in
+    none) panel_setting delete ;;
+    *) panel_setting write -bool false ;;
+  esac
+}
+captions_on() {
+  # Exit code 1: there is no such setting. Any other one: it broke off, and nobody knows what to put back.
+  panel=$(panel_setting read || [[ $? != 1 ]] || print none)
+  [[ $panel != 1 ]] || { panel=; return; } # somebody has it on all the time
+  [[ -n $panel ]] && panel_setting write -bool true && draw_again && return
+  say "The captions could not be turned on. The log may say why: $log"
+  [[ -z $panel ]] || { panel_back; draw_again; } # it can be on all the same
+  panel=
+}
+captions_off() {
+  [[ -z $panel ]] || { panel_back && draw_again; } || say "The captions could not be turned off. The log may say why: $log"
+}
+
+waited= began=
+# Once, when a walk has written its start line and no stop for a while.
+not_there_yet() {
+  [[ -z $waited && -s $run/out.jsonl ]] || return
+  : ${began:=$EPOCHREALTIME}
+  ((EPOCHREALTIME - began >= way_limit)) || return
+  waited=1
+  [[ $(wc -l < "$run/out.jsonl") -gt 1 || -e $run/stop ]] ||
+    say "The walk is still busy: VoiceOver has not come to the first element yet. It can take minutes to load on a new simulator, or to go back to the top of a long screen."
+}
+
 : > "$run/out.jsonl"
 exec 3< "$run/out.jsonl"
 trap stop INT TERM HUP
+[[ $command != walk ]] || listen
+((! $given[(Ie)--captions])) || captions_on
 start $method
 while kill -0 $pid 2> /dev/null; do
   copy
+  [[ $command != walk ]] || not_there_yet
   [[ $sysparams[ppid] == $PPID ]] || stop # our caller is gone; PPID keeps its first value
   [[ -e $run/stop ]] && ((SECONDS > 60)) && kill -9 $pid # it hangs; testTurnOff has to do it
   sleep 0.1
 done
 copy
 trap '' INT TERM HUP # a signal would break off the commands that check that VoiceOver is off
+[[ ! -e $run/voice.ndjson.lost ]] || say "VoiceOver's own log could not be read. So a text can be cut off at 64 characters, as possiblyTruncated says."
 
 code=0
 if voiceover_on; then
@@ -551,6 +830,7 @@ if voiceover_on; then
     code=1
   fi
 fi
+captions_off
 
 end=$(tail -n 1 "$run/out.jsonl" | jq -c 'select(.type == "end")' 2> /dev/null)
 if [[ -z $end ]]; then
@@ -562,11 +842,14 @@ elif [[ $(jq -r .reason <<< "$end") == error ]]; then
   code=1
 elif [[ $(jq -r .reason <<< "$end") == incomplete ]]; then
   say "The $command is incomplete. Each error line names a kind that failed and says why."
+elif [[ -n $on_page && $(jq -r .reason <<< "$end") == (stayed|repeat|silent) ]]; then
+  say "The page was not walked to its end: VoiceOver did not go on. Walk again."
+  code=1
 fi
 # Who reads only the list has no other sign of it. In a subshell, as in say.
 if ((text_too)) && [[ $(jq -r .reason <<< "${end:-null}") == (null|error) ]]; then
   (print -r -- "The walk broke off, so this list is not whole: $(jq -r '.message // "the runner ended early" | gsub("[[:cntrl:]]"; " ")' <<< "${end:-null}")") 2> /dev/null
 fi
 [[ -e $run/stop ]] && code=1 # also when the runner was done before it saw the stop, or a line was not written
-rm -rf "$run/out.jsonl" "$run/stop" "$run/Products" "$run/$method.xcresult" "$run/testTurnOff.xcresult"
+rm -rf "$run/"voice.ndjson{,.lost} "$run/out.jsonl" "$run/stop" "$run/Products" "$run/$method.xcresult" "$run/testTurnOff.xcresult"
 exit $code

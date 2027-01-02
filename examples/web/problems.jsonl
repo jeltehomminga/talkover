@@ -1,0 +1,9 @@
+{"type":"start","schemaVersion":1,"runner":"0.16.0","xcode":"27.3","ios":"27.2","bundleId":"com.apple.mobilesafari","browser":"Safari","browserVersion":"27.2"}
+{"type":"step","schemaVersion":1,"index":1,"utterance":"Basket Heading level 1 main, Landmark","possiblyTruncated":false,"moved":false,"ring":{"x":16,"y":89,"width":109,"height":43},"seconds":2.29}
+{"type":"step","schemaVersion":1,"index":2,"utterance":"  Image","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":158,"width":96,"height":97},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":3,"utterance":"Button","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":278,"width":60,"height":48},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":4,"utterance":"Add to basket","possiblyTruncated":false,"moved":true,"ring":{"x":32,"y":356,"width":106,"height":23},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":5,"utterance":"btn_pay Button","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":408,"width":145,"height":48},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":6,"utterance":"Delivery","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":483,"width":92,"height":30},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":7,"utterance":"Your street Text field end, main Double tap to edit.","possiblyTruncated":false,"moved":true,"ring":{"x":103,"y":540,"width":234,"height":46},"seconds":0.51}
+{"type":"end","schemaVersion":1,"reason":"page-end","steps":7}

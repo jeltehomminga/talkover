@@ -7,7 +7,7 @@ import { closeSync, openSync, readSync } from 'node:fs';
 import { constants } from 'node:os';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import { root } from './environment.js';
+import { root, TalkOverError } from './environment.js';
 
 export interface Run {
   child: ChildProcess;
@@ -58,7 +58,8 @@ export function start(args: string[], options: StartOptions): Run {
     if (lateWords.test(unfinished)) process.stderr.write(`${unfinished}\n`);
   });
   const exited = new Promise<number>((resolve, reject) => {
-    child.once('error', reject);
+    // Not Node's own error: it has the arguments, and an address among them can hold a password.
+    child.once('error', ({ message }) => reject(new TalkOverError(`TalkOver did not start: ${message}.`, 1)));
     child.once('close', (code, signal) => {
       tail?.();
       resolve(code ?? 128 + (signal ? constants.signals[signal] : 0));

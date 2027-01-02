@@ -64,10 +64,11 @@ struct Picture {
   func isCut(_ ring: Ring) -> Bool { isCut && Box(ring, scale: scale).bottom == height }
 
   /// Every shape that looks like VoiceOver's ring. One that is not clear can also be a box in the color of the line.
-  func rings() -> [(ring: Ring, isClear: Bool)] {
+  /// `isLine`: with sharp corners, as VoiceOver draws one around each line of a text on a web page that has several.
+  func rings() -> [(ring: Ring, isClear: Bool, isLine: Bool)] {
     // The widths below were measured at 3 pixels per point.
     guard scale == 3 else { return [] }
-    var rings: [(ring: Ring, isClear: Bool)] = []
+    var rings: [(ring: Ring, isClear: Bool, isLine: Bool)] = []
     pixels.withUnsafeBufferPointer { pixels in
       var seen = [Bool](repeating: false, count: pixels.count)
       var queue: [Int] = []
@@ -95,8 +96,10 @@ struct Picture {
     return rings
   }
 
-  private func ring(_ shape: Box, count: Int) -> (ring: Ring, isClear: Bool)? {
+  private func ring(_ shape: Box, count: Int) -> (ring: Ring, isClear: Bool, isLine: Bool)? {
     guard shape.right - shape.left >= 20, shape.bottom - shape.top >= 20 else { return nil }
+    let corners = [shape.top, shape.bottom].flatMap { y in [shape.left, shape.right].map { y * width + $0 } }
+    let isSharp = corners.allSatisfy { pixels[$0] == line }
     var (shape, sides) = (shape, sides(of: shape))
     // Where a frame ends between two pixels, the round corners alone can fill the next pixel.
     let isBulging = sides.map { !$0.cut && !$0.isUnbroken }
@@ -114,11 +117,13 @@ struct Picture {
     // iOS draws two kinds, see docs/src/content/docs/how-it-works.mdx: 6 pixels with an edge on both sides, or 5 with an edge outside only.
     let outside: [Int]
     var isClear = true
+    var isLine = false
     if whole.allSatisfy({ $0.middle.outsideOfWide(line, edge) != nil }),
       // More pixels than a closed line has: a table, for instance.
       count <= 2 * 6 * (shape.right - shape.left + shape.bottom - shape.top + 2 - 2 * 6)
     {
       outside = sides.map { $0.middle.outsideOfWide(line, edge) ?? 0 }
+      isLine = isSharp && !sides[0].cut && !sides[2].cut
     } else {
       // iOS draws a side at its true place, and a frame can end between two pixels. The border of an app can too, but it
       // has no other sides with exactly this grey. A black box can have a grey line at some sides, so there no melting.
@@ -138,7 +143,7 @@ struct Picture {
     let bottom = sides[3].cut ? self.height : shape.bottom + 1 - outside[3]
     let points = { (pixels: Int) in Double(pixels) / Double(scale) }
     let ring = Ring(x: points(left), y: points(top), width: points(right - left), height: points(bottom - top))
-    return (ring, isClear)
+    return (ring, isClear, isLine)
   }
 
   private func sides(of shape: Box) -> [Side] {
@@ -232,14 +237,14 @@ struct Picture {
     return pixels[(row * width)...] == other.pixels[(row * width)...]
   }
 
-  /// Leaves out the lines of the given rings.
-  func equals(_ other: Picture, inside ring: Ring, without rings: [Ring]) -> Bool {
+  /// Leaves out the lines of the given rings, and so many points outside of them.
+  func equals(_ other: Picture, inside ring: Ring, without rings: [Ring], margin: Int = 4) -> Bool {
     guard width == other.width, height == other.height else { return false }
     let area = Box(ring, scale: scale)
     let lines = rings.map { Box($0, scale: scale) }
     for y in max(area.top, 0)..<min(area.bottom, height) {
       for x in max(area.left, 0)..<min(area.right, width) where pixels[y * width + x] != other.pixels[y * width + x] {
-        if !lines.contains(where: { $0.isOnLine(x: x, y: y, scale: scale) }) { return false }
+        if !lines.contains(where: { $0.isOnLine(x: x, y: y, scale: scale, margin: margin) }) { return false }
       }
     }
     return true
@@ -262,8 +267,8 @@ private struct Box {
   }
 
   /// The corners can be anything from square to a circle.
-  func isOnLine(x: Int, y: Int, scale: Int) -> Bool {
-    let (outside, inside) = (4 * scale, 3 * scale)
+  func isOnLine(x: Int, y: Int, scale: Int, margin: Int) -> Bool {
+    let (outside, inside) = (margin * scale, 3 * scale)
     let (fromSide, fromTop) = (min(x - left, right - 1 - x), min(y - top, bottom - 1 - y))
     guard fromSide >= -outside, fromTop >= -outside else { return false }
     let radius = min(right - left, bottom - top) / 2
@@ -278,8 +283,14 @@ struct Sight {
   /// Without the Caption Panel, which marks every word that is spoken.
   let picture: Picture
   /// `nil` also when the panel hides its lower side.
-  var ring: Ring? { visible.flatMap { picture.isCut($0) ? nil : $0 } }
+  var ring: Ring? { visible.flatMap { picture.isCut($0) || !isWhole ? nil : $0 } }
   private let visible: Ring?
+  /// What VoiceOver drew: one ring, or one around each line of a text. `visible` is the box around them all.
+  private let drawn: [Ring]
+  /// The same of the stops before this one. A page can keep its line around one of them for a while.
+  private let passed: [Ring]
+  /// False when the text can have more lines than can be seen.
+  private let isWhole: Bool
   /// The one new shape, when it was left open whether that is VoiceOver's ring.
   private let doubted: Ring?
   /// Lines of the app that look like a ring, also earlier ones: VoiceOver's ring can hide them for a while.
@@ -288,10 +299,12 @@ struct Sight {
 
   init(beforeVoiceOver picture: Picture) {
     (self.picture, visible, doubted, others, isBeforeVoiceOver) = (picture, nil, nil, picture.rings().map(\.ring), true)
+    (drawn, passed, isWhole) = ([], [], true)
   }
 
-  /// `sameWords`: VoiceOver said again what it said at the previous picture.
-  init(_ picture: Picture, after previous: Sight, sameWords: Bool = false) {
+  /// `sameWords`: VoiceOver said again what it said at the previous picture. `onPage`: of a web page, the only place where
+  /// VoiceOver draws a box around each line of a text. In an app such boxes are the app's.
+  init(_ picture: Picture, after previous: Sight, sameWords: Bool = false, onPage: Bool = false) {
     var (picture, previous) = (picture, previous)
     if previous.isBeforeVoiceOver, let top = picture.captionPanel(since: previous.picture) {
       // A line of the app that the panel cuts looks different now.
@@ -299,12 +312,28 @@ struct Sight {
     }
     // A turned screen has another height.
     if picture.width == previous.picture.width { picture = picture.cut(at: previous.picture.height) }
-    let rings = picture.rings()
+    passed = Array((previous.passed + previous.drawn).suffix(40))
+    let found = picture.rings()
+    // Sharp corners alone are no proof: the page can have such a box. So one that was there before does not count.
+    let lines = found.filter { onPage && $0.isLine && !previous.others.contains($0.ring) }.map(\.ring).sorted { $0.y < $1.y }
+    if let first = lines.first, let last = lines.last, Self.isText(lines) {
+      let (left, right) = (lines.map(\.x).min()!, lines.map { $0.x + $0.width }.max()!)
+      visible = Ring(x: left, y: first.y, width: right - left, height: last.y + last.height - first.y)
+      // One line alone: the others are where nothing can be seen.
+      let pitch = zip(lines, lines.dropFirst()).map { $1.y - $0.y }.filter { $0 > first.height / 2 }.max()
+      let end = Double(picture.height) / Double(picture.scale)
+      isWhole = pitch.map { first.y - $0 > 0 && last.y + last.height + $0 < end } ?? false
+      (self.picture, drawn, doubted, isBeforeVoiceOver) = (picture, lines, nil, false)
+      // Without these lines, or a later text with a line at the same place would lose it.
+      others = previous.others + found.filter { !$0.isLine && !previous.others.contains($0.ring) }.map(\.ring)
+      return
+    }
+    let rings = found.filter { !onPage || !$0.isLine || previous.others.contains($0.ring) }
     let new = rings.filter { !previous.others.contains($0.ring) }
     var ring = new.count == 1 ? new[0].ring : nil
     // In doubt it has to have come around something that was already there.
     if let found = ring, rings.count > 1 || !new[0].isClear,
-      !picture.equals(previous.picture, inside: found, without: [found] + (previous.visible.map { [$0] } ?? []))
+      !picture.equals(previous.picture, inside: found, without: [found] + previous.drawn)
     {
       ring = nil
     }
@@ -315,8 +344,26 @@ struct Sight {
       ring = doubted
     }
     (self.picture, visible, isBeforeVoiceOver) = (picture, ring, false)
+    (drawn, isWhole) = (ring.map { [$0] } ?? [], true)
     doubted = ring == nil && new.count == 1 ? new[0].ring : nil
     others = (previous.others + new.map(\.ring)).filter { $0 != ring }
+  }
+
+  /// Whether rings with sharp corners are the lines of one text: below each other. One line can have several parts.
+  private static func isText(_ lines: [Ring]) -> Bool {
+    zip(lines, lines.dropFirst()).allSatisfy { above, next in
+      let isBelow = above.y + above.height <= next.y + 2 && next.y - above.y < 4 * max(above.height, next.height)
+      let isBeside = above.x + above.width <= next.x + 2 || next.x + next.width <= above.x + 2
+      return isBelow || isBeside && abs(above.y - next.y) < above.height / 2
+    }
+  }
+
+  /// Whether nothing but VoiceOver's rings changed, below the status bar: so nothing scrolled either. A page can draw a line
+  /// of its own around a link or a button that VoiceOver is or was on, right outside of the ring.
+  func stoodStill(since previous: Sight, statusBar: Double) -> Bool {
+    let (width, height) = (Double(picture.width / picture.scale), Double(picture.height / picture.scale))
+    let screen = Ring(x: 0, y: statusBar, width: width, height: height - statusBar)
+    return picture.equals(previous.picture, inside: screen, without: drawn + passed, margin: 8)
   }
 
   /// `nil` when it cannot be told. `statusBar` is its height in points: the clock in it does not count.
@@ -332,6 +379,6 @@ struct Sight {
     let isHalfCovered = rings.contains(where: picture.isCut)
     let (width, height) = (Double(picture.width / picture.scale), Double(picture.height / picture.scale))
     let places = isHalfCovered ? [Ring(x: 0, y: statusBar, width: width, height: height - statusBar)] : rings
-    return places.allSatisfy { picture.equals(previous.picture, inside: $0, without: rings) } ? true : nil
+    return places.allSatisfy { picture.equals(previous.picture, inside: $0, without: drawn + previous.drawn) } ? true : nil
   }
 }

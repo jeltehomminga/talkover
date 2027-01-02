@@ -2,6 +2,12 @@
 
 What may come to TalkOver, without dates. Ideas and help are welcome: open an issue with the feature form.
 
+## Next
+
+- Going by headings and by links, as many people who use a screen reader do on the web.
+- Pressing an element, and writing down what is said after it.
+- The GitHub Action for the address of a web page. Today it walks an app.
+
 ## Later, maybe
 
 - Android phones, and other versions of Android and TalkBack than 17: a walk was tried on an emulator with Android 17 only.
@@ -9,7 +15,8 @@ What may come to TalkOver, without dates. Ideas and help are welcome: open an is
 - An MCP server of TalkOver's own.
 - The rotor, and adjustable controls.
 - Walks on a real iPhone or iPad.
-- Walks of web pages in Mobile Safari: in 0.15.1 they are not reliable. Headings lose their level, many texts come twice, and `ring` is often wrong after the page scrolls.
+- Web pages in other browsers, and web pages inside an app: today only Safari on iOS and Chrome on Android are walked as a page.
+- On iOS, the place of the element on a web page that scrolled: `ring` is `null` there today.
 - Headings in the tree dump: XCUITest does not give the header trait today.
 - Smaller pictures, as JPEG.
 - VoiceOver's ring on iPad.

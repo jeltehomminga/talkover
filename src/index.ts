@@ -18,15 +18,23 @@ export interface WalkOptions {
   udid?: string;
   /**
    * A link that is opened first, such as basket://orders. The walk begins when the app is in front and the screen stands
-   * still, or after about 10 seconds all the same. The app is not stopped before. When no app opens the link, iOS asks
+   * still, or after about 10 seconds all the same; for a web page, as with `url`. The app is not stopped before. When no app opens the link, iOS asks
    * "Open in …?", or Android asks which app, the walk throws a TalkOverError with exitCode 2.
    */
   open?: string;
+  /**
+   * A web page to walk, such as https://example.com or localhost:3000, in Safari on iOS and in Chrome on Android. The walk
+   * goes from its first to its last element, at most 500 moves without `maxSteps`. When the page is not there after 30
+   * seconds, or the walk does not get to its end (`stayed`), the walk throws a TalkOverError. Not together with `open`.
+   */
+  url?: string;
   /** Walk the one Android device that adb shows. Not needed with its serial in `udid`. */
   android?: boolean;
   /** Only on Android: without TalkBack's voice. */
   silent?: boolean;
-  /** The walk stops after this many moves; 200 by default. */
+  /** Shows on the screen of the device what the screen reader says, also in `pictures`. */
+  captions?: boolean;
+  /** The walk stops after this many moves; 200 by default, 500 on a web page. */
   maxSteps?: number;
   /** Not on Android. */
   maxRepeats?: number;
@@ -39,6 +47,8 @@ export interface WalkOptions {
   signal?: AbortSignal;
   /** Gets the walk's `end` line, also when that says `error`. Not called after a `break`, which does not wait for it. */
   onEnd?: (end: End) => void;
+  /** Gets what was said by itself during the walk, such as a live region of a web page. On Android only on a web page: in an app, the stop has these words. */
+  onHeard?: (heard: Heard) => void;
   /** Also run.sh's messages and xcodebuild's output on stderr. Words that TalkBack said too late for a line are there without it too. */
   verbose?: boolean;
 }
@@ -75,6 +85,15 @@ export interface Utterance {
   timestamp: string;
 }
 
+/** One `heard` line of the walk: what came without a move, such as "Your order is here in 26 minutes". */
+export interface Heard {
+  utterance: string;
+  /** The `index` of the stop during which it came. */
+  index: number;
+  /** When it reached your code, as an ISO time. */
+  timestamp: string;
+}
+
 /** An element of the app's tree that VoiceOver or TalkBack was not on. */
 export interface MissedElement {
   /** Apple's name of the kind, such as "button"; on Android the last part of the class, such as "Button". */
@@ -85,9 +104,9 @@ export interface MissedElement {
   frame: Ring;
 }
 
-/** The `end` line of a walk. `limit`: it was cut off at maxSteps, so the screen may go on. */
+/** The `end` line of a walk. `limit`: it was cut off at maxSteps, so the screen may go on. `page-end`: it got to the end of the web page. */
 export interface End {
-  reason: 'stayed' | 'repeat' | 'silent' | 'limit' | 'error';
+  reason: 'stayed' | 'page-end' | 'repeat' | 'silent' | 'limit' | 'error';
   steps: number;
   /** Only with `error`. */
   message?: string;
@@ -96,6 +115,7 @@ export interface End {
 }
 
 const flags = (options: WalkOptions) => [
+  ...(options.url === undefined ? [] : [options.url]),
   ...(
     [
       ['--udid', options.udid],
@@ -110,6 +130,7 @@ const flags = (options: WalkOptions) => [
   ).flatMap(([flag, value]) => (value === undefined ? [] : [flag, String(value)])),
   ...(options.android ? ['--android'] : []),
   ...(options.silent ? ['--silent'] : []),
+  ...(options.captions ? ['--captions'] : []),
 ];
 
 /**
@@ -119,6 +140,9 @@ const flags = (options: WalkOptions) => [
  */
 export async function* walk(options: WalkOptions = {}): AsyncGenerator<Utterance, void, undefined> {
   options.signal?.throwIfAborted();
+  // As a word without an option, it must not become one.
+  if (options.url !== undefined && !/^[a-z0-9][^\0]*$/i.test(options.url)) throw new TalkOverError('url has to be a web page, such as https://example.com.', 1);
+  if (options.url !== undefined && options.open !== undefined) throw new TalkOverError('Give url or open, not both.', 1);
   const args = ['walk', ...flags(options)];
   const goes = goesTo(args);
   const run = start(args, {
@@ -129,11 +153,17 @@ export async function* walk(options: WalkOptions = {}): AsyncGenerator<Utterance
   const abort = () => void run.stop();
   options.signal?.addEventListener('abort', abort, { once: true });
   let end: End | undefined;
+  let index = 0;
   try {
     for await (const text of createInterface({ input: run.child.stdout!, crlfDelay: Infinity })) {
       const { type, schemaVersion, ...line } = JSON.parse(text);
+      const timestamp = new Date().toISOString();
       // After an abort, the lines up to the end are read but no longer yielded.
-      if (type === 'step' && !options.signal?.aborted) yield { ...line, timestamp: new Date().toISOString() };
+      if (type === 'step' && !options.signal?.aborted) {
+        index = line.index;
+        yield { ...line, timestamp };
+      }
+      if (type === 'heard' && !options.signal?.aborted) options.onHeard?.({ ...line, index, timestamp });
       if (type === 'end') {
         end = line as End;
         options.onEnd?.(end);
@@ -142,7 +172,7 @@ export async function* walk(options: WalkOptions = {}): AsyncGenerator<Utterance
     const code = await run.exited;
     options.signal?.throwIfAborted();
     if (code !== 0 || !end || end.reason === 'error') {
-      const said = run.stderr().replace(/^Output of xcodebuild: .*\n/m, '').trim();
+      const said = run.stderr().replace(/^(Output of xcodebuild: |The walk is still busy: ).*(\n|$)/gm, '').trim();
       throw new TalkOverError(said || end?.message || `The walk ended with exit code ${code}.`, code || 1);
     }
   } finally {

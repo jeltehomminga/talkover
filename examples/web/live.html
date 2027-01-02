@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 The TalkOver contributors -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waiting for your order</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Waiting for your order</h1>
+    <p>This page tells you when something changes.</p>
+    <p id="status" role="status">Order received</p>
+    <p>You can leave this page open.</p>
+    <a href="form.html">Change your order</a>
+    <p>Call us when it takes more than an hour.</p>
+    <a href="index.html">Back to the shop</a>
+  </main>
+  <script>
+    // A new text every 8 seconds, without anyone touching the page.
+    let minutes = 30;
+    setInterval(() => {
+      minutes -= 1;
+      document.getElementById('status').textContent = `Your order is here in ${minutes} minutes`;
+    }, 8000);
+  </script>
+</body>
+</html>

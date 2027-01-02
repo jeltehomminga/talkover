@@ -41,8 +41,12 @@ printf '%s\n' '{"type":"start","schemaVersion":1}' \
   '{"type":"step","schemaVersion":1,"index":1,"utterance":"a | b <i>x</i> `c`\nd\u001be","possiblyTruncated":false,"moved":false}' \
   '{"type":"end","schemaVersion":1,"reason":"stayed","steps":1}' > "$FAKE/texts.jsonl"
 
+jq -c 'def el: {type: "button", label: ., identifier: "", frame: {x: 0, y: 0, width: 9, height: 9}};
+  if .type == "end" then .reason = "stayed" | .notReached = {before: [], after: [("Pay | now", "\uf5f6") | el]} else . end' \
+  examples/settings/lines.jsonl > "$FAKE/missed.jsonl"
 printf '%s\n' '{"type":"start","schemaVersion":1,"platform":"android"}' \
-  '{"type":"end","schemaVersion":1,"reason":"limit","steps":0}' > "$FAKE/android.jsonl"
+  '{"type":"end","schemaVersion":1,"reason":"stayed","steps":0,"notReached":{"before":[],"after":[],"between":[{"label":"Milk"}]}}' \
+  > "$FAKE/android.jsonl"
 
 failed=0
 check() { # prints how the command just before it went
@@ -99,6 +103,12 @@ act INPUT_BASELINE="$work/without-5.jsonl" INPUT_WORDS_ONLY=true
 outputs lines=walk/lines.jsonl added=1 removed=0 changed=0 unchanged=12 result=different
 check "the same with words-only true: the changed moved does not count"
 
+jq -c 'if .type == "start" then .runner = "0.15.1" else . end' "$work/without-5.jsonl" > "$work/old.jsonl"
+jq -c 'if .type == "start" then .runner = "0.16.0" else . end' examples/settings/lines.jsonl > "$FAKE/new.jsonl"
+FAKE_WALKS=new.jsonl act INPUT_BASELINE="$work/old.jsonl" INPUT_FAIL_ON_CHANGE=false &&
+  grep -q 'old&#46;jsonl was saved with TalkOver 0&#46;15&#46;1' "$work/summary.md" && summary "| Change | Before | After |"
+check "a baseline of an older TalkOver: the summary says it, next to the differences"
+
 act INPUT_BASELINE=walks/missing.jsonl
 [[ $? == 1 && ! -s $FAKE/calls ]] && outputs result=error && summary "The baseline cannot be read&#58; walks&#47;missing&#46;jsonl"
 check "a baseline that is not there: exit 1 before doctor and the walk"
@@ -114,8 +124,13 @@ FAKE_WALKS=texts.jsonl act && summary '| 1 | <code>a &#124; b &#60;i&#62;x&#60;&
     $0 == end { end = ""; next } /^::error::/ && end == "" { bad = 1 } END { exit bad }' "$work/out"
 check "an app text with |, <, a backtick, a newline and ESC: one table row with nothing as markup; no workflow command in the log"
 
-FAKE_WALKS=android.jsonl act INPUT_UDID=emulator-5554 && summary "| Stop | TalkBack said |"
-check "a walk on Android: the summary says TalkBack"
+FAKE_WALKS=missed.jsonl act INPUT_BASELINE="$FAKE/settings.jsonl" &&
+  summary "**VoiceOver was not on 2 elements that the tree of the app has.** Below the last stop: <code>Pay &#124; now</code>, <code>&#40;icon U&#43;F5F6&#41;</code>. Walk again, unless your app hides them on purpose."
+check "a walk that missed elements: the summary names them, also when the words are the same as the baseline, exit 0"
+
+FAKE_WALKS=android.jsonl act INPUT_UDID=emulator-5554 && summary "| Stop | TalkBack said |" &&
+  summary "**TalkBack was not on 1 element that the tree of the app has.** Between or beside the stops: <code>Milk</code>. Walk again, unless your app hides them on purpose."
+check "a walk on Android: the summary says TalkBack, also for an element between the stops"
 
 [[ $(grep -o 'INPUT_[A-Z][A-Z_]*' action.yml | sort -u) == "$(grep -o 'INPUT_[A-Z][A-Z_]*' lib/action.sh | sort -u)" ]]
 check "action.yml gives the script every INPUT_ variable that it reads"

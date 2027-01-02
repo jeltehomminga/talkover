@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 The TalkOver contributors -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Basket with a dialog</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Basket</h1>
+    <p>Milk, 1.20 euros</p>
+    <button>Pay</button>
+  </main>
+  <dialog id="remove" aria-labelledby="remove-title">
+    <h2 id="remove-title">Remove milk?</h2>
+    <p>You can add it again later.</p>
+    <form method="dialog">
+      <button>Keep</button>
+      <button>Remove</button>
+    </form>
+  </dialog>
+  <script>document.getElementById('remove').showModal();</script>
+</body>
+</html>
