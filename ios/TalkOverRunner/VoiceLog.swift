@@ -36,6 +36,8 @@ final class VoiceLog {
     /// Where VoiceOver is, also when it stayed. After a scroll the frame can be the old one.
     var here: Place?
     var moved: Bool?
+    /// Whether the new element has other words or another place. An app can make the same one anew at each move.
+    var isElsewhere = false
     /// Whether VoiceOver was on no element, and came to none.
     var isNowhere = false
     /// What was said by itself, before this move and after it.
@@ -148,6 +150,7 @@ final class VoiceLog {
     }
     answer.isNowhere = isNowhere && answer.place == nil
     answer.here = answer.place ?? from
+    if let new = answer.place, let from { answer.isElsewhere = new.label != from.label || new.frame != from.frame }
     if let new = answer.place, new.id != from?.id {
       answer.moved = from == nil ? nil : true
     } else if (answer.words ?? text)?.squeezed == heard?.squeezed {

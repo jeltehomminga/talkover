@@ -17,8 +17,22 @@ struct Walk {
     /// `nil` when the screen does not show it.
     var moved: Bool?
     var ring: Ring?
+    /// Where the ring was in the picture, also when `ring` leaves it out because it is not sure.
+    var drawn: Ring?
     /// What VoiceOver's log says about this move. Then `text` is whole.
     var logged: VoiceLog.Answer?
+
+    var isElsewhere: Bool { logged?.isElsewhere == true }
+    /// Two elements can have the same place. Then the ring is right, although it stayed.
+    var isInPlace: Bool {
+      guard isElsewhere, let ring, let frame = logged?.place?.frame else { return false }
+      return frame.isNear(CGRect(x: ring.x, y: ring.y, width: ring.width, height: ring.height))
+    }
+
+    /// A ring that is still at the element before comes late, and tells nothing, when the log names another element.
+    mutating func believeLog() {
+      if moved == false, isElsewhere { (moved, ring) = (true, isInPlace ? ring : nil) }
+    }
   }
 
   private let run: Run
@@ -104,26 +118,30 @@ struct Walk {
     try write(first, on: screen, index: index)
     try pauseAfterLine()
     var standstill = Standstill(heard: first.text)
-    var place = first.ring
+    // Where the ring was: as it was drawn, and only when it was sure.
+    var (place, surePlace) = (first.drawn, first.ring)
     for _ in 0..<maxMoves {
       var move = try next(run.voiceOver.moveForward, after: standstill, on: screen)
       // On a busy machine VoiceOver's ring can come seconds after its words. If something else changed too, a list can
       // also have scrolled by exactly one row: then only after a slow move. One mostly takes 0.5 to 1 second.
       let limit = Date(timeIntervalSinceNow: 5)
-      while move.ring != nil, move.ring == place, move.text != standstill.heard,
-        move.moved == false || move.seconds > 1.5, Date() < limit
+      while move.ring != nil, !move.isInPlace, move.text != standstill.heard || move.isElsewhere,
+        move.moved == false && move.ring == place || move.seconds > 1.5 && move.ring == surePlace, Date() < limit
       {
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5))
         try run.check()
         (move.moved, move.ring) = try screen.look(sameWords: false, again: true)
       }
+      place = move.ring
+      move.believeLog()
       move.moved = move.moved ?? move.logged?.moved
       if move.moved != false, try isControl(move) {
         try writeHeard((move.logged.map { $0.before + $0.after } ?? []) + log.takeRest())
+        try checkPage()
         return "page-end"
       }
       move.ring = sureRing(move, on: screen)
-      place = move.ring
+      surePlace = move.ring
       trail.add(move.text, ring: move.ring)
       standstill.add(move.text, moved: move.moved)
       if move.moved == false {
@@ -136,10 +154,12 @@ struct Walk {
       try pauseAfterLine()
       if let reason = standstill.end(maxRepeats: maxRepeats, maxSilent: maxSilent) {
         try writeHeard(log.takeRest())
+        if page != nil { try checkPage() }
         return reason
       }
     }
     try writeHeard(log.takeRest())
+    if page != nil { try checkPage() }
     return "limit"
   }
 
@@ -156,10 +176,13 @@ struct Walk {
     var standstill = Standstill(heard: landing)
     for _ in 0..<limit {
       var move = try next(run.voiceOver.moveBackward, after: standstill, on: screen)
+      move.believeLog()
       if found != nil { found = move }
       standstill.add(move.text, moved: move.moved)
       guard standstill.end(maxRepeats: maxRepeats, maxSilent: maxSilent) != nil else { continue }
-      if isBrowser, trail.before == nil, let app = tree() {
+      if isBrowser, trail.before == nil {
+        let app = try firstTree()
+        try checkQuestion(in: app)
         page = Page(in: app)
         guard let page else { throw Failure(noPage) }
         trail.before = page.root
@@ -229,11 +252,13 @@ struct Walk {
       text = nil
     }
     let seconds = (ContinuousClock.now - start) / .seconds(1)
-    let logged = isLogged ? log.answer(to: text, since: date) : nil
+    var logged = isLogged ? log.answer(to: text, since: date) : nil
+    // In an app the picture alone tells it, so that two elements at the same place stay one step, as in saved walks.
+    if !isBrowser { logged?.isElsewhere = false }
     // The same words with other spaces stay as Apple gives them.
     if let words = logged?.words, words.squeezed != text?.squeezed { text = words }
     let (moved, ring) = try screen.look(sameWords: text != nil && text == heard)
-    return Move(text: text, seconds: seconds, moved: moved, ring: ring, logged: logged)
+    return Move(text: text, seconds: seconds, moved: moved, ring: ring, drawn: ring, logged: logged)
   }
 
   /// Safari scrolls a moment after VoiceOver drew its ring, and VoiceOver often leaves the ring at the old place, which its
@@ -255,6 +280,38 @@ struct Walk {
     if let isControl = page.isControl(move.text, move.logged?.here) { return isControl }
     self.page = tree().flatMap(Page.init) ?? page
     return self.page?.isControl(move.text, move.logged?.here, isNew: true) ?? false
+  }
+
+  private func firstTree() throws -> TreeElement {
+    for look in 1...4 { // iOS can refuse it for a moment
+      if look > 1 { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5)) }
+      try run.check()
+      if let app = tree() { return app }
+    }
+    throw Failure("The page could not be read. Walk again.")
+  }
+
+  /// Safari's own dialog, such as an alert that the page asked for, takes VoiceOver out of the page and then on to Safari's
+  /// buttons. That looks like the end of the page, and the rest was not heard.
+  private func checkPage() throws {
+    for look in 1...4 { // a page that changes right now can be without elements for a moment
+      if look > 1 { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5)) }
+      try run.check()
+      let start = ContinuousClock.now
+      guard let app = tree() else { continue }
+      try checkQuestion(in: app)
+      // Of a page with about 50,000 elements Apple gives the tree without them, after more than 10 seconds. A page that is
+      // gone is read in less than one.
+      if Page(in: app)?.hasElements == true || ContinuousClock.now - start > .seconds(5) { return }
+    }
+    throw Failure(
+      "The page is not in front any more: something is over it, or Safari left it. Look at the simulator, and walk again.")
+  }
+
+  private func checkQuestion(in app: TreeElement) throws {
+    guard let question = Page.question(in: app) else { return }
+    let words = question.isEmpty ? "" : ": \"\(question)\""
+    throw Failure("Something of Safari is over the page\(words). Answer it on the simulator, and walk again.")
   }
 
   /// What the app or the page said by itself, each in a line of its own.

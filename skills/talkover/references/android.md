@@ -16,8 +16,9 @@ What `SKILL.md` leaves out, for Android only. TalkOver was tried on Android 17 o
 ## A web page
 
 - `talkover walk https://example.com` or `talkover walk localhost:3000` opens the page in Chrome and walks only the page, at most 500 moves. Put quotes around an address with `?` or `&`. Needs a TalkOver whose `talkover walk --help` names `<address>`.
-- Exit 2 with "Chrome shows its first screen": its buttons accept Chrome's terms. Ask the user to tap "Stay signed out" on the emulator, once. Never tap it yourself. The same for a question of Chrome over the page.
+- Exit 2 with "Chrome shows its first screen": its buttons accept Chrome's terms. Ask the user to tap "Stay signed out" on the emulator, once. Never tap it yourself.
 - Exit 2 with "Nothing answers at http://localhost:3000 on this Mac": start the server of the page first. With "Chrome could not get the page": the reason is in brackets. With "did not load within 30 seconds": walk again, or look at the server.
+- "Something of Chrome is over the page", with exit 1, or "Chrome asks something over the page", with exit 2: an alert of the page or a question of Chrome, whose words are in the message. Ask the user to answer it, never answer it yourself, and walk again. When it comes back with the page, ask the user to open the page and close it, and walk without an address.
 - A page that asks another port of the Mac for its data needs `adb -s <serial> reverse tcp:4000 tcp:4000` first.
 - A page that the server sends with an error, such as its own page for 404, is walked like any other, with exit 0 and no warning: check that the first stops are the page you meant.
 - `page-end`: TalkBack got to the end of the page; look at `notReached` too. `limit`: the page may go on, so take more `--max-steps`. `stayed`, with exit 1: TalkBack did not get to the end, so walk again.

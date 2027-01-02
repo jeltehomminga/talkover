@@ -369,6 +369,8 @@ case $1 in
       captions) cat "$FAKE/swipes" 2> /dev/null | grep -c . >> "$FAKE/captions" ;;
       page) # each time the next line of the file, and at the end the last one again
         echo "$5" >> "$FAKE/pages"
+        # What came over the page after the first swipe.
+        [[ ! -e $FAKE/swipes || ! -e $FAKE/page-later ]] || { mv "$FAKE/page-later" "$FAKE/page"; echo first > "$FAKE/pages"; }
         sed -n "$(grep -c . "$FAKE/pages")p" "$FAKE/page" | grep . || tail -1 "$FAKE/page" ;;
       tree)
         echo "$5 $6" >> "$FAKE/trees"
@@ -1854,6 +1856,10 @@ places() {
   FAKE_LATE=4 FAKE_MODE=late-move walk && [[ $(lines 'select(.index) | .ring.y') == $'50\n100\nnull\n200' ]]
   check "nor is there a ring at an element that TalkBack came to late"
   paged
+  sed -i '' 's/^300.*/-|Order. Link||page|200/' "$FAKE/app"
+  walk && [[ $(lines 'select(.index) | .ring.y') == $'50\n100\nnull\n200' ]]
+  check "nor at one that was gone at once: the helper still has the place of the one before"
+  paged
   sed -i '' 's/^300.*/300|Order. Link||lost/' "$FAKE/app"
   walk && [[ $(order) == "start 1 2 3 4 page-end " ]]
   check "an element that is gone before Chrome could say whether it is in the page does not end the walk"
@@ -2037,6 +2043,8 @@ no_page() {
   not_there "The walk did not start: The page did not load within 3 seconds: https://example.com" https://example.com
   paged && page_says '{"page":false,"toolbar":true,"elements":0}'
   not_there "Chrome shows no web page on $D"
+  paged && page_says 'java.io.IOException: Timeout'
+  not_there "The walk did not start: The page did not load within 3 seconds: https://example.com" https://example.com
   paged && page_says '{"page":true,"elements":0}'
   not_there "The walk did not start: The page did not load within 3 seconds: https://example.com/a" "https://me:secret@example.com/a?token=secret#x"
   ! said secret
@@ -2053,6 +2061,8 @@ no_page() {
   not_there "Chrome shows no web page on $D, so no walk was made. Open a page in Chrome, or give its address." https://example.com
   paged && page_says '{"page":true,"elements":7,"error":"This page isn’t working\nHTTP ERROR 500"}'
   not_there "(This page isn’t working, HTTP ERROR 500)" https://example.com
+  paged && page_says '{"page":true,"elements":12,"error":"Your connection is not private\nAttackers might be trying to steal your information\nNET::ERR_CERT_AUTHORITY_INVALID\nAdvanced"}'
+  not_there "Chrome could not get the page, so no walk was made: https://example.com (Your connection is not private, NET::ERR_CERT_AUTHORITY_INVALID)" https://example.com
   for plain in "" "--bundle-id com.android.chrome"; do
     paged && page_says '{"page":false,"elements":0}'
     not_there "Chrome shows no web page on $D" $plain
@@ -2308,6 +2318,54 @@ a_port_goes_away() {
   whole
 }
 
+over_the_page() {
+  asks='{"page":true,"toolbar":true,"elements":9,"over":"localhost:3000 says\n\n\u001b]0;Are you still there?"}'
+  asked='"localhost:3000 says,  ]0;Are you still there?"' # no character that a terminal obeys
+  covered() { # a page with a dialog of Chrome after its second element; $1: what the helper says of the page from then on
+    paged
+    sed -i '' '4a\
+600|Are you still there?||com.android.chrome\
+700|OK. Button||com.android.chrome
+' "$FAKE/app"
+    printf '%s\n' "$@" > "$FAKE/page-later"
+  }
+  breaks_off() { # the lines and the words to expect
+    [[ $? == 1 && $(order) == "start $1error " && $(tail -1 "$here/out" | jq -r .message) == "$2" ]] && said "$2" && as_before
+  }
+  message="Something of Chrome is over the page: $asked. Answer it on $D, and walk again."
+  covered "$asks"; walk https://example.com
+  breaks_off "1 2 " "$message"
+  check "a dialog of Chrome in the middle of a page: an error with its words, and not the end of the page"
+  covered "$asks"; FAKE_LATE=4 FAKE_MODE=late-move walk https://example.com
+  breaks_off "1 2 stay " "$message"
+  check "the same when TalkBack came to it late"
+  paged && echo "$asks" > "$FAKE/page-later"; FAKE_MODE=stuck walk https://example.com
+  breaks_off "1 2 3 stay stay " "$message"
+  check "the same when TalkBack stays where it was"
+  covered "$asks"; walk https://example.com --text
+  grep -q "^The walk broke off, so this list is not whole: Something of Chrome" "$here/out" && ! grep -q "is done" "$here/out"
+  check "and the list says that it is not whole"
+  for gone in '{"page":false,"toolbar":false,"elements":0}' '{"page":true,"toolbar":true,"elements":0}' '{"page":true,"elements":7,"error":"No internet"}'; do
+    covered "$gone"; walk https://example.com
+    breaks_off "1 2 " "The page is not in front any more: something is over it, or Chrome left it. Look at $D, and walk again."
+    check "a page that is not there any more at the end: $gone"
+  done
+  paged && printf '%s\n' '{"page":true,"elements":9}' '{"page":true,"elements":0}' '{"page":true,"elements":9}' > "$FAKE/page-later"
+  walk https://example.com && [[ $(order) == "start 1 2 3 4 page-end " ]]
+  check "a page without elements for a moment is still there"
+  paged && printf '%s\n' "$asks" '{"page":true,"elements":9}' > "$FAKE/page-later"
+  walk https://example.com && [[ $(order) == "start 1 2 3 4 page-end " ]]
+  check "a dialog that somebody answered before the first element is over"
+  paged && sed -i '' '/page$/d' "$FAKE/app" && for row in {1..40}; do echo "20|OK $row||com.android.chrome"; done >> "$FAKE/app" && echo "$asks" > "$FAKE/page-later"
+  walk https://example.com
+  breaks_off "" "$message"
+  check "a dialog before TalkBack came to the page"
+  short_waits
+  paged && page_says "$asks"
+  not_there "Chrome asks something over the page, so no walk was made: $asked. Answer it on $D, and walk again." https://example.com
+  whole
+}
+
 alone() { # a group, with a folder of its own
   trap - EXIT INT TERM HUP
   set +m
@@ -2323,7 +2381,8 @@ groups=(goes_back broken_off talkback_goes_off what_was_set old_values by_hand b
   an_app_that_ended more_lines not_reached nothing_missed what_is_printed the_list a_link from_the_environment
   help_after_a_command refusals the_build the_wait which_run a_page past_the_first the_end_of_a_page its_first
   its_first_when_passed its_first_still its_first_alone how_far places by_itself by_the_element the_clock_of_the_mac
-  links_by_that_clock no_page first_screen a_slow_page an_address an_address_with_a_password on_this_mac a_port_goes_away)
+  links_by_that_clock no_page first_screen a_slow_page over_the_page an_address an_address_with_a_password on_this_mac
+  a_port_goes_away)
 for group in "$@"; do
   [[ " ${groups[*]} " == *" $group "* ]] || { echo "There is no group $group. The groups: ${groups[*]}" >&2; exit 1; }
 done

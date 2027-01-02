@@ -563,6 +563,10 @@ check("the words of Safari's, at another place: the tree is too old", plain.isCo
 check(
   "with a new tree: the page's only when the page has these words",
   plain.isControl("Back Button", atMoved, isNew: true) == true && shop.isControl("Back Button", atMoved, isNew: true) == false)
+check(
+  "a page without elements, as one too large for Apple: only the place counts",
+  Page(in: safari([element(nil, "", .zero)]))!.isControl("Back Button", atMoved, isNew: true) == false
+    && Page(in: safari([element(nil, "", .zero)]))!.isControl("Back Button", place(barBack), isNew: true) == true)
 check("a scroll bar that now counts more pages", shop.isControl("x", place(scrollBar, label: "Vertical scroll bar, 9 pages")) == true
     && shop.isControl("x", VoiceLog.Place(id: "0x1", label: "Back, 2", frame: barBack.frame!)) == false)
 check("something else of the page", shop.isControl("Shop", place(element("staticText", "Shop"))) == false)
@@ -571,6 +575,27 @@ check(
   plain.isControl("Back Button", nil) == true && shop.isControl("Back Button", nil) == false
     && plain.isControl("Shop", nil) == false && plain.isControl(nil, nil) == false)
 check("words of the page that only begin like Safari's", Page(in: safari([element("link", "Back to the shop")]))!.isControl("Back to the shop Link", nil) == false)
+
+// As Safari has it: in its outer web view, next to the page, which is empty then.
+let dialog = TreeElement(type: "other", label: "", identifier: "SFDialogView", frame: screen, children: [
+  element("staticText", "", screen, [element("textView", "", screen, [element("textView", " Are you  still there?"), scrollBar])]),
+  element("button", "Close", screen, [element("staticText", "Close")]),
+])
+let asking = element("application", "Safari", screen, [
+  web([dialog, web([web([element(nil, "", .zero)]), scrollBar])]), element("other", "", screen, [barBack]),
+])
+check(
+  "what Safari asks over the page: its texts, without its buttons",
+  Page.question(in: asking) == "Are you still there?"
+    && Page.question(in: element("application", "Safari", screen, [web([element("other", "", screen, [dialog])])])) == "Are you still there?"
+    && Page.question(in: element("application", "Safari", screen, [element("sheet", "Share"), web([])])) == "Share")
+check(
+  "and without control characters, which a terminal would obey",
+  Page.question(in: element("alert", "Hi\u{1b}]0;x\u{7}\u{9b}31m there")) == "Hi]0;x31m there")
+check(
+  "but nothing of the page itself, such as an alert with a name of its own",
+  Page.question(in: safari([element("alert", "Saved")])) == nil && Page.question(in: framed) == nil)
+check("the page has no elements then", Page(in: asking)?.hasElements == false && shop.hasElements && Page(in: safari([element("image", "")]))!.hasElements)
 
 let titled = web([element("other", "Shop", screen, [element("other", "main", screen, [element("other", "Prices", at(20).frame, [at(20)]), at(130)])])])
 check(

@@ -19,8 +19,7 @@ struct Page {
     var (page, controls): (TreeElement?, [TreeElement]) = (nil, [])
     func visit(_ element: TreeElement, depth: Int) {
       let isWeb = element.type == "webView"
-      // Safari has three of them in each other, with the scroll bars in the second. More of them are frames of the page.
-      if isWeb, depth == 2 || !element.children.contains(where: \.hasWebView) {
+      if Self.isPage(element, depth: depth) {
         if page == nil { page = element }
         return
       }
@@ -30,6 +29,28 @@ struct Page {
     visit(app, depth: 0)
     guard let page else { return nil }
     (root, self.controls, labels) = (page, controls, Set(page.labels))
+  }
+
+  /// Safari has three web views in each other, with the scroll bars in the second. More of them are frames of the page.
+  private static func isPage(_ element: TreeElement, depth: Int) -> Bool {
+    element.type == "webView" && (depth == 2 || !element.children.contains(where: \.hasWebView))
+  }
+
+  /// Whether anything of the page is in the tree. While Safari's own dialog is over the page, nothing is.
+  var hasElements: Bool { root.children.contains(where: \.isThere) }
+
+  /// The words of what Safari shows over the page, such as an alert that the page asked for, or nil.
+  static func question(in app: TreeElement, depth: Int = 0, isInPage: Bool = false) -> String? {
+    // `alert()` and its like have this name in Safari. With VoiceOver on, the web views of the page are gone then, and the
+    // dialog is alone in the outer one: so it counts anywhere. The other two are what iOS has for it.
+    let isInPage = isInPage || isPage(app, depth: depth)
+    guard app.identifier == "SFDialogView" || !isInPage && (app.type == "alert" || app.type == "sheet") else {
+      let inside = app.type == "webView" ? depth + 1 : depth
+      return app.children.lazy.compactMap { question(in: $0, depth: inside, isInPage: isInPage) }.first
+    }
+    let words = app.texts.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }.joined(separator: ", ")
+    // They can be the page's, and go to the terminal in a message: without what a terminal takes as a command.
+    return String(String.UnicodeScalarView(words.unicodeScalars.filter { $0.properties.generalCategory != .control }))
   }
 
   /// Whether VoiceOver is on one of Safari's controls, and nil when this tree is too old to tell: the words are a
@@ -46,7 +67,8 @@ struct Page {
     let same = controls.filter { $0.label.squeezed == label || $0.isBar && $0.name == Self.name(ofBar: label) }
     if same.isEmpty { return false }
     if same.contains(where: { $0.frame?.isNear(place.frame) == true }) { return true }
-    return isNew ? !labels.contains(label) : nil
+    // Without elements, as of a page that is too large for Apple, nothing says what the page has: then only the place counts.
+    return isNew ? hasElements && !labels.contains(label) : nil
   }
 
   /// A scroll bar says after its name how many pages there are, and that changes.
@@ -55,7 +77,7 @@ struct Page {
 
 extension CGRect {
   /// VoiceOver's log and Apple's tree round differently.
-  fileprivate func isNear(_ other: CGRect) -> Bool {
+  func isNear(_ other: CGRect) -> Bool {
     [minX - other.minX, minY - other.minY, width - other.width, height - other.height].allSatisfy { abs($0) <= 2 }
   }
 }
@@ -63,6 +85,13 @@ extension CGRect {
 extension TreeElement {
   fileprivate var hasWebView: Bool { type == "webView" || children.contains(where: \.hasWebView) }
   fileprivate var labels: [String] { [label.squeezed] + children.flatMap(\.labels) }
+  fileprivate var isThere: Bool { type != nil || children.contains(where: \.isThere) }
+  /// Without those of buttons and scroll bars.
+  fileprivate var texts: [String] {
+    if type == "button" { return [] }
+    let isText = ["alert", "sheet", "staticText", "textView"].contains(type) && !label.squeezed.isEmpty
+    return (isText ? [label.squeezed] : []) + children.flatMap(\.texts)
+  }
   fileprivate var isBar: Bool { type == "other" }
   fileprivate var name: String { isBar ? Page.name(ofBar: label.squeezed) : label.squeezed }
 }

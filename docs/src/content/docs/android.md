@@ -45,6 +45,7 @@ The page opens in Chrome, in one tab of TalkOver's own, which the next walk uses
 - `page-end`: TalkBack got to the end of the page. Look at `notReached` too: TalkBack can still have gone past an element. Exit code 0.
 - `limit`: 500 moves were made, where an app has 200. The page may go on: `--max-steps 1000` goes further. Exit code 0.
 - `stayed`: TalkBack did not get to the end of the page. Exit code 1, other than in an app, and stderr says so. Walk again.
+- `error`: among others when Chrome showed something over the page, such as an alert or a question for your location. The message has its words: `Something of Chrome is over the page: "example.com says, Are you still there?".` Exit code 1. When it was there before the walk began, no walk is made, and the exit code is 2.
 
 **A page on your own Mac** works as you type it: `npx talkover walk localhost:3000`. The emulator has a `localhost` of its own, so TalkOver brings that port there with `adb reverse`, and takes it away at the end. A port that you have brought there yourself is used and stays; when it goes to another port of your Mac, no walk is made, and stderr has the command that takes it away. Only the port in the address goes along: when your page asks for data at another one, such as `localhost:4000`, run `adb -s <serial> reverse tcp:4000 tcp:4000` first. Android gives no port below 1024 away, so take one from 1024 on: `http://localhost` alone does not work.
 
@@ -103,7 +104,7 @@ When a simulator is booted too, this walk is for iOS, and throws, because `silen
 4. After each swipe the helper waits on the device until TalkBack is quiet, so a slow Mac loses no words. When your app gives the element words and TalkBack has said none of its texts yet, the helper waits longer: at most about 15 seconds while TalkBack says nothing, and about 2.5 seconds after its last word when it said something else. A very slow device can still lose words: see below.
 5. At the last element TalkBack stands still once, and the next swipe takes it round to the first one. There the walk ends, with the reason `stayed`. It ends in the same way when that swipe goes to a button of the system, such as Back.
 
-On a web page, the helper also looks at what Chrome shows. Every element of the page is inside Chrome's web view, and Chrome's own controls are not. So the walk waits until the web view has elements and no more come, swipes on from the toolbar to the first element of the page, and ends with `page-end` when a swipe leaves the page or goes round to its start.
+On a web page, the helper also looks at what Chrome shows. Every element of the page is inside Chrome's web view, and Chrome's own controls are not. So the walk waits until the web view has elements and no more come, swipes on from the toolbar to the first element of the page, and ends with `page-end` when a swipe leaves the page or goes round to its start. Before it says so, it looks whether the page is still in front and has its elements, and whether Chrome asks something over it: then the walk ends with an error.
 
 Before each swipe, the device checks that TalkBack is still on. When it is not, no swipe is made and the walk ends with an error, because without TalkBack a swipe would scroll your app or press something in it.
 

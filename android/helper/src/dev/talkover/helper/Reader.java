@@ -20,6 +20,8 @@ import java.io.FileDescriptor;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -38,7 +40,9 @@ import org.json.JSONObject;
  *   tree package page|-           the elements with a label that the package shows, with `page` those of the web page only;
  *                                 where TalkBack is now is the start
  *   page package                  whether a web page shows in this browser, or only the browser's toolbar, how many elements
- *                                 the page has, and what the browser says when it could not get it; from now on also notes of what changes in a live region
+ *                                 the page has, what the browser says when it could not get it, and the words of a question
+ *                                 of the browser over the page, also when that is gone again since the last time this was
+ *                                 asked; from now on also notes of what changes in a live region
  *   voice engine                  from now on, say the texts aloud with that engine
  *   captions                      from now on, show the texts in a bar on the screen
  * </pre>
@@ -54,6 +58,7 @@ public final class Reader extends AccessibilityService {
   private volatile AccessibilityNodeInfo start;
   private volatile String startWords;
   private volatile String browser; // in a walk of a web page
+  private volatile String over; // the question of the browser that TalkBack was in
   private volatile Bar bar; // in a walk with captions
 
   @Override
@@ -111,7 +116,13 @@ public final class Reader extends AccessibilityService {
     note.put("frame", frame).put("same", same).put("view", node.equals(here))
         .put("element", node.equals(here) && sameWords(node, here, same));
     if (String.valueOf(event.getPackageName()).equals(browser)) {
-      note.put("page", inPage(node)).put("words", words(node));
+      Object inPage = inPage(node);
+      note.put("page", inPage).put("words", words(node));
+      if (Boolean.FALSE.equals(inPage)) {
+        AccessibilityWindowInfo window = node.getWindow();
+        String question = question(window == null ? null : window.getRoot());
+        if (question != null) over = question;
+      }
     }
     if (!same) before = here; // Android can name an element twice in one move
     here = node;
@@ -243,23 +254,50 @@ public final class Reader extends AccessibilityService {
     }
   }
 
-  /** What the browser shows. In a page an element has its id of the HTML, and Chrome's own page of an error has this one. */
+  /** The words of what the browser asks over the page, such as an alert or whether the page may know the place; or null. */
+  private String question(AccessibilityNodeInfo root) {
+    if (root == null) return null;
+    for (AccessibilityNodeInfo dialog : root.findAccessibilityNodeInfosByViewId(browser + ":id/modal_dialog_view")) {
+      ArrayList<AccessibilityNodeInfo> all = new ArrayList<>();
+      under(dialog, all);
+      LinkedHashSet<String> texts = new LinkedHashSet<>();
+      for (AccessibilityNodeInfo node : all) {
+        boolean isText = "android.widget.TextView".contentEquals(String.valueOf(node.getClassName()));
+        if (isText && node.getText() != null) texts.add(node.getText().toString());
+      }
+      return texts.isEmpty() ? "a question without words" : String.join("\n", texts);
+    }
+    return null;
+  }
+
+  /** What the browser shows. In a page an element has its id of the HTML, and Chrome's own page of an error has these. */
   private JSONObject page() throws JSONException {
     AccessibilityNodeInfo page = null;
     boolean toolbar = false;
+    String question = over;
+    over = null;
     for (AccessibilityWindowInfo window : getWindows()) {
       AccessibilityNodeInfo root = window.isActive() ? window.getRoot() : null;
       if (root == null || !browser.equals(String.valueOf(root.getPackageName()))) continue;
       page = page(root);
+      if (question == null) question = question(root);
       toolbar = !root.findAccessibilityNodeInfosByViewId(browser + ":id/toolbar").isEmpty();
     }
     ArrayList<AccessibilityNodeInfo> all = new ArrayList<>();
     if (page != null) under(page, all);
-    JSONObject answer = new JSONObject().put("page", page != null).put("toolbar", toolbar).put("elements", all.size());
+    JSONObject answer = new JSONObject().put("page", page != null).put("toolbar", toolbar).put("elements", all.size())
+        .put("over", question);
+    HashSet<String> ids = new HashSet<>();
+    StringBuilder texts = new StringBuilder();
     for (AccessibilityNodeInfo node : all) {
       if ("main-frame-error".equals(node.getViewIdResourceName())) answer.put("error", words(node));
+      ids.add(node.getViewIdResourceName());
+      if (node.getText() != null) texts.append(node.getText()).append('\n');
     }
-    return answer;
+    // A warning, such as for a certificate. All three, because a page of someone else can have one of them.
+    boolean isWarning = ids.contains("primary-button") && ids.contains("learn-more-link")
+        && (ids.contains("details-button") || ids.contains("proceed-button"));
+    return isWarning ? answer.put("error", texts.toString()) : answer;
   }
 
   private static void labels(AccessibilityNodeInfo node, PrintWriter out) throws JSONException {

@@ -110,8 +110,9 @@ A `Button` or `Image` alone is an element without a name. And a picture without 
 | The walk got to the end of the page (`page-end`) | 0 | 0 |
 | The moves were used up (`limit`): 500, or your `--max-steps` | 0 | 0 |
 | The screen reader got stuck before the end of the page (`stayed`, on iOS also `repeat` or `silent`). Walk again | 1 | 1 |
-| Something broke the walk off (`error`), or you stopped it. Ctrl+C before the walk began gives 130 | 1 | 1 |
-| Nothing answers at that port of your Mac, the browser cannot get the page, or it did not load within 30 seconds. No walk is made | 2 | 2 |
+| Something came over the page: an alert, or a question of the browser or of iOS (`error`). The message says what to do | 1, or 2 when an alert keeps the page from loading: then the message says that it did not load | 1, or 2 when it was there before the walk began |
+| Something else broke the walk off (`error`), or you stopped it. Ctrl+C before the walk began gives 130 | 1 | 1 |
+| Nothing answers at that port of your Mac, the browser cannot get the page or warns about its certificate, or it did not load within 30 seconds. No walk is made | 2 | 2 |
 | The page is empty. No step is written | 1 | 2, after 30 seconds: TalkOver cannot tell it from a page that does not load |
 | The browser is open and shows no web page | 1, because VoiceOver has to be on before TalkOver can know it | 2 |
 
@@ -136,6 +137,7 @@ Exit code 0 does not say that your page is there. When the server sends a page o
 
 - **Content that comes late can be missing.** The walk begins when the page has loaded and stands still for a moment. What a script adds after that may not be in it. Open the page yourself, wait until it is complete, and run `npx talkover walk` without an address.
 - **VoiceOver or TalkBack can get stuck** in the middle of a page. The list says so, and the exit code is 1. Walk again.
+- **An alert or a question of the browser stops the walk.** `alert()`, `confirm()` and `prompt()` take the screen reader out of the page, and so does a question whether the page may know your location, use the camera or send messages. What comes after it in the page is not heard. So the walk ends with an error, and mostly has the words of the question. TalkOver never answers it: answer it on the device, and walk again. The browser can remember your answer to a question. An alert comes back with the page, so then open the page yourself, close the alert, and walk without an address. A `<dialog>` that the page itself shows is part of the page, and is walked.
 - **Nothing else may touch the browser** during a walk. A key that you type while the simulator is in front goes to Safari, and can change the tab.
 - **A PDF is not walked on iOS.** VoiceOver finds no text in it, and the walk ends with an error. Android was not tried with one.
 - **A web page inside an app**, and one in another browser, is walked as an app, with the buttons around it.

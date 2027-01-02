@@ -1,9 +1,10 @@
 #!/bin/bash
 # SPDX-FileCopyrightText: 2026 The TalkOver contributors
 # SPDX-License-Identifier: Apache-2.0
-# Checks the runner without a simulator, in about a minute: tests/main.swift, run.sh as a copy next to a dummy
-# project, with fakes of xcodebuild, xcrun, getconf, mktemp and osascript first on PATH, and install.sh from a release
-# in a folder. The fake xcodebuild plays the Swift runner as docs/src/content/docs/json-output.md describes it.
+# Checks the runner without a simulator, in about a minute: tests/main.swift and tests/walk/, run.sh as a copy next
+# to a dummy project, with fakes of xcodebuild, xcrun, getconf, mktemp and osascript first on PATH, and install.sh
+# from a release in a folder. The fake xcodebuild plays the Swift runner as docs/src/content/docs/json-output.md
+# describes it.
 # The checks are in groups that run side by side, as most of their time is waiting. One of them alone:
 # ios/test-run.sh a_web_page. A name that does not exist gives the list.
 set -u
@@ -364,6 +365,30 @@ the_swift_parts() {
   mkdir "$work/tmp" && export TMPDIR=$work/tmp # so that what the compiler leaves and starts is found at the end
   /usr/bin/xcrun --sdk macosx swiftc -O -swift-version 6 TalkOverRunner/{JSONLines,NotReached,Page,Ring,Standstill,VoiceLog}.swift tests/main.swift \
     -o "$work/checks" && "$work/checks" || failed=1
+  whole
+}
+
+over_the_page() { # whole walks of the real Walk.swift, with a stand-in for XCTest; each scene waits, so side by side
+  local file scene started=()
+  mkdir "$work/tmp" "$work/walk" && export TMPDIR=$work/tmp
+  for file in JSONLines NotReached Page Ring Run Screen Standstill Tree VoiceLog Walk; do
+    sed 's/^import XCTest$/import Foundation/' "$repo/ios/TalkOverRunner/$file.swift" > "$work/walk/$file.swift"
+  done
+  cp "$repo/ios/tests/walk/"*.swift "$work/walk/"
+  if /usr/bin/xcrun --sdk macosx swiftc -swift-version 6 "$work/walk/"*.swift -o "$work/scene"; then
+    for scene in alert limit late_tree first_tree huge anew late never in_an_app one_place same first back fits old slow; do
+      "$work/scene" $scene > "$work/$scene.log" 2>&1 &
+      started+=("$!:$scene")
+    done
+    for scene in "${started[@]}"; do
+      wait "${scene%%:*}"
+      (($? == 0)) || failed=1
+      cat "$work/${scene#*:}.log"
+    done
+  else
+    echo "FAIL  the walk does not build"
+    failed=1
+  fi
   whole
 }
 
@@ -1604,7 +1629,7 @@ a_diff() {
 
 # The groups side by side, each in a process group of its own, and what they print one after the other.
 most=12 # at a time
-groups=(the_swift_parts refusals a_walk the_caption_panel elements_not_reached how_a_walk_ended the_way_to_the_first_element
+groups=(the_swift_parts over_the_page refusals a_walk the_caption_panel elements_not_reached how_a_walk_ended the_way_to_the_first_element
   voiceovers_own_log a_link a_link_that_takes_long a_web_page a_web_address an_address_with_a_password a_page_that_does_not_come
   a_page_that_comes what_safaris_log_does_not_say an_old_page_in_safaris_log a_page_after_another
   a_page_that_takes_long the_list_of_a_page the_device_in_the_environment every_way_out more_than_one_run

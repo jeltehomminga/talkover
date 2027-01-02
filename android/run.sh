@@ -603,7 +603,9 @@ listen() { # the question, whether a swipe goes first, the swipe
       | ($own | last_of("focus")) as $focus
       | ($own | fields(((($now.at // 0) - ($down.at // $now.at // 0)) / 10 | round) / 100; $now.unsaid == true)
           # The note of an element comes before the page has scrolled. Without a height it is not on the screen.
-          | if $web then .ring = ($now.frame | if .height? > 0 then map_values(dp) else null end) else . end) as $fields
+          # An element that was gone at once has no place in its note, and then the helper still has the one before.
+          | if $web then .ring = (if $focus and $focus.frame == null then null else $now.frame end
+              | if .height? > 0 then map_values(dp) else null end) else . end) as $fields
       | ([($notes | last_of("off") != null), ($now.n // -1), ($notes | last_of("up") != null),
           ($notes | last_of("explore") != null), $fields.moved, ($fields.moved and $focus.package != $app),
           # From the first element to itself: there is no other one.
@@ -750,7 +752,7 @@ first_of_page() { # the element that TalkBack is on, or nothing
   local -i tries outside=0 left=0 nothing=0
   for ((tries = 0; tries < 600; tries++)); do
     if [[ -z $on || $on == *',"page":false'* ]]; then # Chrome's own controls can come before the page, and after it
-      ((++outside < 30)) || { broken="TalkBack came to no element of the page."; return 1; }
+      ((++outside < 30)) || { page_in_front && broken="TalkBack came to no element of the page."; return 1; }
       turn forward || return 1
       continue
     fi
@@ -793,15 +795,20 @@ same_place() { # of two elements; by their words when one has no place
 
 # Whether Chrome shows a page: after a link it gets time to load, and then until no more elements come.
 page_is_there() {
-  local seen last= still=$EPOCHREALTIME limit=$((${#option[--open]} ? page_limit : link_limit))
+  local seen asked last= still=$EPOCHREALTIME limit=$((${#option[--open]} ? page_limit : link_limit))
   local end=$((SECONDS + limit))
   while may_go_on; do
     ask "page $chrome - -" || { broken="The connection with the device broke off."; return 1; }
     # Words of an error, such as "This site can't be reached" and "ERR_CONNECTION_REFUSED".
     seen=$(print -rl -- $answer | jq -Rr 'fromjson? | select(has("page")) | if .error then "error " + ([.error | split("\n")[] | select(test("\\S"))]
-      | [.[0], (.[1:][] | select(test("^([A-Z0-9]+(_[A-Z0-9]+)+|HTTP ERROR [0-9]+)$")))] | join(", ")) elif .page then "\(.elements)" elif .toolbar then "toolbar" else "none" end')
+      | [.[0], (.[1:][] | select(test("^((NET::)?[A-Z0-9]+(_[A-Z0-9]+)+|HTTP ERROR [0-9]+)$")))] | join(", ")) elif .page then "\(.elements)" elif .toolbar then "toolbar" else "none" end')
     if [[ $seen == error\ * ]]; then
       no_page=1 broken="Chrome could not get the page, so no walk was made${shown:+: $shown} (${seen#error })"
+      return 1
+    fi
+    asked=$(question)
+    if [[ -n $asked ]]; then
+      no_page=1 broken="Chrome asks something over the page, so no walk was made: \"$asked\". Answer it on $udid, and walk again."
       return 1
     fi
     [[ $seen == $last ]] || still=$EPOCHREALTIME last=$seen
@@ -810,11 +817,32 @@ page_is_there() {
     if ((SECONDS >= end)) || { [[ $seen == none ]] && ((EPOCHREALTIME - still >= link_limit)) }; then
       [[ $seen != [1-9]* ]] || return 0 # it is there, and changes all the time
       no_page=1 broken="Chrome shows no web page on $udid, so no walk was made. Open a page in Chrome, or give its address. When Chrome asks something over the page, answer that first."
-      [[ $seen != 0 && ($seen != toolbar || -z $option[--open]) ]] || broken="The page did not load within $limit seconds${shown:+: $shown}"
+      [[ -n $seen && $seen != 0 && ($seen != toolbar || -z $option[--open]) ]] || broken="The page did not load within $limit seconds${shown:+: $shown}"
       return 1
     fi
     sleep 0.25
   done
+  return 1
+}
+
+# What Chrome asks over the page, for a message, or nothing. Of the last answer about the page.
+question() {
+  print -rl -- $answer | jq -Rr 'fromjson? | .over // empty | [split("\n")[] | select(test("\\S"))] | join(", ") | gsub("[[:cntrl:]\u2028\u2029]"; " ")'
+}
+
+# Whether the page is still the one in front, with its elements, before the walk says that it is at its end. Without them
+# TalkBack left the page because something came over it.
+page_in_front() {
+  local asked try
+  for try in {1..4}; do # a page that changes right now can be without elements for a moment
+    ((try == 1)) || sleep 0.25
+    ask "page $chrome - -" || { broken="The connection with the device broke off."; return 1; }
+    asked=$(question)
+    [[ -z $asked ]] || break
+    print -rl -- $answer | jq -Re 'fromjson? | select(.page and .elements > 0 and (.error | not))' > /dev/null && return
+  done
+  broken="The page is not in front any more: something is over it, or Chrome left it. Look at $udid, and walk again."
+  [[ -z $asked ]] || broken="Something of Chrome is over the page: \"$asked\". Answer it on $udid, and walk again."
   return 1
 }
 
@@ -894,6 +922,7 @@ walk() {
   first=${first/,\"moved\":true,/,\"moved\":false,}
   step step "$first"
   said_after
+  [[ -z $web ]] || ask "page $chrome - -" # a question that is gone by now does not count at the end
   ask "tree $front ${${web:+page}:--} -" && print -rl -- $answer > "$run/above"
 
   while ((moves < option[--max-moves])); do
@@ -920,7 +949,7 @@ walk() {
     said_before 1
     for back in $late; do
       if [[ -n $web ]]; then
-        [[ $back != *',"page":false'* ]] || { reason=page-end; return; }
+        [[ $back != *',"page":false'* ]] || { page_in_front && reason=page-end; return; }
         # Its place is from before the page scrolled.
         back=$(jq -c '.ring = null' <<< "$back") || { broken="The line of an element could not be made."; return 1; }
       fi
@@ -933,6 +962,7 @@ walk() {
     # After the last element TalkBack stands still once, and the next move goes round to the first one.
     # After the last one of a page come Chrome's own, or the first one again when a dialog of the page is open.
     if [[ $moved == true && ($out == true || $round == true || -n $web && $in_page == false) ]]; then
+      [[ -z $web ]] || page_in_front || return 1
       reason=${${web:+page-end}:-stayed}
       return
     fi
@@ -945,7 +975,7 @@ walk() {
       step stay "$(jq -c --argjson at "${last:-$first}" '.ring = $at.ring' <<< "$fields")"
       stayed=$fields
       said_after
-      ((stays < 2)) || { reason=stayed; return; }
+      ((stays < 2)) || { [[ -z $web ]] || page_in_front && reason=stayed; return; }
       continue
     fi
     said_after
