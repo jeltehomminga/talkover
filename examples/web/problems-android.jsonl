@@ -1,0 +1,11 @@
+{"type":"start","schemaVersion":1,"runner":"0.16.0","platform":"android","android":"17","talkback":"17.0.0.889642762","bundleId":"com.android.chrome","browser":"Chrome","browserVersion":"149.0.7827.5"}
+{"type":"step","schemaVersion":1,"index":1,"utterance":"Basket with mistakes. Webview","possiblyTruncated":false,"moved":false,"ring":{"x":0,"y":110.1,"width":411.43,"height":789.33},"seconds":1.37}
+{"type":"step","schemaVersion":1,"index":2,"utterance":"Basket. heading 1","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":131.81,"width":379.81,"height":52.19},"seconds":1.35}
+{"type":"step","schemaVersion":1,"index":3,"utterance":"Button. Double-tap to activate","possiblyTruncated":false,"texts":["Button","Double-tap to activate"],"moved":true,"ring":{"x":16,"y":326.1,"width":60.95,"height":49.9},"seconds":1.21}
+{"type":"step","schemaVersion":1,"index":4,"utterance":"Add to basket. Double-tap to activate","possiblyTruncated":false,"texts":["Add to basket","Double-tap to activate"],"moved":true,"ring":{"x":16,"y":390.86,"width":136.76,"height":49.14},"seconds":1.25}
+{"type":"step","schemaVersion":1,"index":5,"utterance":"btn_pay. Button. Double-tap to activate","possiblyTruncated":false,"texts":["btn_pay. Button","Double-tap to activate"],"moved":true,"ring":{"x":16,"y":456,"width":144,"height":49.9},"seconds":1.19}
+{"type":"step","schemaVersion":1,"index":6,"utterance":"Delivery","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":528,"width":379.81,"height":36.95},"seconds":1.35}
+{"type":"step","schemaVersion":1,"index":7,"utterance":"Your street ","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":600.76,"width":86.86,"height":21.33},"seconds":1.38}
+{"type":"step","schemaVersion":1,"index":8,"utterance":"Edit box. Double-tap to edit text. Actions available, use Tap with 3 fingers to view","possiblyTruncated":false,"texts":["Edit box","Double-tap to edit text. Actions available, use Tap with 3 fingers to view"],"moved":true,"ring":{"x":101.71,"y":587.81,"width":260.19,"height":47.24},"seconds":1.22}
+{"type":"stay","schemaVersion":1,"utterance":"No next focusable item","possiblyTruncated":false,"moved":false,"ring":{"x":101.71,"y":587.81,"width":260.19,"height":47.24},"seconds":2.87}
+{"type":"end","schemaVersion":1,"reason":"page-end","steps":8}

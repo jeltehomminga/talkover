@@ -33,6 +33,14 @@ test('--open and --text reach run.sh as they are, the link as one argument', () 
   assert.equal(kept('argv'), args.join('\n'));
 });
 
+test('an address reaches run.sh as it is, in any place, also before --help', () => {
+  for (const args of [['walk', 'https://example.com/?a=1&b=$(x)', '--text'], ['walk', '--text', 'localhost:3000']]) {
+    assert.equal(talkover(args).status, 0);
+    assert.equal(kept('argv'), args.join('\n'));
+  }
+  assert.match(talkover(['walk', 'https://example.com', '--help']).stdout, /^ {2}npx talkover walk https:\/\/example\.com$/m);
+});
+
 test('a clone sets no TALKOVER_BUILD_DIR: run.sh builds in its ios/build', () => {
   writeFileSync(join(pkg, '.git'), 'gitdir: elsewhere\n');
   try {
@@ -140,7 +148,7 @@ test('--version, and --help with the exit codes and the docs', () => {
   const run = talkover(['--help']);
   assert.equal(run.status, 0);
   assert.match(run.stdout, /\n  2      not ready: /);
-  for (const word of ['--open <link>', '--text', 'TALKOVER_UDID']) assert.ok(run.stdout.includes(word), word);
+  for (const word of ['--open <link>', '--captions shows', '--text', 'TALKOVER_UDID']) assert.ok(run.stdout.includes(word), word);
   assert.match(run.stdout, /https:\/\/jeltehomminga\.github\.io\/talkover\/\n$/);
 });
 
@@ -148,7 +156,7 @@ test('--help and -h after a command: the same help, no device or Xcode is asked 
   const help = talkover(['--help']).stdout;
   const cache = join(home, 'Library', 'Caches', 'talkover');
   mkdirSync(cache, { recursive: true });
-  for (const args of [['walk', '--help'], ['walk', '--udid', 'x', '--text', '-h'], ['walk', '--android', '--help'], ['audit', '-h'], ['tree', '--help'],
+  for (const args of [['walk', '--help'], ['walk', '--udid', 'x', '--text', '-h'], ['walk', '--captions', '-h'], ['walk', '--android', '--help'], ['audit', '-h'], ['tree', '--help'],
     ['turn', '--help'], ['doctor', '-h'], ['cache', '--help'], ['cache', 'clear', '-h']]) {
     const run = talkover(args, { FAKE_XCODE: 'none', FAKE_DEVICE: 'emulator-5554', FAKE_BOOTED: 'none' });
     assert.deepEqual([run.status, run.stdout, run.stderr], [0, help, ''], args.join(' '));

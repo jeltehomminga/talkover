@@ -1,25 +1,27 @@
 ---
 title: CI
-description: Keep the lines of a known-good walk in the app's repo, walk again, and see when VoiceOver or TalkBack says something else. On iOS, in a CI job.
+description: Keep the lines of a known-good walk of an app or a web page in its repo, walk again, and see when VoiceOver or TalkBack says something else. For an iOS app, in a CI job.
 ---
 
-`talkover diff` compares two walks and says which stops differ, on iOS and on Android. In CI, that makes a job fail when the screen reader says something other than in a walk you checked before. The walk itself runs in CI on iOS only: [for Android](#walk-on-android-and-compare), walk on your Mac. TalkOver does not say whether the new words are better or worse: a person looks, and keeps the new walk when it is right.
+`talkover diff` compares two walks and says which stops differ, on iOS and on Android. In CI, that makes a job fail when the screen reader says something other than in a walk you checked before. The walk itself was tried in CI with an iOS app only. For [Android](#walk-on-android-and-compare) and for [a web page](#walk-a-web-page-and-compare), walk on your Mac. TalkOver does not say whether the new words are better or worse: a person looks, and keeps the new walk when it is right.
 
 ## Keep a known-good walk
 
-Walk the screen once, on a booted simulator with iOS 27.2 or an Android emulator, with the app open on the screen, as in the [React Native](/talkover/recipes/react-native/), [Flutter](/talkover/recipes/flutter/), [SwiftUI](/talkover/recipes/swiftui/) or [UIKit](/talkover/recipes/uikit/) recipe. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
+Walk the screen once, on a booted simulator with iOS 27.2 or 27.3, or on an Android emulator, with the app open on the screen, as in the [React Native](/talkover/recipes/react-native/), [Flutter](/talkover/recipes/flutter/), [SwiftUI](/talkover/recipes/swiftui/) or [UIKit](/talkover/recipes/uikit/) recipe. With TalkOver installed, as in the [quick start](/talkover/quick-start/):
 
 ```sh
-talkover walk --bundle-id com.example.basket --max-moves 30 > walk.jsonl
+talkover walk --bundle-id com.example.basket --max-moves 30 --text --out walk.jsonl
 ```
 
-Read the lines, for instance with `jq -r 'select(.type == "step") | "\(.index)  \(.utterance)"' walk.jsonl`. When they are what the screen reader should say, keep them in the app's repo, as `walks/basket.jsonl`. VoiceOver and TalkBack say other words, so keep one file for each. They hold the app's own texts and nothing else; leave out `--pictures`, whose screenshots do not belong in the repo.
+`--text` prints the list, and `--out` keeps the lines. Read the list: `(icon U+F5F2) Button` is a button whose only text is the character of an icon, so it has no name. In the lines that character is invisible in most terminals; `jq -a` writes it as `\uf5f2`. When the words are what the screen reader should say, keep the lines in the app's repo, as `walks/basket.jsonl`. VoiceOver and TalkBack say other words, so keep one file for each. They hold the app's own texts and nothing else; leave out `--pictures`, whose screenshots do not belong in the repo.
+
+**When you raise the version of TalkOver or of its Action,** walk once with the new version, look at the differences, and save that walk as the new known-good one. A new version can write the same words down better. 0.16.0 does that on iOS: earlier versions cut a long text off at 64 characters, so a walk that they saved differs, also when your app did not change. `talkover diff` says so on stderr, and the action in its summary.
 
 ## Walk and compare with GitHub Actions
 
 **This is for iOS only.** An Android emulator needs nested virtualization, which GitHub's Apple silicon Macs, such as `xcode-27`, [do not have](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), and a walk with TalkOver needs macOS. What you can do for Android: [walk on your Mac and compare](#walk-on-android-and-compare).
 
-TalkOver's repo is a GitHub Action too. Your workflow makes the simulator, builds and installs the app, and opens it on the screen to walk. The action then checks the runner with `doctor`, walks, compares with the known-good walk and writes a summary of both on the job's page. This workflow is for GitHub's hosted macOS runners and an app called Basket.
+TalkOver's repo is a GitHub Action too. It walks an iOS app. Your workflow makes the simulator, builds and installs the app, and opens it on the screen to walk. The action then checks the runner with `doctor`, walks, compares with the known-good walk and writes a summary of both on the job's page. This workflow is for GitHub's hosted macOS runners and an app called Basket.
 
 ```yaml
 name: VoiceOver
@@ -61,6 +63,7 @@ jobs:
           bundle-id: com.example.basket
           max-moves: 30
           baseline: walks/basket.jsonl
+          words-only: true # not whether VoiceOver moved, which can differ after a scroll
       # The walk's lines and logs, for a person to read, also when the walk failed or differed.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -75,7 +78,7 @@ The step fails when an input is wrong or the baseline cannot be read, when `doct
 
 | Input | Default | Meaning |
 |---|---|---|
-| `udid` | | The booted simulator with iOS 27.2, with the app open |
+| `udid` | | The booted simulator with iOS 27.2 or later, with the app open |
 | `bundle-id` | | The app |
 | `max-moves` | `200` | The walk stops after this many moves forward. Keep it the same as for the known-good walk |
 | `pause` | `0` | Seconds to wait at each stop |
@@ -87,7 +90,7 @@ The step fails when an input is wrong or the baseline cannot be read, when `doct
 
 Its outputs, for the steps after it, such as `steps.talkover.outputs.result`: `lines`, the path of the walk's lines; `result`, `same`, `different` or `error`, and empty when the walk ran and there is no baseline; and the counts `added`, `removed`, `changed` and `unchanged`.
 
-The summary on the job's page lists every stop, then the stops that were added, removed or changed. The texts in it come from the app, so the action writes each ASCII punctuation mark as an HTML character reference and a line break as `<br>`, inside `<code>`: a `|`, a `<` or a backtick in a label shows as itself and does not break the table, and GitHub makes no emoji or link of it. The action needs no secrets and no network.
+The summary on the job's page says how the walk ended and which elements VoiceOver was not on, when the tree of the app has some. Such a walk does not fail the step. Then it lists every stop, and the stops that were added, removed or changed. The texts in it come from the app, so the action writes each ASCII punctuation mark as an HTML character reference and a line break as `<br>`, inside `<code>`: a `|`, a `<` or a backtick in a label shows as itself and does not break the table, and GitHub makes no emoji or link of it. The action needs no secrets and no network.
 
 TalkOver's own [nightly walk](https://github.com/jeltehomminga/talkover/blob/main/.github/workflows/walk.yml) does the same with Apple's Settings app: a walk on GitHub's hosted runners, compared with `examples/settings/lines.jsonl`. It only reports, with `fail-on-change: false`: a new runner can show one row more in Settings while iOS still indexes, and `moved` differs after a scroll.
 
@@ -101,6 +104,24 @@ npx talkover diff walks/basket-android.jsonl walk.jsonl
 ```
 
 `diff` exits 1 when a stop was added, removed or changed. On a slow emulator a hint can be missing from the new walk: when stderr of the walk says "too late for its line", walk again before you look for a change in the app. `diff` needs only zsh and jq, and no emulator. npm installs TalkOver on a Mac only, so on another machine run `bin/talkover diff` from a clone. That was not tried on Linux.
+
+## Walk a web page and compare
+
+On your Mac, with the address in place of the app, on a simulator or an emulator. First keep a walk that you checked, one for VoiceOver and one for TalkBack:
+
+```sh
+mkdir -p walks
+npx talkover walk localhost:3000/checkout --text --out walks/checkout.jsonl
+```
+
+Later, walk again and compare:
+
+```sh
+npx talkover walk localhost:3000/checkout --out walk.jsonl
+npx talkover diff --words walks/checkout.jsonl walk.jsonl
+```
+
+What the page says by itself, such as a live region, is not compared. `walk` exits with 1 when the screen reader got stuck before the end of the page: walk again before you compare. At the limit of moves it exits with 0, and the list says so: then give a higher `--max-steps`. The walk does not hold the address, so let the name of the file say which page it is. How to walk a page: [the recipe](/talkover/recipes/web-page/).
 
 ## Walk and compare in another CI
 
@@ -135,7 +156,7 @@ A `changed` line has the stop `before` and `after`, an `added` line only `after`
 To list only the texts that differ:
 
 ```sh
-bin/talkover diff walks/basket.jsonl walk.jsonl | jq -r 'select(.before or .after) | "\(.type): \(.before.utterance) | \(.after.utterance)"'
+bin/talkover diff walks/basket.jsonl walk.jsonl | jq -a 'select(.before or .after) | "\(.type): \(.before.utterance) | \(.after.utterance)"'
 ```
 
 A side that is not there, or a stop where the screen reader said nothing, prints `null`.

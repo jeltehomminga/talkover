@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 The TalkOver contributors -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Basket with mistakes</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Basket</h1>
+
+    <!-- The same four mistakes as on the screen "problems" of ../react-native/App.js. -->
+    <!-- 1. A picture without a text. -->
+    <p><img src="milk.svg" width="96" height="96"></p>
+    <!-- 2. A button with only an icon, and no name. -->
+    <p><button><svg viewBox="0 0 24 24" width="28" height="28"><path d="M5 7h14l-1 14H6zM9 4h6v2H9z"/></svg></button></p>
+    <!-- 3. A click, and nothing that says it is a button. -->
+    <div class="button" onclick="this.textContent = 'Added'">Add to basket</div>
+    <!-- 4. A code name as the label. -->
+    <p><button aria-label="btn_pay">Pay 4.20 euros</button></p>
+
+    <!-- Two that only the web has. -->
+    <!-- 5. A bold text that looks like a heading. -->
+    <p class="looks-like-heading">Delivery</p>
+    <!-- 6. A field without a label. -->
+    <p>Your street <input name="street"></p>
+  </main>
+</body>
+</html>

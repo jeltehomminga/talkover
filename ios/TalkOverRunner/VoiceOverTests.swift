@@ -6,7 +6,8 @@ import XCTest
 @MainActor
 final class VoiceOverTests: XCTestCase {
   func testWalk() throws {
-    try Walk(Parameters())()
+    var walk = try Walk(Parameters())
+    try walk()
   }
 
   func testAudit() throws {

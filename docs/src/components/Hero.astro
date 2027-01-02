@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import Default from '@astrojs/starlight/components/Hero.astro';
 // ?url keeps the GIFs out of Astro's image pipeline, which would not keep them animated.
-import ios from '../assets/walk.gif?url';
-import iosStill from '../assets/walk-still.png?url';
+import ios from '../assets/walk-web.gif?url';
+import iosStill from '../assets/walk-web-still.png?url';
 import android from '../assets/walk-android.gif?url';
 import androidStill from '../assets/walk-android-still.png?url';
 
@@ -19,12 +19,12 @@ if (hero && !hero.image) {
       picture(
         ios,
         iosStill,
-        "On iOS: VoiceOver's ring on a row of Apple's Settings app. The caption bar at the bottom shows what VoiceOver says there, such as Accessibility, Button.",
+        "On iOS: VoiceOver's ring on a web page in Safari, going from one element to the next. The caption bar at the bottom shows what VoiceOver says there, such as This week, Heading level 2.",
       ) +
       picture(
         android,
         androidStill,
-        "On Android: TalkBack's green frame in a basket app with mistakes, on one element after the other, such as the picture of a milk carton that has no label.",
+        "On Android: TalkBack's green frame in a basket app with mistakes, going from one element to the next. The bar at the bottom shows what TalkBack says there, such as Unlabelled. Image, for the picture of a milk carton.",
       ),
   };
 }

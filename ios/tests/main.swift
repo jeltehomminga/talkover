@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 The TalkOver contributors
 // SPDX-License-Identifier: Apache-2.0
-// Checks Ring.swift, Standstill.swift and NotReached.swift on the Mac; test-run.sh builds and starts this.
+// Checks Ring.swift, Standstill.swift, NotReached.swift, Page.swift and VoiceLog.swift on the Mac; test-run.sh builds and starts this.
 import CoreGraphics
 import Foundation
 
@@ -230,8 +230,8 @@ for (name, drawings) in [
 
 print("# Which ring is VoiceOver's, and whether it moved")
 @MainActor
-func look(_ drawings: [Drawing], after previous: Sight, sameWords: Bool = false) -> Sight {
-  Sight(picture(drawings), after: previous, sameWords: sameWords)
+func look(_ drawings: [Drawing], after previous: Sight, sameWords: Bool = false, onPage: Bool = false) -> Sight {
+  Sight(picture(drawings), after: previous, sameWords: sameWords, onPage: onPage)
 }
 let empty = Sight(beforeVoiceOver: picture([]))
 for (name, element, draw) in [
@@ -278,6 +278,65 @@ for (name, before, after, expected) in [
   let first = look(before, after: empty)
   check(name, first.ring != nil && look(after, after: first).moved(since: first, statusBar: 20) == expected)
 }
+
+print("# A text on a web page with several lines, and a page that scrolls")
+/// Sharp corners, as VoiceOver draws them around each line.
+func lineRing(_ frame: CGRect) -> Drawing {
+  lines(pixels(frame), radius: 0, [(6, 3, white), (3, -3, black), (-3, -6, white)])
+}
+let textLines = [(160.0, 40.0), (150, 68), (60, 96)].map { CGRect(x: 20, y: $1, width: $0, height: 20) }
+let inks = [fill(CGRect(x: 24, y: 44, width: 90, height: 8), red), fill(CGRect(x: 24, y: 128, width: 30, height: 9), red)]
+let paper = Sight(beforeVoiceOver: picture(inks))
+let onText = look(inks + textLines.map(lineRing), after: paper, onPage: true)
+check("several lines: the box around them all", onText.ring == Ring(x: 20, y: 40, width: 160, height: 76))
+check("one line of several: no ring", look(inks + [lineRing(textLines[0])], after: paper, onPage: true).ring == nil)
+let halves = [20.0, 90].map { CGRect(x: $0, y: 40, width: 60, height: 20) }
+check("one line in two parts: no ring", look(inks + halves.map(lineRing), after: paper, onPage: true).ring == nil)
+check(
+  "one line in two parts, and a line below it",
+  look(inks + (halves + [textLines[2].offsetBy(dx: 0, dy: -28)]).map(lineRing), after: paper, onPage: true).ring
+    == Ring(x: 20, y: 40, width: 130, height: 48))
+check(
+  "several lines, and the next can be under the edge, or the one before above it: no ring",
+  [70.0, -65].allSatisfy { y in
+    look(inks + textLines[1...].map { lineRing($0.offsetBy(dx: 0, dy: y)) }, after: paper, onPage: true).ring == nil
+  })
+check(
+  "boxes that are far apart are no text",
+  look(inks + [textLines[0], textLines[0].offsetBy(dx: 0, dy: 110)].map(lineRing), after: paper, onPage: true).ring == nil)
+check(
+  "boxes with sharp corners that were there before are no text",
+  look(textLines.map(lineRing) + [narrowRing(below)], after: Sight(beforeVoiceOver: picture(textLines.map(lineRing))), onPage: true)
+    .ring == ring(below))
+/// Two cards of an app with sharp corners that scroll, and VoiceOver on something in the second one.
+let cards = [0.0, -14].map { y in
+  [64.0, 108].map { lineRing(CGRect(x: 20, y: $0 + y, width: 160, height: 32)) }
+}
+let scrolledCards = [false, true].map { onPage in
+  let before = look(cards[0], after: Sight(beforeVoiceOver: picture(cards[0])), onPage: onPage)
+  return look(cards[1] + [narrowRing(CGRect(x: 40, y: 98, width: 60, height: 20))], after: before, onPage: onPage).ring
+}
+check("the cards of an app that scrolled are no text", scrolledCards[0] == nil && scrolledCards[1] != nil)
+let onOther = look(inks + [narrowRing(CGRect(x: 20, y: 124, width: 60, height: 20))], after: onText, onPage: true)
+check("the page stood still when only the rings changed", onOther.stoodStill(since: onText, statusBar: 20))
+check(
+  "also when the clock did",
+  look(inks + [fill(CGRect(x: 10, y: 5, width: 20, height: 10))], after: paper).stoodStill(since: paper, statusBar: 20))
+let outline = lines(pixels(CGRect(x: 20, y: 124, width: 60, height: 20)), radius: 8, [(18, 12, CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1))])
+let focused = look(inks + [outline, narrowRing(CGRect(x: 20, y: 124, width: 60, height: 20))], after: onText, onPage: true)
+let pastIt = look(inks + [outline] + textLines.map(lineRing), after: focused, onPage: true)
+check(
+  "also when that line goes away only at the stop after the next one",
+  look(inks + [narrowRing(CGRect(x: 100, y: 124, width: 60, height: 20))], after: pastIt, onPage: true).stoodStill(since: pastIt, statusBar: 20))
+check(
+  "also when the page draws its own line around the element, but not for a change further away",
+  focused.stoodStill(since: onText, statusBar: 20)
+    && !look(inks + [fill(CGRect(x: 20, y: 154, width: 60, height: 2)), narrowRing(CGRect(x: 20, y: 124, width: 60, height: 20))], after: onText, onPage: true)
+      .stoodStill(since: onText, statusBar: 20))
+check(
+  "but not when it scrolled by one pixel",
+  !look([fill(CGRect(x: 24, y: 44 - 1.0 / 3, width: 90, height: 8), red), inks[1]], after: paper)
+    .stoodStill(since: paper, statusBar: 20))
 
 print("# With iOS's Caption Panel, from 160 down")
 func panel(word: Int) -> Drawing {
@@ -477,6 +536,219 @@ trail.add("Title", ring: nil)
 check("nothing below when the last stop has no ring", summary(trail, "stayed", tree(back, title, send)) == nil)
 trail.add("Send", ring: ring(send.frame!))
 check("nothing when every element had its stop", summary(trail, "stayed", tree(back, title, send)) == nil)
+
+print("# What is the page, and what is Safari's")
+func web(_ children: [TreeElement]) -> TreeElement { element("webView", "", screen, children) }
+let barBack = element("button", "Back", CGRect(x: 10, y: 170, width: 24, height: 24))
+let pageBack = element("link", "Back", CGRect(x: 10, y: 60, width: 50, height: 20))
+let scrollBar = element("other", "Vertical scroll bar, 2 pages", CGRect(x: 190, y: 0, width: 10, height: 200))
+func safari(_ content: [TreeElement], bar: TreeElement = barBack) -> TreeElement {
+  element("application", "Safari", screen, [web([web([web(content), scrollBar])]), element("other", "", screen, [bar])])
+}
+func place(_ element: TreeElement, id: String = "0x1", label: String? = nil) -> VoiceLog.Place {
+  VoiceLog.Place(id: id, label: label ?? element.label, frame: element.frame!)
+}
+let framed = safari([element("staticText", "Shop"), web([element("button", "Pay")]), pageBack])
+let shop = Page(in: framed)!
+check("the page is the innermost web view, with its frames and not the scroll bars", shop.root.children.map(\.label) == ["Shop", "", "Back"])
+check("an empty page, as below Safari's start page", Page(in: safari([element("other", " ")]))!.isEmpty && !shop.isEmpty)
+check("no page without a web view", Page(in: tree(barBack)) == nil)
+check(
+  "Safari's button and the page's, with the same words: by their places",
+  shop.isControl("Back Button", place(barBack)) == true && shop.isControl("Back Link", place(pageBack)) == nil)
+let plain = Page(in: safari([element("staticText", "Shop")]))!
+let movedBar = barBack.frame!.offsetBy(dx: 0, dy: 9)
+let atMoved = VoiceLog.Place(id: "0x1", label: "Back", frame: movedBar)
+check("the words of Safari's, at another place: the tree is too old", plain.isControl("Back Button", atMoved) == nil)
+check(
+  "with a new tree: the page's only when the page has these words",
+  plain.isControl("Back Button", atMoved, isNew: true) == true && shop.isControl("Back Button", atMoved, isNew: true) == false)
+check("a scroll bar that now counts more pages", shop.isControl("x", place(scrollBar, label: "Vertical scroll bar, 9 pages")) == true
+    && shop.isControl("x", VoiceLog.Place(id: "0x1", label: "Back, 2", frame: barBack.frame!)) == false)
+check("something else of the page", shop.isControl("Shop", place(element("staticText", "Shop"))) == false)
+check(
+  "without a place: by the words, and what the page has too is the page's",
+  plain.isControl("Back Button", nil) == true && shop.isControl("Back Button", nil) == false
+    && plain.isControl("Shop", nil) == false && plain.isControl(nil, nil) == false)
+check("words of the page that only begin like Safari's", Page(in: safari([element("link", "Back to the shop")]))!.isControl("Back to the shop Link", nil) == false)
+
+let titled = web([element("other", "Shop", screen, [element("other", "main", screen, [element("other", "Prices", at(20).frame, [at(20)]), at(130)])])])
+check(
+  "what was not reached on a page: also in parts with a name, but not in an app",
+  NotReached.elements(.after, ring(at(60).frame!), in: titled, statusBar: 0, rings: [], heard: []).map(\.label) == ["Save"]
+    && notReached(titled.children, .after, from: ring(at(60).frame!)) == [])
+
+print("# VoiceOver's log")
+let noon = ISO8601DateFormatter().date(from: "2027-01-01T12:00:00+01:00")!
+func line(_ message: String, at seconds: Double = 1) -> Data {
+  let time = "2027-01-01 12:00:" + String(format: "%09.6f", seconds) + "+0100"
+  return try! JSONSerialization.data(withJSONObject: ["eventMessage": message, "timestamp": time])
+}
+func moves(from id: String? = "0x1", at seconds: Double = 1) -> Data {
+  let from = id.map { "current=VOTElement 0x9 { <AXUIElement: \($0)> } Order {{16, 122}, {44, 23}} com.example.app" } ?? "current=(null)"
+  return line("ElementMovement decision: cmd=VOTEventCommandNextElement \(from) finger={0, 0}", at: seconds)
+}
+func says(_ parts: String..., queued: Bool = false) -> Data {
+  line("SEND req:[0x1] OutputRequest:" + parts.map { "\nAction: '\($0)'" }.joined() + (queued ? "\nDoes not interrupt" : ""))
+}
+func comes(_ id: String, _ label: String = "Pay") -> Data {
+  line("Will set element: VOTElement 0x8 { <AXUIElement: \(id)> } \(label) {{165.66666666666669, 806}, {7e1, 20.5}} com.example.app")
+}
+func answer(_ lines: [Data], to text: String?, heard: String? = "Order", since: Double = 1) -> VoiceLog.Answer? {
+  VoiceLog.answer(in: lines.compactMap(VoiceLog.note), to: text, since: noon.addingTimeInterval(since), heard: heard)
+}
+let sentence = "On Friday we close at noon, because 'the market' is there and the whole road is closed."
+let cut = String(sentence.prefix(64))
+let whole = answer([moves(), says(sentence, "", "Link"), comes("0x2", sentence)], to: cut)
+check(
+  "a cut text is whole, with quotes in it, and VoiceOver moved",
+  whole?.words == sentence + " Link" && whole?.moved == true
+    && whole?.place?.frame == CGRect(x: 165.66666666666669, y: 806, width: 70, height: 20.5) && whole?.place?.label == sentence)
+check(
+  "and the app of the element, when the log has one",
+  whole?.place?.app == "com.example.app"
+    && answer([moves(), says("Pay"), line("Will set element: VOTElement 0x8 { <AXUIElement: 0x2> } Pay {{1, 2}, {3, 4}}")], to: "Pay")?.place?.app == nil)
+check("the same element again: unknown, as Apple's address can be used twice", answer([moves(), says("Pay"), comes("0x1")], to: "Pay")?.moved == nil)
+check("no new element, and the same words: stayed", answer([moves(), says("Order")], to: "Order")?.moved == false)
+check("no new element, and other words: unknown", answer([moves(), says("Order, 2")], to: "Order, 2")?.moved == nil)
+check("a move from nowhere: unknown", answer([moves(from: nil), says("Pay"), comes("0x2")], to: "Pay")?.moved == nil)
+let live = answer([says("Early", queued: true), moves(), says("Pay"), comes("0x2"), says("Late", queued: true)], to: "Late")
+check(
+  "what is said by itself: apart, before the move and after it, also when Apple's call gave that",
+  live?.words == "Pay" && live?.before == ["Early"] && live?.after == ["Late"])
+check("a queued text before the element's words is not the element's", answer([moves(), says("Late", queued: true), says("Pay"), comes("0x2")], to: "Pay")?.words == "Pay")
+let loaded = answer([moves(), says("Pay", "Button"), comes("0x2")], to: "Web page loaded")
+check("a text that the log does not have: by the label of the element", loaded?.words == "Pay Button" && loaded?.after == ["Web page loaded"])
+check("nothing when neither fits", answer([moves(), says("Pay"), comes("0x2", "")], to: "Web page loaded") == nil)
+check("a label without text explains nothing", answer([moves(), says("Pay"), comes("0x2", " ")], to: "Web page loaded") == nil)
+check("nor does one that is not in the words", answer([moves(), says("Pay"), comes("0x2", "Help")], to: "Web page loaded") == nil)
+check("Apple's call gave what was said before the move", answer([says("Early", queued: true), moves(), says("Pay"), comes("0x2", "")], to: "Early")?.words == "Pay")
+check("nothing without words", answer([moves(), comes("0x2")], to: "Pay") == nil && answer([moves(), comes("0x2")], to: "Order") == nil)
+let quiet = answer([moves()], to: "Order", heard: "Order, 20 euros")
+check("staying without a word: what was said before, whole", quiet?.words == "Order, 20 euros" && quiet?.moved == false && quiet?.isSaid == false)
+let nowhere = [moves(from: nil)]
+check(
+  "on no element, as on an empty page",
+  answer(nowhere, to: "Order")?.isNowhere == true && quiet?.isNowhere == false
+    && answer(nowhere + [says("Pay"), comes("0x2")], to: "Pay")?.isNowhere == false
+    && answer([line("ElementMovement decision: something new")], to: "Order")?.isNowhere == false)
+check(
+  "the same while the page says something by itself, also when Apple's call gives that",
+  answer([moves(), says("Late", queued: true)], to: "Late").map { $0.words == "Order" && $0.after == ["Late"] && $0.moved == false } == true)
+check(
+  "where VoiceOver is: the new element, or the one that it stays on",
+  quiet?.place == nil && quiet?.here?.id == "0x1" && quiet?.here?.label == "Order" && whole?.here == whole?.place)
+check("but not with other words", answer([moves()], to: "Pay") == nil)
+let alarm = answer([moves(), says("Your session ends"), says("Pay", "Button"), comes("0x2")], to: "Pay Button")
+check("an alert between the move and its words", alarm?.words == "Pay Button" && alarm?.after == ["Your session ends"])
+check("two moves since the call: the last one counts", answer([moves(), says("Pay"), comes("0x2"), moves(from: "0x2", at: 1.2), says("Help"), comes("0x3", "Help")], to: "Help")?.words == "Help")
+check("the parts of a second count", answer([moves(at: 1.4), says("Pay"), comes("0x2")], to: "Pay", since: 1.5) == nil)
+check("nothing without a move, or with one from before the call", answer([says("Pay")], to: "Pay") == nil && answer([moves(at: 0.9), says("Pay")], to: "Pay") == nil)
+let late = answer([moves(at: 0.5), says("Order"), comes("0x1"), moves(), says("Pay"), comes("0x2")], to: "Pay")
+check("late lines of the move before: not said by themselves", late?.words == "Pay" && late?.before == [])
+check("silence: the log only says whether VoiceOver moved", answer([moves(), comes("0x2")], to: nil).map { $0.words == nil && $0.moved == true } == true)
+check("what iOS keeps to itself is no text", answer([moves(), says("<private>"), comes("0x2")], to: "Pay") == nil)
+let smile = String(repeating: "x", count: 63) + "\u{1F600}"
+let half = String(decoding: Array(smile.utf16.prefix(64)), as: UTF16.self)
+check("a text that Apple cut in the middle of an emoji", answer([moves(), says(smile), comes("0x2")], to: half)?.words == smile)
+check("other spaces are the same words", answer([moves(), says("Pay ", "now"), comes("0x2")], to: "Pay\u{a0}now")?.words != nil)
+check("no line of the log", VoiceLog.note(Data("Filtering the log data".utf8)) == nil && VoiceLog.note(line("Something else")) == nil)
+let voicePath = FileManager.default.temporaryDirectory.appending(path: "talkover-\(getpid()).ndjson").path
+func voice(_ lines: [Data]) { try! Data(lines.map { $0 + Data([10]) }.joined()).write(to: URL(fileURLWithPath: voicePath)) }
+voice([moves(), says("Pay"), comes("0x2"), says("Later", queued: true)])
+let voiceLog = VoiceLog(path: voicePath)
+let read = voiceLog.answer(to: "Pay", since: noon)
+check("from a file", read?.words == "Pay" && read?.after == ["Later"] && voiceLog.takeRest() == [])
+voice([says("Shop", "Order"), says("Sale", queued: true)])
+let landing = VoiceLog(path: voicePath)
+check("the first words, whole, and nothing of before the first move comes later", landing.land(on: "Shop") == "Shop Order" && landing.takeRest() == [])
+voice([says("Safari"), says("Sale", queued: true)])
+let noMove = VoiceLog(path: voicePath)
+check(
+  "a text without a move that the line has already is not said by itself",
+  noMove.answer(to: "Safari", since: noon) == nil && noMove.takeRest() == ["Sale"])
+voice([says("Milk"), says("Milk"), moves(), says("Pay"), comes("0x2")])
+let missedFirst = VoiceLog(path: voicePath)
+let (lateStart, gone) = (noon.addingTimeInterval(5), noon)
+_ = missedFirst.answer(to: "Milk", since: lateStart)
+check("the text of a miss is taken out once, also before the next move", missedFirst.answer(to: "Pay", since: gone)?.before == ["Milk"])
+/// Writes these lines after so many seconds, as the log does.
+func add(_ data: Data, after seconds: Double) {
+  DispatchQueue.global().asyncAfter(deadline: .now() + seconds) {
+    let file = FileHandle(forWritingAtPath: voicePath)!
+    file.seekToEndOfFile()
+    file.write(data)
+  }
+}
+voice([moves()])
+let slow = VoiceLog(path: voicePath)
+_ = slow.land(on: "Order")
+add(moves(at: 1.1) + Data([10]), after: 0)
+let stay = slow.answer(to: "Order", since: noon)
+add(says("Pay") + Data([10]) + comes("0x2") + Data([10]) + says("Sale", queued: true) + Data([10]), after: 0)
+Thread.sleep(forTimeInterval: 0.1)
+check("words that come after a stay without words are not said by themselves", stay?.isSaid == false && slow.takeRest() == ["Sale"])
+voice([moves()])
+let late2 = VoiceLog(path: voicePath)
+let wholeLine = says("Pay") + Data([10])
+add(wholeLine.prefix(20), after: 0.2)
+add(wholeLine.dropFirst(20) + comes("0x2") + Data([10]), after: 0.3)
+let came = late2.answer(to: "Pay", since: noon)
+check("lines that come late, in the middle of one: waits for them, and for the element", came?.words == "Pay" && came?.moved == true)
+voice([moves(), comes("0x2")])
+let afterSilence = VoiceLog(path: voicePath)
+add(wholeLine, after: 0.2)
+check("words that come after Apple's call gave none are the element's", afterSilence.answer(to: nil, since: noon)?.words == "Pay")
+voice([moves()])
+let twice = VoiceLog(path: voicePath)
+let none = ["Milk", "Bread"].map { twice.answer(to: $0, since: noon) == nil }
+add(says("Pay") + Data([10]) + comes("0x2") + Data([10]), after: 0)
+let third = twice.answer(to: "Pay", since: noon)
+let after = ["Milk", "Bread"].map { twice.answer(to: $0, since: noon) == nil }
+check(
+  "two misses, an answer, and two misses: still asked",
+  none + after == [true, true, true, true] && third?.words == "Pay" && !FileManager.default.fileExists(atPath: voicePath + ".lost"))
+voice([says("Basket"), says("Milk")])
+let begun = Date()
+let lost = VoiceLog(path: voicePath)
+let missed = (0..<4).map { _ in lost.answer(to: "Pay", since: noon) == nil }
+let took = Date().timeIntervalSince(begun)
+check("lines that do not come: a second for each of three moves, then it is not asked any more", missed == [true, true, true, true] && took > 2.9 && took < 3.6)
+check("and nothing counts as said by itself then", lost.takeRest() == [])
+check("and run.sh can see that", FileManager.default.fileExists(atPath: voicePath + ".lost"))
+try FileManager.default.removeItem(atPath: voicePath + ".lost")
+/// The answers to moves with these lines, and whether the log was given up.
+func answers(_ parts: [[Data]]) -> (found: [Bool], isLost: Bool) {
+  let (found, isLost) = allAnswers(parts)
+  return (found.map { $0 != nil }, isLost)
+}
+func allAnswers(_ parts: [[Data]]) -> (found: [VoiceLog.Answer?], isLost: Bool) {
+  voice([])
+  let log = VoiceLog(path: voicePath)
+  let found = parts.map { part in
+    let file = FileHandle(forWritingAtPath: voicePath)!
+    file.seekToEndOfFile()
+    file.write(part.reduce(Data()) { $0 + $1 + Data([10]) })
+    return log.answer(to: "Pay", since: noon)
+  }
+  defer { try? FileManager.default.removeItem(atPath: voicePath + ".lost") }
+  return (found, FileManager.default.fileExists(atPath: voicePath + ".lost"))
+}
+let pay = says("Pay")
+check(
+  "never a line with the new element, and the next move begins elsewhere: given up at that move",
+  answers([[moves(), pay], [moves(), pay], [moves(from: "0x2"), pay], [moves(from: "0x3"), pay]]) == ([true, true, false, false], true))
+check(
+  "one such line in the walk is enough, and a move from no element says nothing",
+  answers([[moves(), pay, comes("0x2")], [moves(from: "0x3"), pay]]) == ([true, true], false)
+    && answers([[moves(), pay], [moves(from: nil), pay], [moves(), pay]]) == ([true, true, true], false))
+let unplaced = allAnswers([[moves(), pay], [moves(), pay]]).found
+check(
+  "before such a line: the words, and not that VoiceOver is still at the element before",
+  unplaced.allSatisfy { $0?.words == "Pay" && $0?.here == nil && $0?.moved == nil })
+let nowhereTwice = allAnswers([[moves(from: nil), pay], [moves(from: nil), pay]]).found
+check("but on an empty page, where VoiceOver is on no element, it stays there", nowhereTwice.last??.moved == false && nowhereTwice.last??.isNowhere == true)
+try FileManager.default.removeItem(atPath: voicePath)
 
 print("# The lines")
 let file = FileManager.default.temporaryDirectory.appending(path: "talkover-\(getpid()).jsonl")

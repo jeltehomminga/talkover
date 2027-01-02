@@ -1,5 +1,7 @@
 # Several screens, or one that is deeper in the app
 
+**Web pages:** each page has an address, and [web.md](web.md) has the loop, so you need no link and no launch argument. The rest counts for pages too: do not log in, pay, send or delete anything, and look at `before.png` before you report a walk.
+
 TalkOver walks one screen. `--open <link>` opens it first; TalkOver taps nothing, so without a link you open each screen yourself. When the user did not name the screens, propose the few that nobody can do without. Ask everything in one message: the screens, the device, the walks, and stopping the app, which loses its state, such as a filled basket.
 
 ## Find a way to the screen
@@ -22,7 +24,7 @@ When there is no link and no argument, you can propose to add one. Do not add it
 | Tap | a tool such as AXe, when it is there | `adb -s <serial> shell input tap <x> <y>`, in pixels |
 | Picture of the screen | `xcrun simctl io <udid> screenshot "$TMPDIR/screen.png"` | `adb -s <serial> exec-out screencap -p > "$TMPDIR/screen.png"` |
 
-- **`--open`** waits until the app is in front and the screen stands still, at most about 10 seconds. It does not stop the app, and does not know whether the content has loaded. Put the link in single quotes. Always give `--bundle-id` with it: without it, a link that another app takes is walked in that app, such as an `https` link in the browser, with exit 0.
+- **`--open`** waits until the app is in front and the screen stands still, at most about 10 seconds. It does not stop the app, and does not know whether the content has loaded. Put the link in single quotes. For a screen of the app, always give `--bundle-id` with it: without it, a link that another app takes is walked in that app, with exit 0. An `https` link that the browser takes is then walked as a web page.
 - **iOS asks "Open in “Basket”?" at the first link** on a simulator, and remembers a tap on Open. `--open` then makes no walk and ends with exit 2: ask the user to tap Open, and run it again. Without `--open`, a walk with that question up can read `Open in …`, `Cancel Button` and `Open Button` and end with exit 0, which is not a walk of the app; when the app was stopped, it ends with `… is not running` and exit 1.
 - **A launch argument does nothing when the app runs already.** Stop it first.
 - **With `adb shell am start` yourself**, keep `-a android.intent.action.VIEW`: without it, the command says `Activity not started`.

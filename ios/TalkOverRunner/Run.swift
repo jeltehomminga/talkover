@@ -5,7 +5,7 @@ import XCTest
 /// What a walk, an audit and a tree dump share: the parameters from `run.sh`, the app, the first and the last line, and when to stop.
 @MainActor
 struct Run {
-  static let version = "0.15.1"
+  static let version = "0.16.0"
 
   let app: XCUIApplication
   let bundleId: String
@@ -28,10 +28,13 @@ struct Run {
 
   /// `work` gives the reason for the `end` line, `results` the fields after it. They are there after an error too.
   func callAsFunction(_ work: () throws -> String, results: () -> [(String, any Encodable)]) throws {
-    try output.write([
+    var start: [(String, any Encodable)] = [
       ("type", "start"), ("runner", Self.version), ("xcode", try parameters.text("XCODE")),
       ("ios", UIDevice.current.systemVersion), ("bundleId", bundleId),
-    ])
+    ]
+    let browserVersion = try parameters.text("BROWSER_VERSION")
+    if !browserVersion.isEmpty { start += [("browser", "Safari"), ("browserVersion", browserVersion)] }
+    try output.write(start)
     var reason = "error"
     var message: String?
     do {

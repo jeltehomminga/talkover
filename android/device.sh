@@ -164,6 +164,16 @@ exec 3>&1
     *) ask $question $n $touch $most >&3 ;;
   esac
   echo . >&3
+done
+# The end of uinput's input. On a busy Mac it did not end by itself, and everything below waited for it. Not TERM, which
+# it ignores as this shell does. The pattern is not in this shell's own arguments, which are this whole text. LC_ALL=C:
+# on a Mac, where the checks run this, -f breaks off over another program with bytes in its command that are no text.
+exec >&-
+its='input[^ ]* -$'
+for try in 1 2 3 4 5 6 7 8 9 10 11; do
+  LC_ALL=C pgrep -P $$ -f "$its" > /dev/null || break
+  [ $try != 11 ] || LC_ALL=C pkill -9 -P $$ -f "$its"
+  sleep 0.5
 done; } | uinput - > /dev/null
 [ -e $old ] || save # something emptied the folder during the walk
 put_back && echo back

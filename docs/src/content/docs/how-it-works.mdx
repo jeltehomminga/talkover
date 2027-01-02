@@ -6,7 +6,7 @@ description: How TalkOver drives VoiceOver on iOS and TalkBack on Android, finds
 import { Image } from 'astro:assets';
 import picture from '../../assets/settings-002.png';
 
-A walk goes the same way on iOS and on Android. TalkOver turns the real screen reader on, moves it back to the first element, and then forward one element at a time. At each stop it writes down what the screen reader said and where it was. At the end VoiceOver is off, and TalkBack is as it was before.
+A walk goes the same way on iOS and on Android, in an app and on a web page. TalkOver turns the real screen reader on, moves it back to the first element, and then forward one element at a time. At each stop it writes down what the screen reader said and where it was. At the end VoiceOver is off, and TalkBack is as it was before.
 
 How it does that is different, because Apple and Google give different ways in. [Android](#on-android) comes first and is short, with a page of its own for the rest. What follows it is about iOS.
 
@@ -18,6 +18,7 @@ How it does that is different, because Apple and Google give different ways in. 
 - **The place:** the helper is an accessibility service too. Android tells it which element TalkBack is on, and the frame of that element. So `ring` and `moved` need no screenshot.
 - **The moves:** a virtual touchscreen, made with Android's shell tool `uinput`, swipes as a finger does.
 - **The end:** after the last element, TalkBack goes round to the first one. There the walk ends, with `stayed`.
+- **A web page:** opens in Chrome. Android says of each element whether it is in the page or one of Chrome's own, so the walk begins at the first element of the page, and ends with `page-end` after the last one. A page on your Mac comes to the device through `adb reverse`.
 - **Everything back:** the device itself puts back the speech engine, TalkBack and the permission that TalkBack asks for, also when the Mac's side is killed.
 
 Step by step, and what can go wrong: [how a walk works on Android](/talkover/android/#how-it-works).
@@ -30,7 +31,7 @@ Step by step, and what can go wrong: [how a walk works on Android](/talkover/and
 
 XCUITest, Apple's framework for UI tests, has a service for VoiceOver: `XCUIVoiceOverService`, at `XCUIDevice.shared.voiceOverService`. With it, a test can turn VoiceOver on and off, move it to the next or the previous element, and read what it said. When VoiceOver says nothing, the call ends with Apple's error `noSpeech`.
 
-It does not say which element VoiceOver is on, or whether a move went anywhere. The runner learns those from screenshots: see [where VoiceOver is](#where-voiceover-is).
+It does not say which element VoiceOver is on, or whether a move went anywhere, and it cuts a text off at 64 characters. The runner learns the first two from screenshots: see [where VoiceOver is](#where-voiceover-is). The whole text comes from [VoiceOver's own log](#voiceovers-own-log).
 
 ## How run.sh starts the runner
 
@@ -63,6 +64,8 @@ Your options travel as environment variables. `run.sh` sets them with the prefix
 | `TALKOVER_PICTURES` | The full path of the folder for the screenshots of a walk, or empty |
 | `TALKOVER_KINDS` | The kinds of an audit, with commas |
 | `TALKOVER_ORIENTATION` | `portrait` or `landscape`, for a turn |
+| `TALKOVER_VOICE_LOG` | The file with VoiceOver's own log, for a walk |
+| `TALKOVER_BROWSER_VERSION` | The version of Safari, for a walk of a web page, or empty |
 
 The runner writes each line with a single `write()`, so a reader never sees half a line. Everything xcodebuild prints goes to a log file in a temp folder, and `run.sh` puts its path on stderr. In a terminal, it does so only when it builds the runner or when a run fails. When stderr is not a terminal, it does so at every run, because programs read that line.
 
@@ -74,15 +77,33 @@ Your app has to be running already, on the screen you want to hear, or `--open` 
 
 Without `--bundle-id`, `run.sh` looks for the app in front: of the running apps that `simctl` lists, the one with the priority that iOS gives to what is on the screen. Right after a switch, the app behind can keep that priority for up to 3 seconds, so `run.sh` then looks again, for about 5 seconds. With no app in front, or two side by side on an iPad, it stops and asks for `--bundle-id`. stderr names the app it found, and so does the `start` line.
 
-Then the runner turns VoiceOver off, also when it was on, and takes a screenshot of the screen as it is and a tree of the app. Only then does it turn VoiceOver on. So every walk starts with a fresh VoiceOver, and the runner has a picture without VoiceOver to compare with, and a tree to look for [elements that the walk missed](#elements-that-the-walk-missed).
+Then the runner turns VoiceOver off, also when it was on, and takes a screenshot of the screen as it is and, except in Safari, a tree of the app. Only then does it turn VoiceOver on. So every walk starts with a fresh VoiceOver, and the runner has a picture without VoiceOver to compare with, and a tree to look for [elements that the walk missed](#elements-that-the-walk-missed).
 
-On a new simulator, VoiceOver can take minutes to load, and until then every move fails. The runner waits for it, for at most 5 minutes.
+On a new simulator, VoiceOver can take minutes to load, and until then every move fails. The runner waits for it, for at most 5 minutes. After 20 seconds without a stop, `run.sh` says once on stderr that the walk is still busy. It says the same when the way back to the first element is long.
+
+## A web page
+
+On iOS, a walk of a web page is a walk in Safari. What is special about it counts for every walk with Safari in front, also without an address. On Android it is Chrome, with [ways of its own](/talkover/android/).
+
+**Before the walk**, when you gave an address or `--open` with a web address:
+
+1. At an address of this Mac, such as `localhost:3000`, `nc` tries whether anybody listens there. It only connects.
+2. `run.sh` stops Safari. The same address would go back to a tab that is open, and every open tab can talk along. The tabs are still there afterwards, but what someone typed into a page can be gone.
+3. It opens the address, and reads in the simulator's log that Safari took it. When that log says nothing for 10 seconds and Safari is in front, it goes on, and says so on stderr. Then it reads in WebKit's log what happens to the page: still coming, there, or failed. It waits for at most 30 seconds. A page whose HTML is in and that goes on loading something else is walked after 10 seconds. When a page sends on to another one, it waits for that one too. When the next one does not come, such as a download that starts by itself, the page that is there is walked. When the log says nothing that `run.sh` knows, the walk starts all the same, and stderr says so.
+
+**The words.** When anything reads the elements of a page before VoiceOver does, VoiceOver says its texts twice and leaves the levels of its headings out, until the page is opened anew. Apple does not say why. So the runner reads no tree of Safari before VoiceOver has been on the page. `talkover tree` and `talkover audit` do read one: open the page anew after them, or walk with the address.
+
+**Only the page.** Safari's tree has the page in the innermost of its web views, and its own buttons outside of it. The runner compares the place and the label of each stop with those buttons, and reads the tree anew when only the label fits. At the first one after the page, the walk ends with `page-end`, and that button has no line. `notReached` looks at the page only too.
+
+**The ring.** Safari scrolls a moment after VoiceOver drew its ring, and VoiceOver often leaves the ring at the old place of the element. Its own log can have that old place too. So on a page, `ring` is `null` when anything but the rings changed since the picture before. Around a text of several lines, VoiceOver draws a box around each line, and `ring` is the box around them all.
+
+A walk of a page may take 500 steps without `--max-steps`, and one of an app 200. When Safari shows no web page, such as its start page, when VoiceOver finds nothing on the page, or when a question of iOS is over it, the walk ends with an error that says so.
 
 ## The first element
 
 VoiceOver mostly starts on the first element, but an app or iOS can put it elsewhere. Its first words also have the app's name in them, as in "selected MyApp Home Button". So the runner first moves back until VoiceOver stays where it is, by the same rules that end a walk. These moves are not printed.
 
-The last move back becomes step 1. That is why step 1 has `"moved":false` or `"moved":null`, and why its `seconds` is that of a move that stayed: 2.29 in the walk of Settings. When VoiceOver has not stayed after 200 moves back, the walk ends with an error.
+The last move back becomes step 1. That is why step 1 has `"moved":false` or `"moved":null`, and why its `seconds` is that of a move that stayed: 2.29 in the walk of Settings. When VoiceOver has not stayed after 200 moves back, or 500 on a web page, the walk ends with an error.
 
 When the app's tree still has [elements above that place](#elements-that-the-walk-missed), the runner moves back again until VoiceOver stays, one time more. That takes about 5 seconds. Now and then a walk can [begin after the first element](/talkover/limits/#what-voiceover-can-get-wrong) all the same.
 
@@ -124,23 +145,42 @@ Without `--pictures`, the screenshots stay in memory and are never written to di
 
 iOS can show what VoiceOver says in a grey panel along the bottom of the screen: the Caption Panel. It marks each word as it is spoken, so the picture changes while VoiceOver stays put. And it covers what is under it.
 
-The panel comes on together with VoiceOver. So the runner compares the first screenshot after VoiceOver is on with the one from before. The panel is the block at the bottom where both edges of the screen turned dark, when it is between 20 and 100 points high and nothing else changed right above it. From then on, the runner leaves that block out when it looks for the ring. The pictures that `--pictures` keeps still show the panel.
+When its setting is on, the panel comes on together with VoiceOver. So the runner compares the first screenshot after VoiceOver is on with the one from before. The panel is the block at the bottom where both edges of the screen turned dark, when it is between 20 and 100 points high and nothing else changed right above it. From then on, the runner leaves that block out when it looks for the ring. The pictures that `--pictures` keeps still show the panel.
 
 When the panel covers the lower side of the ring, `ring` is `null`: the runner cannot see where the element ends. It still judges from the part that shows whether VoiceOver moved, with more care: `true` only when nothing else on the screen changed, and `false` only when VoiceOver said the same words again.
 
+`walk --captions` turns the panel on for that walk, in iOS's own letters, and puts the setting back after it. When it was on already, it stays on. The words of the walk are the same. At a stop where VoiceOver says nothing, such as a picture without a label, the panel keeps the words of the stop before: the line has `null` there, and the line is right. And `ring` can get lost: on three screens and two pages with 57 stops, 5 had no `ring` any more, all in the tab bar at the bottom of one app. So leave `--captions` out when you need every `ring`, and compare only walks that were both made with it, or both without it.
+
+After a `kill -9` of `run.sh` the panel can stay on, and later walks then leave it on. This turns it off:
+
+```sh
+xcrun simctl spawn <udid> defaults write com.apple.VoiceOverTouch VoiceOverCaptionPanelEnabled -bool false
+xcrun simctl spawn <udid> launchctl stop com.apple.AccessibilityUIServer
+```
+
+## VoiceOver's own log
+
+VoiceOver writes a debug log in the simulator. At each move it has three kinds of lines: that VoiceOver is asked to move, and from which element; the words that it says; and the new element, with its label and its frame. `run.sh` starts `log stream` in the simulator for the time of a walk, and the runner reads its lines. They come about a millisecond after the move. From them it takes:
+
+- **the whole text.** Apple's call cuts a text off at 64 characters, and the log does not;
+- **whether VoiceOver moved,** where the screenshots cannot tell;
+- **what was said by itself.** A text that no move asked for is one of your app or of the page, such as a live region, and becomes a `heard` line.
+
+Apple does not document this log, and it was seen on iOS 27.2 and 27.3. So the runner trusts it only when it fits what Apple's call gave. It waits for at most a second at a move. Without lines that fit, that stop has the words of Apple's call, as before TalkOver read the log. After three such moves in a row it asks no more, and also at once when the log never names a new element while VoiceOver does move. stderr then says once that the log could not be read.
+
 ## Did VoiceOver move?
 
-The `moved` field compares this screenshot with the one before.
+The `moved` field compares this screenshot with the one before, and asks VoiceOver's own log where that cannot tell.
 
 | `moved` | When |
 |---|---|
-| `true` | The ring is in another place, and what is inside the old and the new place did not change. Content that shifts and takes the ring along is no move |
-| `false` | The ring is in the same place, and the whole screen is the same, except for the status bar and the Caption Panel |
-| `null` | It cannot be told. A ring is missing, something inside it changed, for instance because VoiceOver scrolled the screen, or the ring stayed but something else on the screen changed, such as a spinner |
+| `true` | The ring is in another place, and what is inside the old and the new place did not change. Content that shifts and takes the ring along is no move. Or the log names another element than before |
+| `false` | The ring is in the same place, and the whole screen is the same, except for the status bar and the Caption Panel. Or the log names no new element, and VoiceOver said the same words again |
+| `null` | It cannot be told. The screenshots cannot tell, because a ring is missing, something inside it changed, for instance because VoiceOver scrolled the screen, or the ring stayed but something else on the screen changed, such as a spinner. And the log has no answer, or VoiceOver said other words in the same place |
 
-In the walk of Settings, VoiceOver scrolled the list to reach Screen Time. That step has `"moved":null`: the ring jumped up to `y` 400 and the rows changed around it. The step after it is `true` again.
+The recorded walk of Settings is from before TalkOver read the log. There VoiceOver scrolled the list to reach Screen Time, and that step has `"moved":null`: the ring jumped up to `y` 400 and the rows changed around it. Today the log says `true` there.
 
-Where `moved` is `null`, only the words are left. The same text again then counts as a repeat, marked with a `repeat` field, and a move without speech counts as silent. `--max-repeats` and `--max-silent` count only these moves. So they can end a walk only where the screen could not show whether VoiceOver moved.
+Where `moved` is `null`, only the words are left. The same text again then counts as a repeat, marked with a `repeat` field, and a move without speech counts as silent. `--max-repeats` and `--max-silent` count only these moves. So they can end a walk only where nothing could tell whether VoiceOver moved.
 
 ## Stay lines
 
@@ -154,13 +194,14 @@ On a busy machine, such as a CI runner, VoiceOver's ring can come seconds after 
 
 ## How a walk ends
 
-On Android, a walk ends only with `stayed`, `limit` or `error`. On iOS, with any of these:
+On Android, a walk ends only with `stayed`, `page-end`, `limit` or `error`. On iOS, with any of these:
 
 | `reason` | What happened |
 |---|---|
 | `stayed` | VoiceOver stayed twice in a row, with the same words: mostly at the last element, but it can also [get stuck](/talkover/limits/#what-voiceover-can-get-wrong) before it |
-| `repeat` | The same text came `--max-repeats` times more, where the screen could not show a move |
-| `silent` | `--max-silent` moves in a row gave no speech, where the screen could not show a move |
+| `page-end` | The walk went through the whole web page: the next element is a button of Safari |
+| `repeat` | The same text came `--max-repeats` times more, where nothing could tell a move |
+| `silent` | `--max-silent` moves in a row gave no speech, where nothing could tell a move |
 | `limit` | `--max-moves` moves forward were made. Every move counts, also one that stayed |
 | `error` | The walk broke off. The `message` field says why |
 
@@ -172,11 +213,22 @@ In a terminal, and with `--text`, a sentence says the same, with this word behin
 The walk ended: it made all the moves it was allowed (limit). The screen may go on.
 ```
 
+On a web page the second sentence says that the page may go on, and which `--max-steps` goes further. After `page-end` the list says `The walk is done: VoiceOver is at the last element of the page (page-end).` After `stayed` it depends on what the lines say:
+
+| The list says | When |
+|---|---|
+| `The walk ended, and VoiceOver did not get to the end of the page (stayed).` | On a web page, always, with TalkBack on Android: a whole walk of a page ends with `page-end`, so the screen reader [got stuck](/talkover/limits/#what-voiceover-can-get-wrong) before it. Walk again |
+| `The walk is done: VoiceOver is at the last element (stayed).` | No element is known to be missed, no line has `"moved":null`, and the first stop and the last line before `end` have a `ring`. On Android: no element is known to be missed |
+| `The walk is done: VoiceOver went no further (stayed).` | Only on iOS. No element is known to be missed, but the screen can have scrolled, or a `ring` is missing at one of the two ends, so the runner could not look there. A second sentence asks you to compare the screen with the list |
+| `The walk ended, and VoiceOver did not get everywhere (stayed).` | The `end` line has `notReached`, on iOS or on Android |
+
+The first one can still be wrong, on iOS and on Android. TalkOver names only elements that it is sure of. So a walk that ended too early, or went past something, can look like a whole one.
+
 ### Elements that the walk missed
 
-A walk can begin after the first element or end before the last one. So the runner compares its stops with the app's tree. It looks for controls and texts with a label above the ring of the first stop, in the tree from before VoiceOver came on, and leaves out those that are gone or in another place when it is off again. It looks for them below the ring of the last stop too, in a tree it takes when VoiceOver is off again, but not after `limit`. After `error` it does not look. An element counts as missed when no stop had its ring around it and no stop said its label. On Android it also looks between and beside the stops, but not after `limit`, when a stop has no `ring`, or when an element or a stop shows that something moved.
+A walk can begin after the first element or end before the last one. So the runner compares its stops with the app's tree. It looks for controls and texts with a label above the ring of the first stop, in the tree from before VoiceOver came on, on a web page in the one from when VoiceOver was at its first element, and leaves out those that are gone or in another place when it is off again. It looks for them below the ring of the last stop too, in a tree it takes when VoiceOver is off again, but not after `limit`. After `error` it does not look. An element counts as missed when no stop had its ring around it and no stop said its label. On Android it also looks between and beside the stops, but not after `limit`, when a stop has no `ring`, or when an element or a stop shows that something moved.
 
-What it finds is in the `notReached` field of the `end` line, and in a terminal in one more sentence. In doubt it leaves an element out. The field changes neither the `reason` nor the exit code. What it holds and leaves out: [end of a walk](/talkover/json-output/#end-of-a-walk).
+What it finds is in the `notReached` field of the `end` line, and in a terminal, and with `--text`, in one more sentence. In doubt it leaves an element out. The field changes neither the `reason` nor the exit code. What it holds and leaves out: [end of a walk](/talkover/json-output/#end-of-a-walk).
 
 ## One run per simulator
 
@@ -221,4 +273,4 @@ Their lines are on the [JSON output](/talkover/json-output/) page.
 
 ## Checks without a simulator
 
-`android/test-run.sh` checks a walk on Android with a fake `adb`, in about a minute. `ios/test-run.sh` checks the runner in about 30 seconds, without a simulator: how the ring and the end of a walk are found, on drawn pictures; which elements a walk missed; the form of the lines; and `run.sh`, with fakes of Xcode's commands.
+`android/test-run.sh` checks a walk on Android with a fake `adb`, in about two minutes. `ios/test-run.sh` checks the runner in under a minute, without a simulator: how the ring and the end of a walk are found, on drawn pictures; which elements a walk missed; the form of the lines; and `run.sh`, with fakes of Xcode's commands.

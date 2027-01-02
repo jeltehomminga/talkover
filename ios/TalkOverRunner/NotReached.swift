@@ -54,7 +54,7 @@ struct NotReached: JSONObject {
   ) -> [TreeElement] {
     guard let ring, let screen = root.frame else { return [] }
     let visible = screen.divided(atDistance: statusBar, from: .minYEdge).remainder
-    return candidates(in: root, visible: visible).filter { element in
+    return candidates(in: root, visible: visible, onPage: root.type == "webView").filter { element in
       guard let frame = element.frame else { return false }
       // Frames and rings are rounded differently.
       let isBeyond = end == .before ? frame.maxY <= ring.y + 1 : frame.minY >= ring.y + ring.height - 1
@@ -65,17 +65,17 @@ struct NotReached: JSONObject {
     }
   }
 
-  private static func candidates(in element: TreeElement, visible: CGRect) -> [TreeElement] {
+  private static func candidates(in element: TreeElement, visible: CGRect, onPage: Bool) -> [TreeElement] {
     let type = element.type ?? ""
     let isBlank = element.label.allSatisfy(\.isWhitespace)
     if ignored.contains(type) { return [] }
     if stops.contains(type) {
       return !isBlank && element.frame.map { !$0.isEmpty && visible.contains($0) } == true ? [element] : []
     }
-    // VoiceOver takes these as one element.
-    if type == "cell" || !isBlank && !containers.contains(type) { return [] }
+    // VoiceOver takes these as one element. On a web page the page itself has its title, and its parts have names.
+    if type == "cell" || !isBlank && !containers.contains(type) && !(onPage && type == "other") { return [] }
     let inside = scrolling.contains(type) ? visible.intersection(element.frame ?? visible) : visible
-    return element.children.flatMap { candidates(in: $0, visible: inside) }
+    return element.children.flatMap { candidates(in: $0, visible: inside, onPage: onPage) }
   }
 
   private static func isHeard(_ label: String, in utterance: String) -> Bool {
@@ -99,7 +99,7 @@ struct NotReached: JSONObject {
 
 /// The stops of a walk, and what they leave out of the app's tree.
 struct Trail {
-  /// The app before VoiceOver was on.
+  /// The app before VoiceOver was on, or the web page before VoiceOver went forward in it.
   var before: TreeElement?
   /// The height of the status bar.
   var statusBar = 0.0

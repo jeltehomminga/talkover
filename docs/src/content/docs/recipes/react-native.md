@@ -80,7 +80,7 @@ For Apple's Settings app, with VoiceOver, the list begins like this:
 
 ```text
 1. Settings Heading
-2. Apple Account , Sign in to access your iCloud data, the App Stor (may be cut off)
+2. Apple Account , Sign in to access your iCloud data, the App Store, Apple services, and more. Button
 3. General Button
 4. Accessibility Button
 5. Action Button Button
@@ -105,4 +105,4 @@ These are VoiceOver's words. On Android, expect TalkBack's: `Remove milk. Button
 
 `bundleId` makes sure that the test walks your app and no other. With Expo, it is `ios.bundleIdentifier` or `android.package` in `app.json`; with the React Native CLI, the bundle identifier of the target in the Xcode project in `ios/`, or the `applicationId` in `android/app/build.gradle`.
 
-Start the app on the right screen before the test, as above. A walk takes up to a minute, and the screen reader speaks aloud; on Android, `silent: true` leaves the voice out. TalkOver's repo has a plain Jest example in `examples/jest/`, which walks Settings on iOS. With more than one test file, or to stop a walk that takes too long, read [the part on Jest](/talkover/javascript-api/#in-jest) first.
+Start the app on the right screen before the test, as above. A walk of 12 moves takes up to a minute, and [a longer one takes more](/talkover/javascript-api/#in-jest). The screen reader speaks aloud. On Android, `silent: true` leaves the voice out. TalkOver's repo has a plain Jest example in `examples/jest/`, which walks Settings on iOS. With more than one test file, or to stop a walk that takes too long, read [the part on Jest](/talkover/javascript-api/#in-jest) first.

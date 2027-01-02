@@ -57,18 +57,20 @@ export default defineConfig({
       plugins: [starlightLlmsTxt()], // llms.txt, llms-full.txt and llms-small.txt, for AI agents
       // Wrapped code needs no sideways scrolling, which a keyboard cannot reach in a plain <pre>.
       expressiveCode: { defaultProps: { wrap: true } },
-      description: 'Walks an app with real VoiceOver in the iOS Simulator or real TalkBack on an Android emulator, and prints what it says, as JSON lines.',
+      description: 'Walks an iOS app, an Android app or a web page with real VoiceOver in the iOS Simulator or real TalkBack on an Android emulator, and prints what it says, as JSON lines.',
       sidebar: [
         { slug: 'quick-start' },
+        { slug: 'web-pages' },
+        { slug: 'android' },
         { slug: 'transcripts' },
         { slug: 'how-it-works' },
         { slug: 'json-output' },
         { slug: 'javascript-api' },
-        { slug: 'android' },
         {
           label: 'Recipes',
           items: [
             { slug: 'recipes/customer-journey' },
+            { slug: 'recipes/web-page' },
             { slug: 'recipes/react-native' },
             { slug: 'recipes/flutter' },
             { slug: 'recipes/swiftui' },

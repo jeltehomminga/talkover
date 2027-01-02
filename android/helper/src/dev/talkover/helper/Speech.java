@@ -46,6 +46,7 @@ public final class Speech extends TextToSpeechService {
       // An app can speak by itself too, and that is not TalkBack.
       if (request.getCallerUid() == getPackageManager().getPackageUid(Reader.TALKBACK, 0)) {
         Notes.add("speech", new JSONObject().put("text", request.getCharSequenceText().toString()));
+        Reader.said();
         Voice.say(request.getCharSequenceText(), request);
       }
     } catch (JSONException | PackageManager.NameNotFoundException e) {

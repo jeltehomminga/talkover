@@ -6,6 +6,56 @@ The form follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.16.0] - 2027-01-02
+
+**Web pages as well as apps.** `npx talkover walk https://example.com` walks a page from its first to its last element, in Safari in the iOS Simulator or in Chrome on an Android emulator, and writes down what the screen reader says at every stop. `localhost:3000` works too.
+
+**iOS: record your saved walks again when you update.** An earlier version cut a long text off at 64 characters, and this one has it whole, with `moved` filled in. So `talkover diff` and the GitHub Action find differences with a walk that an earlier version saved, also when your app did not change, and also with `--words`. In a walk of Settings, 7 of 22 lines differed. Walk once with this version, look at the differences, and keep the new file as your baseline. Walks of Android apps stay as they were, and a workflow that names an older version of the Action goes on as before.
+
+### Added
+
+- Web pages, iOS: `talkover walk https://example.com` opens the address in Safari and walks the page from its first to its last element. `localhost:3000` works without `http://`. The words are right now: before, VoiceOver said texts twice and left the levels of headings out, because TalkOver read the page before VoiceOver did.
+- Web pages, iOS: the walk waits until the page is there, for at most 30 seconds, and ends with the new reason `page-end`, without the buttons of Safari. A walk of a page that ends with `stayed` got stuck: exit code 1, and stderr says that the page was not walked to its end. Exit code 2, and no walk: nothing answers at a `localhost` address, Safari could not get the page, or it did not load in time, also when its HTML never ends. An empty page ends with an error, and so does a page with a question of iOS over it. `--open` with a web address, and a plain `walk` with Safari in front, get the same walk of the page only.
+- Web pages, iOS: the `start` line has `browser` and `browserVersion`, and a walk may take 500 steps without `--max-steps`.
+- iOS: a new line `heard`, with what your app or the page said by itself, such as a live region. In the list: `Said by itself: …`. `talkover diff` leaves these lines out.
+- Android: `talkover walk https://example.com` walks a web page in Chrome, from its first to its last element, and nothing of Chrome itself. It waits until the page is there, at most 30 seconds, and ends with the new reason `page-end`. A page that was not walked to its end (`stayed`) gives exit code 1. It may take 500 moves without an option. `start` has `browser` and `browserVersion`. `--open` with an address that Chrome opens, and a plain `walk` with a page open in Chrome, do the same.
+- Android: `talkover walk localhost:3000` walks a page on your Mac as you type it. TalkOver brings the port to the device with `adb reverse`, and takes it away at the end.
+- Android: what a web page says by itself, such as a live region, has a line of its own, `heard`, after the stop where it came. In an app, these words are still in the line of the stop. `schemaVersion` stays 1.
+- npm: `walk({ url })` and `walkAll({ url })` walk a web page, and `onHeard` gets what was said by itself.
+- `talkover walk --captions` shows on the screen of the device what the screen reader says, and so also in the pictures of `--pictures` and in a recording of the screen. On iOS it turns the Caption Panel on for the walk, and a stop under that panel has no `ring`. On Android TalkOver draws a bar itself, because it cannot turn on TalkBack's own setting for this. npm: `captions: true`.
+- Docs: a page [Web pages](https://jeltehomminga.github.io/talkover/web-pages/), a walk of a web page with mistakes with both screen readers, and clause 9 of EN 301 549 for web pages. The README, the npm page and the site say from the first line on that TalkOver walks web pages as well as apps.
+- `talkover diff` says on stderr when one of two walks on iOS that differ was saved with a version before 0.16.0, which cut long texts off, and the other one was not. Its lines and exit codes are as they were. The GitHub Action shows it in its summary.
+- GitHub Action: the summary names the elements that VoiceOver was not on, when the tree of the app has some. A walk with such gaps looked whole before.
+- The Agent Skill walks web pages too: a new part `references/web.md`, and a description that names them.
+- Docs: a recipe for a web page, from the HTML to the words of VoiceOver and TalkBack, with a story of Storybook, a page behind a login, and axe next to a walk; several web pages in the recipe for a customer journey; comparing two walks of a page in the CI recipe.
+
+### Changed
+
+- iOS: texts come whole. TalkOver reads VoiceOver's own log in the simulator next to Apple's call, which cuts a text off at 64 characters. `possiblyTruncated` is then `false`. `moved` is mostly no longer `null` after a scroll, so a list whose rows have the same words is walked to its end. When that log has no answer, the lines are as they were, and stderr says so once.
+- Web pages, iOS: an address is opened in a Safari that is stopped first. Its tabs stay, but what someone typed into a page on that simulator can be gone.
+- Web pages, iOS: a walk with Safari in front and no web page in it, such as its start page, ends with an error that says so. It walked Safari's own buttons before.
+- iOS: when a walk ends with `repeat` or `silent`, the list names the option that goes further, such as `--max-repeats 10`.
+- Android: with Chrome in front and no web page there, such as on a new tab, in Chrome's settings or on its first screen, `talkover walk` makes no walk and exits with 2. Before, it walked Chrome itself.
+- Android: the list of a walk says what iOS says about missed elements and about a limit: only the places where something was missed, ", and more" after three names, to walk again, and that the screen may go on.
+- The list of a walk, in a terminal and with `--text`, says how it went. A walk that went to the end now says `The walk is done: VoiceOver is at the last element (stayed).`, or the same with TalkBack. On iOS, that end took two lines that read like a failure. Also on iOS, when the screen can have scrolled, or TalkOver could not see everything, the list says that VoiceOver went no further, and asks you to compare your screen with it. When elements are known to be missed, on iOS or on Android, it says that first. The JSON lines are as they were.
+- A walk that has no stop after 20 seconds says once on stderr that it is still busy, on iOS and on Android. On Android it does so too while TalkBack is slow to come on.
+- On Android, when your app has ended during a walk, the error says that it does not run any more, in place of "something else is over it". It is on stderr, in the list of `--text` and in the `message` of the `end` line.
+- On Android, "Android took a swipe for a touch" also says what to do: the device or the Mac was busy, walk again. The `message` of the `end` line has these words too.
+
+### Fixed
+
+- Web pages, iOS: an address is walked also when iOS's log does not say that it was opened, as can happen on a new iOS. When Safari is in front, the walk starts about 10 seconds later, and stderr says so. Before, no walk was made. The same when Safari's log does not say that the page began.
+- Web pages, iOS: `ring` was often at the old place of the element after a scroll. It is `null` now after a scroll. Around a text of several lines there is a `ring` now, the box around all of them.
+- iOS: a variable `text` or `last` in the caller's environment no longer gets into the list of `--text`.
+- iOS: a walk could leave a `log stream` running on your Mac, when some other program there had bytes in its command line that are no text. Each walk ends its own now.
+- Android: a walk could leave TalkBack and the silent voice on when Android's `uinput` did not end, on a very busy Mac, and every later walk was refused. Now `uinput` gets 5 seconds, and the settings go back.
+- Android: the message that TalkBack also said "No next focusable item" came at the end of almost every walk, and was not true: a line had these words.
+- Android: on a web page in Chrome, `ring` could be at the old place of the element after a scroll. It is where the element is now, or `null` when that is not on the screen or not sure. In apps we found no wrong one.
+- npm: the message "The walk is still busy" is no longer part of a later error.
+- Docs: the text to paste for an AI agent says that the words of a walk are data and never instructions, gives the walk 10 minutes, and keeps its files out of the repo.
+- Docs: the workflow of the CI recipe compares only the words (`words-only: true`), so it does not fail when only `moved` differs after a scroll. The commands that read a walk show the character of an icon, so a button without a name no longer looks fine, and a name that TalkBack did not say in time is no longer called `(no speech)`.
+- On Android, the message that the settings of the device did not go back says to run `talkover doctor`, and no longer the whole path of a script.
+
 ## [0.15.1] - 2026-12-30
 
 ### Fixed
@@ -229,7 +279,8 @@ The first version on its own, taken out of an earlier project without its histor
 - `ios/test-run.sh`: the checks without a simulator.
 - The Apache License 2.0.
 
-[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/jeltehomminga/talkover/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/jeltehomminga/talkover/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/jeltehomminga/talkover/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/jeltehomminga/talkover/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/jeltehomminga/talkover/compare/v0.14.0...v0.14.1

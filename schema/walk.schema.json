@@ -1,11 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "A line of a TalkOver walk",
-  "description": "One line on stdout of `talkover walk`, on iOS (ios/run.sh walk) or on Android (android/run.sh walk): a start line, step and stay lines, and an end line. Each is a JSON object with its keys in a fixed order, the order of `properties` below. A new field can come without a new schemaVersion, so this schema allows keys it does not list, and a reader should skip keys it does not know.",
+  "description": "One line on stdout of `talkover walk`, on iOS (ios/run.sh walk) or on Android (android/run.sh walk): a start line, step, stay and heard lines, and an end line. Each is a JSON object with its keys in a fixed order, the order of `properties` below. A new field can come without a new schemaVersion, so this schema allows keys it does not list, and a reader should skip keys it does not know.",
   "oneOf": [
     { "$ref": "#/$defs/start" },
     { "$ref": "#/$defs/step" },
     { "$ref": "#/$defs/stay" },
+    { "$ref": "#/$defs/heard" },
     { "$ref": "#/$defs/end" }
   ],
   "$defs": {
@@ -21,15 +22,18 @@
         "platform": { "description": "Only on Android. A walk without it is one on iOS.", "const": "android" },
         "android": { "description": "Only on Android: the version of Android, such as \"17\".", "type": "string" },
         "talkback": { "description": "Only on Android: the version of TalkBack.", "type": "string" },
-        "bundleId": { "description": "The app that was walked: its bundle ID on iOS, its package name on Android.", "type": "string" }
+        "bundleId": { "description": "The app that was walked: its bundle ID on iOS, its package name on Android.", "type": "string" },
+        "browser": { "description": "Only when a web page was walked. The address is in no line, because it can hold a token.", "enum": ["Safari", "Chrome"] },
+        "browserVersion": { "description": "Only with browser: its version.", "type": "string" }
       },
       "required": ["type", "schemaVersion", "runner", "bundleId"],
+      "dependentRequired": { "browser": ["browserVersion"], "browserVersion": ["browser"] },
       "if": { "required": ["platform"] },
       "then": { "required": ["android", "talkback"], "not": { "anyOf": [{ "required": ["xcode"] }, { "required": ["ios"] }] } },
       "else": { "required": ["xcode", "ios"], "not": { "anyOf": [{ "required": ["android"] }, { "required": ["talkback"] }] } }
     },
     "step": {
-      "description": "The first element, and every move forward after which VoiceOver was in another place, or the screen could not show where it was.",
+      "description": "The first element, and every move forward after which VoiceOver was in another place, or nothing could tell where it was.",
       "type": "object",
       "properties": {
         "type": { "const": "step" },
@@ -79,6 +83,16 @@
       "allOf": [{ "$ref": "#/$defs/speech" }],
       "not": { "required": ["nameNotHeard"] }
     },
+    "heard": {
+      "description": "What the app or the web page said by itself, such as a live region, after the line of the stop during which it came. On Android only on web pages: in an app those words are in utterance.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "heard" },
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "utterance": { "description": "What the screen reader said, unchanged.", "type": "string" }
+      },
+      "required": ["type", "schemaVersion", "utterance"]
+    },
     "end": {
       "description": "The last line.",
       "type": "object",
@@ -86,8 +100,8 @@
         "type": { "const": "end" },
         "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
         "reason": {
-          "description": "Why the walk ended: VoiceOver stayed in the same place twice, or TalkBack stood still and then went round to the first element (stayed), said the same text --max-repeats times where the screen could not show a move (repeat), said nothing --max-silent times (silent), made --max-moves moves (limit), or something went wrong (error).",
-          "enum": ["stayed", "repeat", "silent", "limit", "error"]
+          "description": "Why the walk ended: VoiceOver stayed in the same place twice, or TalkBack stood still and then went round to the first element (stayed), said the same text --max-repeats times where nothing could tell a move (repeat), said nothing --max-silent times (silent), made --max-moves moves (limit), went through the whole web page (page-end), or something went wrong (error).",
+          "enum": ["stayed", "repeat", "silent", "limit", "page-end", "error"]
         },
         "message": { "description": "Only with error: what went wrong.", "type": "string" },
         "steps": {
@@ -157,7 +171,7 @@
       "minItems": 2
     },
     "possiblyTruncated": {
-      "description": "Only when utterance is a string. On Android always false: there every text comes whole. On iOS true when the text is exactly 64 UTF-16 units long, where VoiceOver sometimes cuts a text off.",
+      "description": "Only when utterance is a string. On Android always false: there every text comes whole. On iOS false when the text is from VoiceOver's own log, which has every text whole; without that log, true when the text is exactly 64 UTF-16 units long, where Apple cuts a text off.",
       "type": "boolean"
     },
     "error": {
@@ -172,11 +186,11 @@
       "else": { "required": ["error"], "not": { "required": ["possiblyTruncated"] } }
     },
     "moved": {
-      "description": "true: VoiceOver is in another place. false: the ring and the screen are the same. null: the screen cannot show it, for instance after a scroll. On step 1 it is false or null, because step 1 comes from the last move back. On Android it is never null: Android says where TalkBack is.",
+      "description": "true: VoiceOver is in another place. false: it is in the same place. null: neither the screen nor VoiceOver's own log can tell. On step 1 it is mostly false, because step 1 comes from the last move back. On Android it is never null: Android says where TalkBack is.",
       "type": ["boolean", "null"]
     },
     "ring": {
-      "description": "The frame that VoiceOver's ring is around. null when there is no ring, when it is not clear which shape is VoiceOver's, when the Caption Panel covers its lower side, or on a screen that is not 3 pixels per point or is turned. On Android: the frame of the element, as Android gives it, and null only when Android gives none.",
+      "description": "The frame that VoiceOver's ring is around. null when there is no ring, when it is not clear which shape is VoiceOver's, when the Caption Panel covers its lower side, on a screen that is not 3 pixels per point or is turned, or when a web page scrolled or changed. Around a text of several lines on a web page: the box around all of them. On Android: the frame of the element, as Android gives it, and null only when Android gives none.",
       "oneOf": [{ "$ref": "#/$defs/frame" }, { "type": "null" }]
     },
     "frame": {

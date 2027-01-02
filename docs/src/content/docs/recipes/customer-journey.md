@@ -1,9 +1,11 @@
 ---
 title: A customer journey
-description: Get to each screen of a flow in your app, walk it with VoiceOver on iOS or TalkBack on Android, keep the walks, and see later what changed.
+description: Get to each screen of a flow in your app, or each page of your site, walk it with VoiceOver on iOS or TalkBack on Android, keep the walks, and see later what changed.
 ---
 
 A checkout or a sign-up runs over several screens. TalkOver walks one screen at a time, and taps nothing. When a screen has a link, `--open` opens it first. So for a journey, you walk each screen, and keep the walk. This page shows how, on iOS and on Android.
+
+**A journey on a website is shorter:** each page has an address. Read [before you walk](#before-you-walk), then [several web pages](#several-web-pages), and go on at [Read it](#read-it).
 
 Tried on 25 and 26 December 2026 with a [small Expo app of three screens](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/App.js), on an iPhone 18 Pro simulator with iOS 27.2 and on an emulator with Android 17. It opens a screen by a link, and on iOS also by a launch argument; [how to build it](https://github.com/jeltehomminga/talkover/blob/main/examples/react-native/transcript.md#the-app). For the taps we added a button to its orders, which the app in the repo does not have. The name of the app is `com.example.basket` and its links begin with `basket://`: put your own in their place.
 
@@ -32,7 +34,7 @@ npx talkover walk --open 'basket://orders'
 
 TalkOver opens the link, then waits until its app is in front and the screen stands still, at most about 10 seconds, and walks. On Android, a slow start of the app can come before that. When the screen does not stand still in that time, stderr says so and the walk goes on. It cannot know [whether everything has loaded](#before-you-walk). It does not stop the app first, because that loses what the app holds in memory.
 
-Keep the single quotes: your shell then leaves a `?` or `&` in the link alone. When no app opens the link, there is no walk: exit code 2, and stderr has what the system said. We tried one `https` link: on iOS Safari opened it. On Android Chrome did, and on a new emulator that showed its own first screens, so the walk read those. With `--bundle-id`, only your own app counts: when another app opens the link, or yours does not take it, there is no walk, and the exit code is 2. On Android you need it when several apps take the link, because Android then asks which one.
+Keep the single quotes: your shell then leaves a `?` or `&` in the link alone. When no app opens the link, there is no walk: exit code 2, and stderr has what the system said. An `https` link that the browser opens is walked as [a web page](/talkover/web-pages/). With `--bundle-id`, only your own app counts: when another app opens the link, or yours does not take it, there is no walk, and the exit code is 2. On Android you need it when several apps take the link, because Android then asks which one.
 
 **On iOS, the first link of an app asks "Open in “Basket”?".** The walk then does not start: it ends with exit code 2 and without lines. Tap **Open** on the simulator and walk again. The simulator remembers it for that app, also after you install the app again. TalkOver never answers for you.
 
@@ -92,7 +94,7 @@ A walk right after one tap worked with both. The tool has to be done before the 
 
 - **Logged in**, with the same test account and the same data each time.
 - **Questions answered**, such as those for notifications or the location. On Android, one that comes up during a walk ends it with an error; on iOS that was not tried.
-- **Loading finished.** A screen that took 12 seconds to load was walked too soon: VoiceOver said `Loading` twice and went on in the middle, past the heading, and TalkBack began with `Loading`. Both walks ended with exit code 0. `--open` does not help here: a screen that says `Loading` stands still too. So open the screen [without a walk](#with-a-link), wait until you see the content, or a fixed time that is long enough, and then walk without `--open`.
+- **Loading finished.** A screen that took 12 seconds to load was walked too soon: VoiceOver said `Loading` twice and went on in the middle, past the heading, and TalkBack began with `Loading`. Both walks ended with exit code 0. `--open` does not help here: a screen that says `Loading` stands still too. So open the screen [without a walk](#with-a-link), wait until you see the content, or a fixed time that is long enough, and then walk without `--open`. The same for a web page that a script fills late: open it yourself, wait, and walk without an address.
 - **At the top**, and the keyboard closed. After a walk, the app stays scrolled where the walk ended. Stop it and open the screen again.
 - **One language**, the same on the device and in the app each time.
 
@@ -134,6 +136,28 @@ done
 
 To see that you were on the right screen, look at `before.png` in the folder with the screen's name. A screen that loads something needs a wait: put the line that [opens the link without a walk](#with-a-link) and a `sleep` before the walk, and leave `--open` out.
 
+## Several web pages
+
+A page needs no link of its own, and you do not stop anything yourself. With the addresses of your site, on iOS or on Android:
+
+```sh
+site=localhost:3000
+folder=walks/checkout-ios
+mkdir -p $folder
+for page in basket address payment; do
+  npx talkover walk $site/$page --pictures $folder/$page --text --out $folder/$page.jsonl || break
+done
+```
+
+The loop stops at a page that did not load, or that was not walked to its end. For Android, take another `folder`, and add `--silent` to leave the voice out. The address is in no line, so the name of the file says which page it was.
+
+Each walk loads its page anew, and on iOS Safari is stopped before that. In a small shop of our own, the next walks went like this, in Safari and in Chrome:
+
+- **Still there:** a login, in a cookie with an end date and in one for this session only, and a basket in `localStorage`.
+- **Gone:** what the page kept for one tab, in `sessionStorage`, and what was typed into a field.
+
+So fill the basket and log in by hand, once, and then walk. For what is gone, such as a form with an error in it, open that state by hand and walk [the page that is open](/talkover/web-pages/#the-first-walk), without an address. When the next page depends on what was typed on the one before, go there by hand too.
+
 ## Read it
 
 These commands use the `folder` of the loop. First, how each walk ended:
@@ -142,12 +166,12 @@ These commands use the `folder` of the loop. First, how each walk ended:
 jq -r 'select(.type == "end") | "\(input_filename): \(.reason)"' $folder/*.jsonl
 ```
 
-`stayed` is mostly the end of the screen. `repeat` can come too early, on iOS: the orders screen has eight buttons with the same words, and [that walk](/talkover/transcripts/#a-walk-that-ended-early) ended after three. `--max-repeats 10` lets it go on.
+`stayed` is mostly the end of the screen, and a web page ends with `page-end`. `repeat` can come too early, on iOS: the orders screen has eight buttons with the same words, and [a walk with an earlier version](/talkover/transcripts/#a-walk-that-ended-early) ended after three. `--max-repeats 10` lets it go on.
 
 `--text` has shown the words of each stop. To read a walk again later, one line for each stop:
 
 ```sh
-jq -a 'select(.type == "step") | "\(.index). \(.utterance // "(no speech)")"' $folder/basket.jsonl
+jq -a 'select(.type == "step") | "\(.index). \(.utterance // if .nameNotHeard then "(name not heard: walk again)" else "(no speech)" end)"' $folder/basket.jsonl
 ```
 
 Look for five things. The lines are from walks of the small app, and most are in the [recorded ones](/talkover/transcripts/):
@@ -197,7 +221,7 @@ In GitHub Actions, for iOS, TalkOver [walks and compares in one step](/talkover/
 
 ## What a walk does not tell
 
-- **What is said after a tap:** an error message, a new screen, "added to basket". Open that state yourself, and walk it as a screen of its own. Where the screen reader lands after the tap is not in it.
+- **What is said after a tap:** an error message, a new screen or page, "added to basket". Open that state yourself, and walk it as a screen of its own. Where the screen reader lands after the tap is not in it.
 - **The rotor, and gestures** such as a swipe up or down on an element, or the actions of a row.
 - **What nobody opened:** a menu, a sheet, the next tab.
 - **Whether it is good.** TalkOver reports the words and does not judge.

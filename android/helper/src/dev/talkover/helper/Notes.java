@@ -6,6 +6,7 @@ import android.os.SystemClock;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -75,6 +76,42 @@ final class Notes {
   }
 
   /**
+   * For the bar: what TalkBack said about the element that it is on, with what the app or the page said by itself there.
+   * A swipe that did nothing takes nothing away, and what TalkBack says again after it shows once.
+   */
+  static synchronized String said() {
+    ArrayList<JSONObject> said = new ArrayList<>();
+    long down = 0; // the last swipe
+    boolean moved = false;
+    boolean lost = false; // the last element could not be told, so "the one of before" is another one
+    for (JSONObject note : notes) {
+      switch (note.optString("type")) {
+        case "down" -> {
+          down = note.optLong("at");
+          moved = false;
+        }
+        case "focus" -> {
+          if (note.optBoolean("element") && !lost) break; // drawn again
+          if (moved && (note.optBoolean("view") || !note.has("same"))) break; // as in move()
+          moved = true;
+          lost = !note.has("same");
+          said.removeIf(text -> text.optLong("at") < note.optLong("made")); // about the one before, also a late hint
+        }
+        case "speech" -> {
+          String text = note.optString("text");
+          if (text.isBlank()) break;
+          int i = 0;
+          while (i < said.size() && (said.get(i).optLong("at") >= down || !said.get(i).optString("text").equals(text))) i++;
+          if (i < said.size()) said.set(i, note); // said again
+          else said.add(note);
+        }
+        default -> {}
+      }
+    }
+    return said.stream().map(note -> note.optString("text").strip().replaceAll("\\s+", " ")).collect(Collectors.joining(". "));
+  }
+
+  /**
    * Waits until TalkBack is done with what came after note n: with `touch` the finger has to be up first. Until its next
    * word TalkBack gets `least` milliseconds or more. False when `most` milliseconds were not enough.
    */
@@ -90,7 +127,9 @@ final class Notes {
         // scrolling, and without a word TalkBack can be slow.
         long quiet = !move.moved || move.texts == 0 ? 2500 : move.texts == 1 ? 1000 : 600;
         if (move.texts == texts) quiet = Math.max(quiet, least);
-        until = notes.get(notes.size() - 1).getLong("at") + quiet;
+        int last = notes.size() - 1;
+        while (last > n && notes.get(last).getString("type").equals("live")) last--; // a page can change all the time
+        until = notes.get(last).getLong("at") + quiet;
       }
       long left = Math.min(end, until) - SystemClock.uptimeMillis();
       if (left <= 0) return until <= end;

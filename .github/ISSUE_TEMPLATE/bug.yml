@@ -12,12 +12,23 @@ body:
     id: platform
     attributes:
       label: Platform
-      description: Where the app ran that you walked.
+      description: Where your app or web page was.
       options:
         - iOS, in the Simulator
         - Android, on an emulator
         - Android, on a phone
         - Both, or neither
+    validations:
+      required: true
+  - type: dropdown
+    id: subject
+    attributes:
+      label: What you walked
+      options:
+        - An app
+        - A web page in Safari
+        - A web page in Chrome
+        - Nothing, it did not get that far
     validations:
       required: true
   - type: textarea
@@ -31,7 +42,7 @@ body:
     id: command
     attributes:
       label: The command
-      description: The `talkover` command you ran, with its options.
+      description: The `talkover` command you ran, with its options. Leave out a token or a password in an address.
       render: shell
     validations:
       required: true

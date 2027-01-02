@@ -1,0 +1,16 @@
+{"type":"start","schemaVersion":1,"runner":"0.16.0","xcode":"27.3","ios":"27.2","bundleId":"com.apple.mobilesafari","browser":"Safari","browserVersion":"27.2"}
+{"type":"step","schemaVersion":1,"index":1,"utterance":"Corner shop Link banner, Landmark","possiblyTruncated":false,"moved":false,"ring":{"x":16,"y":79,"width":95,"height":23},"seconds":2.29}
+{"type":"step","schemaVersion":1,"index":2,"utterance":"Main, navigation Order Link List start Main, navigation, Landmark","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":122,"width":44,"height":23},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":3,"utterance":"Recipes Link end, Main, navigation List end","possiblyTruncated":false,"moved":true,"ring":{"x":83,"y":122,"width":62,"height":23},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":4,"utterance":"Opening hours Heading level 1 main, Landmark","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":173,"width":233,"height":43},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":5,"utterance":"We are open every day, also on Sunday.","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":244,"width":300,"height":23},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":6,"utterance":"This week Heading level 2","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":292,"width":120,"height":33},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":7,"utterance":"On Friday we close at noon, because the whole street has its yearly market and the road is closed.","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":350,"width":357,"height":73},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":8,"utterance":"Friday Heading level 3","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":447,"width":59,"height":25},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":9,"utterance":"Open from 8 to 12.","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":496,"width":142,"height":23},"seconds":0.5}
+{"type":"step","schemaVersion":1,"index":10,"utterance":"Call us Heading level 2","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":544,"width":80,"height":33},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":11,"utterance":"Questions?","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":602,"width":90,"height":23},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":12,"utterance":"Write to us Link","possiblyTruncated":false,"moved":true,"ring":{"x":105,"y":602,"width":83,"height":23},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":13,"utterance":"or come by. end, main","possiblyTruncated":false,"moved":true,"ring":{"x":187,"y":602,"width":94,"height":23},"seconds":0.51}
+{"type":"step","schemaVersion":1,"index":14,"utterance":"Corner shop, Market street 1 content information, Landmark","possiblyTruncated":false,"moved":true,"ring":{"x":16,"y":644,"width":217,"height":23},"seconds":0.51}
+{"type":"end","schemaVersion":1,"reason":"page-end","steps":14}

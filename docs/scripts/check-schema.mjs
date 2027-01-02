@@ -10,7 +10,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const ajv = new Ajv2020({ allErrors: true });
 const diffs = (await readdir(`${root}tests/diff`)).filter((file) => file.endsWith('.jsonl')).map((file) => `tests/diff/${file}`);
-const walks = await Array.fromAsync(glob('examples/*/lines.jsonl', { cwd: root }));
+const walks = await Array.fromAsync(glob(['examples/*/lines.jsonl', 'examples/web/*.jsonl'], { cwd: root }));
 const checks = [
   {
     name: 'walk',

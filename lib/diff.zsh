@@ -45,18 +45,20 @@ done
 stops='
 (["type", "index", "utterance", "possiblyTruncated", "moved"] + if $ring then ["ring"] else [] end) as $keys
 | [inputs
-    | if type != "object" or (.type | IN("start", "step", "stay", "end") | not) then
+    | if type != "object" or (.type | IN("start", "step", "stay", "heard", "end") | not) then
         error("line \(input_line_number) is not a line of a walk")
-      elif .type == "start" or .type == "end" then empty
+      elif .type | IN("start", "heard", "end") then empty # heard lines come by the clock, and not by the walk
       elif has("utterance") | not then error("line \(input_line_number) has no utterance")
       else {line: input_line_number} + with_entries(select(.key | IN($keys[]))) end]
 | if length == 0 then error("it has no step or stay line") else . end'
 
-walks=()
+walks=() texts=()
 for file in "${files[@]}"; do
   [[ -r $file && ! -d $file ]] || fail "$file cannot be read."
-  # The newline makes the number of a last line without one right.
-  walk=$({ cat -- "$file" && print } | jq -c -n --argjson ring $ring "$stops" 2>&1) ||
+  # Once, because a file can be a pipe. print ends the last line, which makes its number right.
+  text=$(cat -- "$file") || fail "$file cannot be read."
+  texts+=("$text")
+  walk=$(print -r -- "$text" | jq -c -n --argjson ring $ring "$stops" 2>&1) ||
     fail "$file holds no walk: ${walk#jq: error \(at *\): }"
   walks+=("$walk")
 done
@@ -106,4 +108,16 @@ out=$(print -r -- ${(F)walks} | jq -c -n --argjson ring $ring --argjson words $w
 # Node's readline ends a line at these two characters, which jq writes as they are.
 out=${${out//$'\xe2\x80\xa8'/\\u2028}//$'\xe2\x80\xa9'/\\u2029}
 print -r -- "$out" || fail "The lines could not be written."
-[[ ${out##*$'\n'} == '{"type":"same",'* ]] || exit 1
+[[ ${out##*$'\n'} == '{"type":"same",'* ]] && exit 0
+
+# Up to 0.15.1 a walk on iOS cut long texts off, so a walk that it saved differs although the app did not change.
+cut_off=()
+for text in "${texts[@]}"; do
+  cut_off+=("$(jq -n -r 'first(inputs | select(.type == "start" and .platform != "android" and (.runner | type) == "string")
+    | .runner | select(test("^[0-9]+([.][0-9]+)+")) | if (split(".") | map(tonumber? // 0)) < [0, 16] then . else "no" end) // ""' <<< "$text" 2> /dev/null)")
+done
+for i in 1 2; do
+  [[ $cut_off[i] == [0-9]* && $cut_off[3-i] == no ]] &&
+    print -r -- "$files[i] was saved with TalkOver $cut_off[i], which cut long texts off at 64 characters. Look at the differences once, and save the walk again." >&2
+done
+exit 1

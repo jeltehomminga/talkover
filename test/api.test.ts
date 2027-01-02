@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { after, beforeEach, test } from 'node:test';
-import type { End } from '../src/index.ts';
+import type { End, Heard } from '../src/index.ts';
 import { cleanup, env, kept, pkg, reset } from './fakes.ts';
 
 after(cleanup);
@@ -55,11 +55,47 @@ test('Android: without Xcode, with --android and --silent, the texts of a stop, 
   assert.equal(kept('args'), 'walk --udid emulator-5556');
 });
 
+test('captions: the option, on iOS and on Android', async () => {
+  await walkAll({ udid: 'U', captions: true });
+  assert.equal(kept('args'), 'walk --udid U --captions');
+  await walkAll({ udid: 'emulator-5554', captions: true, pictures: 'p' });
+  assert.equal(kept('args'), 'walk --udid emulator-5554 --pictures p --captions');
+  await walkAll({ udid: 'U', captions: false });
+  assert.equal(kept('args'), 'walk --udid U');
+});
+
 test('open: the link as one argument, and exit code 2 when it does not open', async () => {
   await walkAll({ open: `shop://a b?q="1"&r='$(x)'` });
   assert.equal(kept('argv'), `walk\n--open\nshop://a b?q="1"&r='$(x)'`);
   process.env.FAKE_RUN = 'not-opened';
   await assert.rejects(walkAll({ open: 'none://' }), { name: 'TalkOverError', exitCode: 2, message: 'No app opens the link.' });
+});
+
+test('url: the address as the first argument, never an option, and not together with open', async () => {
+  await walkAll({ url: `https://example.com/?q='$(x)'&b=1 2`, udid: 'emulator-5554' });
+  assert.equal(kept('argv'), `walk\nhttps://example.com/?q='$(x)'&b=1 2\n--udid\nemulator-5554`);
+  reset();
+  for (const options of [{ url: 'https://example.com', open: 'shop://' }, { url: '--out' }, { url: '' }, { url: 'https://me:secret@example.com/\0' }]) {
+    await assert.rejects(walkAll(options), { name: 'TalkOverError', exitCode: 1, message: /^(Give url or open, not both\.|url has to be a web page, such as https:\/\/example\.com\.$)/ });
+    assert.equal(kept('args'), undefined);
+  }
+});
+
+test('onHeard: what was said by itself, with the stop it came at; the stops are as they were', async () => {
+  process.env.FAKE_RUN = 'heard';
+  const heard: Heard[] = [];
+  let end: End | undefined;
+  const stops = await walkAll({ url: 'localhost:3000', onHeard: (line) => heard.push(line), onEnd: (line) => (end = line) });
+  assert.deepEqual(heard.map(({ timestamp, ...line }) => line), [{ utterance: 'In 26 minutes', index: 1 }]);
+  assert.ok(!Number.isNaN(Date.parse(heard[0].timestamp)));
+  assert.equal(end?.reason, 'page-end');
+  assert.deepEqual(stops.map(({ index, utterance }) => [index, utterance]), [[1, 'Stop 1'], [2, 'Stop 2']]);
+  assert.equal((await walkAll({ url: 'localhost:3000' })).length, 2);
+});
+
+test('an error leaves out the message that the walk was busy', async () => {
+  process.env.FAKE_RUN = 'busy';
+  await assert.rejects(walkAll(), { message: 'Installing the helper.\nThe walk did not start: TalkBack did not come on.' });
 });
 
 test('late words on stderr: only their lines, whole and once, also cut in two or without a newline; with verbose everything', async (t) => {

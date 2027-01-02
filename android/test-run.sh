@@ -41,9 +41,20 @@ case $1 in
     ! grep -q talkover "$FAKE/settings/enabled_accessibility_services" 2> /dev/null || touch "$FAKE/unsafe"
     cp "${!#}" "$FAKE/installed.apk" ;;
   exec-out) echo picture ;;
+  reverse)
+    echo "${*:2}" >> "$FAKE/reverses"
+    case $2 in
+      --list) cat "$FAKE/reverse" 2> /dev/null; echo ;;
+      --remove) [[ $FAKE_MODE != *slow-remove ]] || { touch "$FAKE/removing"; /bin/sleep 1; }
+        grep -v " $3 " "$FAKE/reverse" > "$FAKE/left"; mv "$FAKE/left" "$FAKE/reverse" ;;
+      *) [[ $FAKE_MODE != no-reverse && $FAKE_MODE != taken-between ]] || { echo "adb: error: cannot bind listener: Permission denied" >&2; exit 1; }
+        echo "host-12 $3 $4" >> "$FAKE/reverse"
+        [[ $FAKE_MODE != slow-reverse ]] || /bin/sleep 1 ;;
+    esac ;;
   shell)
     shift
     text=$* # as adb: the words together, for the shell of the device
+    [[ $FAKE_MODE != hangs || $text != ps* ]] || { printf 'NAME\ndev.talkover.helper\n'; exec /bin/sleep 60; }
     PATH=$(dirname "$0")/../android-bin:/usr/bin:/bin /bin/sh -c "${text//\/data\/local\/tmp/$FAKE/data}" <&0 9>&- &
     [[ $text != command=walk* ]] || echo $$ $! > "$FAKE/adb-pids"
     wait $! ;;
@@ -92,12 +103,30 @@ END
 
 printf '#!/bin/bash\nif (($# == 0)); then /sbin/md5 -q; elif [[ -e $1 ]]; then /sbin/md5 -r "$1"; fi\n' > "$work/android-bin/md5sum"
 printf '#!/bin/bash\nshift\nexec "$@"\n' > "$work/android-bin/timeout"
+# The app runs, unless $FAKE/gone is there, or only its second process.
+cat > "$work/android-bin/ps" << 'END'
+#!/bin/bash
+[[ $1 == -A ]] || exec /bin/ps "$@"
+echo asked >> "$FAKE/ps"
+[[ $FAKE_MODE != no-answer ]] || exit 127
+printf '%s\n' NAME init com.example.app2 com.example
+[[ $FAKE_MODE == own-only ]] || echo dev.talkover.helper
+[[ $FAKE_MODE != second-process ]] || echo com.example.app:player
+[[ -e $FAKE/gone ]] || echo com.example.app
+END
 printf '#!/bin/bash\n[[ $FAKE_MODE != no-picture ]] || exit 1\n[[ $FAKE_MODE == moves ]] && echo $RANDOM || echo still\n' > "$work/android-bin/screencap"
 printf '#!/bin/bash\n[[ $FAKE_MODE == *-standard ]] && echo "  launchMode=LAUNCH_MULTIPLE flags=0x1" || echo "  launchMode=LAUNCH_SINGLE_TASK flags=0x1"\n' > "$work/android-bin/cmd"
 sed -i '' '2s/^/[[ $FAKE_MODE != covered ]] || echo com.android.permissioncontroller > "$FAKE\/top"; /' "$work/android-bin/screencap"
 cat > "$work/android-bin/am" << 'END'
 #!/bin/bash
 printf '%s\n' "$@" > "$FAKE/am"
+[[ "$*" != *com.android.chrome* && $FAKE_MODE != chrome* ]] || {
+  echo com.android.chrome > "$FAKE/top"; echo com.android.chrome > "$FAKE/front"
+  [[ $FAKE_MODE != chrome-slow-am ]] || /bin/sleep 3
+  [[ $FAKE_MODE != *first-run* ]] && screen=org.chromium.chrome.browser.ChromeTabbedActivity || screen=org.chromium.chrome.browser.firstrun.FirstRunActivity
+  printf 'Status: ok\nLaunchState: COLD\nActivity: com.android.chrome/%s\nComplete\n' $screen
+  exit
+}
 [[ $FAKE_MODE != no-app ]] || { echo "Error: Activity not started, unable to resolve Intent { act=android.intent.action.VIEW }"; exit 1; }
 [[ $FAKE_MODE != running* ]] || echo "Warning: Activity not started, intent has been delivered to currently running top-most instance."
 [[ $FAKE_MODE == no-front || $FAKE_MODE == late-front ]] || echo com.example.app > "$FAKE/top"
@@ -121,17 +150,26 @@ cat > "$work/android-bin/uinput" << 'END'
 notes=$FAKE/notes
 note() { echo "{\"at\":$1,$2}" >> "$notes"; }
 go() { # to an element; mark=true: the one of before, drawn at another place
-  IFS='|' read -r top words hint app <<< "$(sed -n "$1p" "$FAKE/app")"
+  IFS='|' read -r top words hint app _ <<< "$(sed -n "$1p" "$FAKE/app")"
   [[ $1 == "$(cat "$FAKE/at")" ]] && same=true || same=false
   echo $1 > "$FAKE/at"
+  page=
+  [[ $app != com.android.chrome ]] || page=',"page":false'
+  [[ $app != page ]] || app=com.android.chrome page=",\"page\":true,\"words\":\"$([[ -e $FAKE/words-$1 ]] && cat "$FAKE/words-$1" || echo "${words%%. *}")\""
+  [[ $app != lost && ${FAKE_GONE:-0} != $(grep -c . "$FAKE/swipes") ]] || app=com.android.chrome page=',"page":null'
+  [[ ! -e $FAKE/says-early-$1 ]] || cat "$FAKE/says-early-$1" >> "$notes"
+  [[ ! -e $FAKE/says-before-$1 ]] || { cat "$FAKE/says-before-$1" >> "$notes"; words=; }
   frame="{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}"
   [[ $FAKE_MODE != *second-low || $1 != 2 ]] || frame=${frame/:100\}/:60\}}
   [[ $top != - ]] || frame=null
   for same in $same ${FAKE_MODE:+$([[ $FAKE_MODE != *focus-twice ]] || echo true)}; do
-    note 600 "\"made\":550,\"type\":\"focus\",\"package\":\"${app:-com.example.app}\",\"same\":$same,\"element\":${mark:-$same},\"frame\":$frame"
+    note 600 "\"made\":550,\"type\":\"focus\",\"package\":\"${app:-com.example.app}\",\"same\":$same,\"element\":${mark:-$same},\"frame\":$frame$page"
   done
+  [[ ! -e $FAKE/says-first-$1 ]] || cat "$FAKE/says-first-$1" >> "$notes"
   [[ -z $words ]] || note 600 "\"type\":\"speech\",\"text\":\"$words\""
   [[ -z $hint ]] || note 900 "\"type\":\"speech\",\"text\":\"$hint\""
+  [[ ! -e $FAKE/says-$1 ]] || cat "$FAKE/says-$1" >> "$notes"
+  [[ ! -e $FAKE/says-later-$1 ]] || cat "$FAKE/says-later-$1" >> "$FAKE/later"
 }
 low() { # the element of before is drawn again further down, and said again
   note 600 '"type":"focus","package":"com.example.app","same":false,"element":true,"frame":{"x":21,"y":700,"width":210,"height":100}'
@@ -163,11 +201,11 @@ while read -r line; do
   echo false > "$FAKE/round"
   forward && to=$((at + 1)) || to=$((at - 1))
   if ((to > at)); then
-    if [[ $FAKE_MODE == no-element-none || $FAKE_MODE == no-element-one && $at == 1 ]]; then :
+    if [[ :${FAKE_STILL-}: == *:$(grep -c . "$FAKE/swipes"):* || $FAKE_MODE == no-element-none || $FAKE_MODE == no-element-one && $at == 1 ]]; then :
     elif [[ $FAKE_MODE == slow-scroll && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
-    elif [[ $FAKE_MODE == late-move* && $at == 2 && ! -e $FAKE/slow ]]; then
+    elif [[ $FAKE_MODE == late-move* && $at == ${FAKE_LATE:-2} && ! -e $FAKE/slow ]]; then
       touch "$FAKE/slow"
-      notes=$FAKE/later; go 3; notes=$FAKE/notes
+      notes=$FAKE/later; go $((at + 1)); notes=$FAKE/notes
     elif [[ $FAKE_MODE == late-row && $at == 2 && ! -e $FAKE/slow ]]; then
       touch "$FAKE/slow"
       notes=$FAKE/later
@@ -191,6 +229,9 @@ while read -r line; do
       notes=$FAKE/later; go 3; low "Pay. Button"; notes=$FAKE/notes
     elif [[ $FAKE_MODE == drawn-low-still && $(grep -c . "$FAKE/swipes") == 5 ]]; then :
     elif [[ $FAKE_MODE == jump* && $at == 2 ]]; then go 4; edge=
+    elif [[ $FAKE_MODE == stuck && $at == 5 || $FAKE_MODE == stuck-app && $at == 2 ]]; then :
+    elif [[ $FAKE_MODE == *skips-always && $at == 2 ]]; then go ${FAKE_SKIP:-4}; edge=
+    elif [[ $FAKE_MODE == *skips-first && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"; go ${FAKE_SKIP:-4}; edge=
     elif [[ $FAKE_MODE == no-element-late && $at == 0 ]]; then notes=$FAKE/later; go 1; notes=$FAKE/notes
     elif [[ $FAKE_MODE == no-element-third && $at == 0 ]]; then go 3; edge=
     elif [[ $FAKE_MODE == no-element-[lt]* && $at == 0 ]]; then go 2; edge=
@@ -199,9 +240,11 @@ while read -r line; do
       [[ $FAKE_MODE != says-again ]] || { notes=$FAKE/later; go $to; notes=$FAKE/notes; }
     elif [[ -z $edge ]]; then
       edge=1
+      [[ $FAKE_MODE != last-words ]] || { note 600 '"type":"speech","text":"No next item"'; echo '{"at":700,"type":"speech","text":"No next item"}' >> "$FAKE/later"; }
       [[ $FAKE_MODE != named-again* ]] || note 600 '"type":"focus","package":"com.example.app","same":true,"frame":{"x":21,"y":500,"width":210,"height":100}'
     else echo true > "$FAKE/round"; go 1; edge=
     fi
+  elif [[ :${FAKE_STILL-}: == *:$(grep -c . "$FAKE/swipes"):* ]]; then :
   elif [[ ( $FAKE_MODE == slow-back || $FAKE_MODE == no-element-low ) && $at == 2 && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"
   elif [[ $FAKE_MODE == late-back* && $at == 2 && $(grep -c . "$FAKE/swipes") -le 3 ]]; then notes=$FAKE/later; go 1; notes=$FAKE/notes
   elif [[ $FAKE_MODE == late-round && $at == 1 && $(grep -c . "$FAKE/swipes") == 4 ]]; then notes=$FAKE/later; go $last; notes=$FAKE/notes
@@ -229,12 +272,20 @@ while read -r line; do
   fi
   note 800 '"type":"up"'
 done
+touch "$FAKE/uinput-ended"
+[[ $FAKE_MODE != uinput-hangs ]] || { trap '' TERM; while :; do /bin/sleep 1; done; }
 END
 
 cat > "$work/android-bin/dumpsys" << 'END'
 #!/bin/bash
+now_at() { # where the element of TalkBack is now: the last field of its line, or as its note had it
+  IFS='|' read -r top _ _ _ now <<< "$(sed -n "$(cat "$FAKE/at")p" "$FAKE/app" 2> /dev/null)"
+  [[ $now != none && -n $top ]] || { echo null; return; }
+  echo "{\"x\":21,\"y\":${now:-${top/-/0}},\"width\":210,\"height\":$((${now:-1} == 0 ? 0 : 100))}"
+}
 case $1 in
   package)
+    [[ $2 != com.android.chrome ]] || { printf '    versionName=149.0.1\n    versionName=83.0\n'; exit; }
     [[ $FAKE_MODE == no-talkback ]] || echo '    versionName=17.0'
     echo "  android.permission.POST_NOTIFICATIONS: granted=false, flags=[ $(cat "$FAKE/flags")]" ;;
   power) [[ $FAKE_MODE == asleep ]] && echo mWakefulness=Asleep || echo mWakefulness=Awake ;;
@@ -252,6 +303,7 @@ case $1 in
           { touch "$FAKE/forgot"; sed -i '' 's/dev.talkover[^:]*:*//' "$FAKE/settings/enabled_accessibility_services"; } ;;
       on)
         echo asked >> "$FAKE/on"
+        [[ $FAKE_MODE != slow-far-late || $(($(date +%s) - $(stat -f %B "$FAKE/on"))) -ge 4 ]] || { echo '{"on":false}'; exit; }
         if [[ $FAKE_MODE == on-empty* && $(grep -c . "$FAKE/swipes") -ge 3 && ! -e $FAKE/answered ]]; then
           [[ $FAKE_MODE != on-empty-once ]] || touch "$FAKE/answered"
           exit
@@ -259,7 +311,12 @@ case $1 in
         if [[ $FAKE_MODE == never-on || $FAKE_MODE == goes-off && $(grep -c . "$FAKE/swipes") -ge 3 ||
           $FAKE_MODE == on-late && $(grep -c . "$FAKE/on") -le 3 ]]; then echo '{"on":false}'; else echo '{"on":true}'; fi ;;
       voice) echo "$5" > "$FAKE/voice" ;;
+      captions) cat "$FAKE/swipes" 2> /dev/null | grep -c . >> "$FAKE/captions" ;;
+      page) # each time the next line of the file, and at the end the last one again
+        echo "$5" >> "$FAKE/pages"
+        sed -n "$(grep -c . "$FAKE/pages")p" "$FAKE/page" | grep . || tail -1 "$FAKE/page" ;;
       tree)
+        echo "$5 $6" >> "$FAKE/trees"
         if [[ $FAKE_MODE == *one-tree && -e $FAKE/tree-1 ]]; then grep -v Bread "$FAKE/tree"
         elif [[ $FAKE_MODE == *scrolled && ! -e $FAKE/tree-1 ]]; then sed '/Milk/s/"y":330/"y":331/' "$FAKE/tree"
         else cat "$FAKE/tree" 2> /dev/null; fi
@@ -269,12 +326,15 @@ case $1 in
           at=1
           [[ $FAKE_MODE != late-start && $FAKE_MODE != late-back ]] || at=2
           [[ $FAKE_MODE != slow-back ]] || at=3
+          [[ $FAKE_MODE != slow-far* ]] || at=$(grep -c . "$FAKE/app")
           [[ $FAKE_MODE != no-element* ]] || at=0
+          [[ $FAKE_MODE != in-page* ]] || at=3
+          at=${FAKE_START:-$at}
           echo $at > "$FAKE/at"
           [[ $at != 0 ]] || { echo '{"at":1,"type":"speech","text":"TalkBack on"}' | tee "$FAKE/notes"; echo '{"type":"now","at":2000,"n":1}'; exit; }
-          IFS='|' read -r top words hint <<< "$(sed -n ${at}p "$FAKE/app")"
+          IFS='|' read -r top words hint app _ <<< "$(sed -n ${at}p "$FAKE/app")"
           printf '%s\n' '{"at":1,"type":"speech","text":"TalkBack on"}' \
-            "{\"at\":1,\"type\":\"focus\",\"package\":\"com.example.app\",\"same\":false,\"frame\":{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}}" \
+            "{\"at\":1,\"type\":\"focus\",\"package\":\"$([[ $app == *[cp][ha][rg]* ]] && echo com.android.chrome || echo com.example.app)\",\"page\":$([[ $app == page ]] && echo true || echo false),\"same\":false,\"frame\":{\"x\":21,\"y\":$top,\"width\":210,\"height\":100}}" \
             "{\"at\":2,\"type\":\"speech\",\"text\":\"$words\"}" > "$FAKE/notes"
         fi
         for try in {1..60}; do # until the swipe has arrived
@@ -300,12 +360,13 @@ case $1 in
           exit
         fi
         echo "$new"
-        [[ $FAKE_MODE != slow ]] || sleep 0.3
+        [[ $FAKE_MODE != slow && $FAKE_MODE != slow-far* ]] || sleep 0.3
         if [[ $FAKE_MODE == cut-off && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"; exit; fi
+        if [[ $FAKE_MODE == cut-page && $new == *"Order. Link"* && ! -e $FAKE/slow ]]; then touch "$FAKE/slow"; exit; fi
         round=false
         [[ $4 == wait ]] || round=$(cat "$FAKE/round")
         [[ $FAKE_MODE != turns || $(grep -c . "$FAKE/swipes") -lt 5 ]] || echo 1 > "$FAKE/rotation"
-        echo "{\"type\":\"now\",\"at\":2000,\"n\":$(grep -c . "$FAKE/notes"),\"round\":$round,\"more\":$([[ $FAKE_MODE == more-always* ]] && echo true || echo false),\"unsaid\":$([[ $FAKE_MODE == *unsaid ]] && echo true || echo false),\"rotation\":$(cat "$FAKE/rotation"),\"front\":\"$(cat "$FAKE/front")\"}" ;;
+        echo "{\"type\":\"now\",\"at\":2000,\"n\":$(grep -c . "$FAKE/notes"),\"round\":$round,\"frame\":$(now_at),\"more\":$([[ $FAKE_MODE == more-always* ]] && echo true || echo false),\"unsaid\":$([[ $FAKE_MODE == *unsaid ]] && echo true || echo false),\"rotation\":$(cat "$FAKE/rotation"),\"front\":\"$(cat "$FAKE/front")\"}" ;;
     esac ;;
 esac
 exit 0
@@ -371,7 +432,7 @@ doctor() { "$talkover" doctor --udid $D > "$here/out" 2> "$here/err" && [[ ! -e 
 
 goes_back() {
   fresh
-  walk && as_before && [[ ! -e $FAKE/unsafe ]]
+  walk && as_before && [[ ! -e $FAKE/unsafe && -e $FAKE/uinput-ended ]]
   check "after a walk, and the old values were written before anything changed"
   [[ $(tr '\n' ' ' < "$FAKE/pause") == "com.example/.Other 1 com.google.android.tts yes com.google.android.tts USER_SENSITIVE " &&
     $(tr '\n' ' ' < "$FAKE/synced") == "talkover-before . . " ]]
@@ -468,9 +529,26 @@ broken_off() {
   wait $pid 2> /dev/null
   [[ ${killed-} == yes ]] && wait_for as_before
   check "after kill -9: device.sh does it by itself, also when its shell is told to stop"
+  fresh
+  start_walk && ! as_before && kill -9 $(cat "$FAKE/adb-pids")
+  wait $pid && as_before
+  check "when device.sh is gone in the middle: run.sh does it"
   break_off && "$talkover" doctor --udid $D > "$here/out" 2> "$here/err"
   as_before && lines -r 'select(.name == "settings") | .detail' | grep -q "put back now"
   check "by doctor, when the device went down in the middle"
+  fresh
+  FAKE_MODE=pm-gone walk
+  [[ $? == 1 ]] && said "The settings of $D did not go back. Run talkover doctor --udid $D when the device answers again."
+  check "when they do not go back: exit 1, and the command to run, as a person types it"
+  fresh
+  /usr/bin/perl -e 'sleep 60' $'\xff\xfe' & # bytes that are no text in UTF-8, over which pgrep -f breaks off on a Mac
+  local odd=$! result
+  LC_ALL=en_US.UTF-8 FAKE_MODE=uinput-hangs walk && as_before
+  result=$?
+  kill $odd
+  wait $odd 2> /dev/null
+  ((result == 0))
+  check "when uinput does not end by itself, also while another program has odd bytes in its command"
   break_off && rm "$FAKE/installed.apk" && walk && as_before && [[ ! -e $FAKE/unsafe ]]
   check "by the next walk, before it installs its helper, and with the values from before the broken one"
   fresh
@@ -617,6 +695,9 @@ END
   fresh
   FAKE_MODE=late-hint walk && diff "$here/out" "$here/whole" && ! said "TalkBack also said"
   check "not when the line has these words"
+  fresh
+  FAKE_MODE=last-words walk && ! said "TalkBack also said"
+  check "nor when the line of the last element, where TalkBack stays, has them"
   fresh
   FAKE_MODE=early-words walk && [[ $(lines -r 'select(.index == 3) | .utterance') == "To pay. Pay. Button. Double-tap to activate" ]]
   check "words that come before the note of their element, but after it was made, are its own"
@@ -789,14 +870,42 @@ the_screen() {
   fresh
   printf '100|Welcome to TalkBack||com.google.android.marvin.talkback\n200|B\n' > "$FAKE/app"
   walk
-  [[ $? == 1 ]] && as_before && said "TalkBack is not in com.example.app: something else is over it."
+  [[ $? == 1 ]] && as_before && said "TalkBack is not in com.example.app: something else is over it." && [[ $(grep -c . "$FAKE/ps") == 1 ]]
   check "another app over the screen is not walked as yours"
   fresh
   printf '100|A\n200|B\n300|Allow||com.android.permissioncontroller\n' > "$FAKE/app"
   echo com.android.permissioncontroller > "$FAKE/front"
   walk
-  [[ $? == 1 ]] && as_before && said "something else is over it."
+  [[ $? == 1 ]] && as_before && said "something else is over it." && ! said "does not run any more"
   check "a dialog of another app in the middle ends the walk with an error"
+  for first in '100|A' '100|Phone||com.example.launcher'; do
+    gone="com.example.app does not run any more: it crashed or was stopped. Open it again on the right screen, and walk again."
+    closed() { # the same, and the app has ended
+      fresh
+      printf '%s\n' "$first" '200|Home||com.example.launcher' > "$FAKE/app"
+      echo com.example.launcher > "$FAKE/front"
+      touch "$FAKE/gone"
+    }
+    closed
+    walk --text
+    [[ $? == 1 ]] && as_before && said "The walk ended with an error: $gone" && ! said "something else" &&
+      [[ $(tail -1 "$here/out") == "The walk broke off, so this list is not whole: $gone" ]]
+    check "an app that does not run any more: stderr and the list say so: $first"
+    closed
+    walk
+    [[ $? == 1 && $(lines -r 'select(.type == "end") | .message') == "$gone" ]]
+    check "and the end line too"
+    for mode in no-answer own-only second-process hangs; do
+      closed
+      SECONDS=0
+      FAKE_MODE=$mode walk
+      [[ $? == 1 ]] && as_before && ((SECONDS < 50)) && said "something else is over it." && ! said "does not run any more"
+      check "not when the device does not say it, does not show all processes, or a part of the app still runs: $mode"
+    done
+  done
+  fresh
+  walk && [[ ! -e $FAKE/ps ]]
+  check "a walk that goes well does not ask whether the app runs"
 }
 
 more_lines() {
@@ -816,8 +925,9 @@ more_lines() {
   check "an element of the system is not the app"
   fresh
   FAKE_MODE=touch walk
-  [[ $? == 1 ]] && as_before && [[ $(lines -r 'select(.type == "end") | .message') == "Android took a swipe for a touch"* ]]
-  check "a swipe that Android took for a touch ends the walk with an error"
+  [[ $? == 1 ]] && as_before && [[ $(lines -r 'select(.type == "end") | .message') == "Android took a swipe for a touch, so TalkBack lost its place. The device or the Mac was busy: walk again." ]] &&
+    said "so TalkBack lost its place. The device or the Mac was busy: walk again."
+  check "a swipe that Android took for a touch ends the walk with an error that says what to do"
   fresh
   item() { echo "{\"type\":\"TextView\",\"label\":\"$1\",\"identifier\":\"\",\"frame\":{\"x\":0,\"y\":$2,\"width\":100,\"height\":40}}"; }
   { item Back 20; item Basket 110; item Button 500; item Help 500; } > "$FAKE/tree"
@@ -908,6 +1018,9 @@ more_lines() {
   fresh
   walk && [[ $(cat "$FAKE/voice") == com.google.android.tts ]] && fresh && walk --silent && [[ ! -e $FAKE/voice ]]
   check "TalkBack is heard through the engine that was set, and not with --silent"
+  [[ ! -e $FAKE/captions ]] && cp "$here/out" "$here/without" && fresh && walk --captions --silent && [[ $(cat "$FAKE/captions") == 0 ]] && as_before &&
+    cmp -s "$here/out" "$here/without"
+  check "--captions: the helper is asked for the bar, once and before the first swipe, the lines are the same, and not without it"
   fresh
   echo 34 > "$FAKE/sdk" && echo 14 > "$FAKE/release"
   walk && said "TalkOver was tried on Android 17 only. $D has Android 14."
@@ -917,8 +1030,9 @@ more_lines() {
   fresh
   item Help 240 | sed 's/"x":0/"x":300/' > "$FAKE/tree"
   /usr/bin/script -q /dev/null "$talkover" walk --udid $D < /dev/null 2> "$here/err" | tr -d '\r' > "$here/out"
-  grep -q '2\. Remove milk\. Button\. Double-tap to activate$' "$here/out" && grep -q "^The walk ended: TalkBack did not go on" "$here/out" &&
-    grep -q -F ': 0 above the first stop, 1 between or beside the stops and 0 below the last ("Help").' "$here/out" && ! grep -q '{' "$here/out"
+  grep -q '2\. Remove milk\. Button\. Double-tap to activate$' "$here/out" && grep -q "^The walk ended, and TalkBack did not get everywhere (stayed)\.$" "$here/out" &&
+    grep -q -x -F 'The app shows elements that TalkBack was not on: 1 between or beside the stops ("Help").' "$here/out" &&
+    grep -q "^Walk again, unless your app hides them on purpose\." "$here/out" && ! grep -q '{' "$here/out"
   check "in a terminal: the words"
   icons() { # letters that are no icon, two icons, no words, and a character that ends a line for some readers
     fresh
@@ -929,7 +1043,7 @@ more_lines() {
   /usr/bin/script -q /dev/null "$talkover" walk --udid $D < /dev/null 2> "$here/err" | tr -d '\r' > "$here/terminal"
   icons
   walk --text && [[ $(head -4 "$here/out") == $'1. Café 😀\n2. (icon U+F5F6)(icon U+F0001). Button\n3. (no speech)\n4. Pay now' ]] &&
-    grep -q -F '("(icon U+F5F7)").' "$here/out" && [[ $(wc -l < "$here/out") -eq 6 ]] && ! grep -vxF -f "$here/terminal" "$here/out"
+    grep -q -F '("(icon U+F5F7)").' "$here/out" && [[ $(wc -l < "$here/out") -eq 8 ]] && ! grep -vxF -f "$here/terminal" "$here/out"
   check "--text, into a file: the list that a terminal gets, with the characters of an icon font written out"
   mv "$here/out" "$here/list"
   icons
@@ -946,10 +1060,59 @@ more_lines() {
     ! grep -q '1\. ' "$here/out" && [[ $(jq -r .type "$here/lines" | tail -1) == end ]]
   check "--out without --text, in a terminal: the lines go into the file and no list comes"
   # The function alone: no fake here makes a walk miss a name.
-  listed() { zsh -fc "$(sed -n '/^line() {/,/^}/p' run.sh)"$'\nfor_person=1 text_too=0 page=; line "$1"' - "$1"; }
+  listed() { zsh -fc "$(sed -n '/^line() {/,/^}/p' run.sh)"$'\ntypeset -A option=(--max-moves 200); for_person=1 text_too=0 page= web='"${2-}"'; line "$1"' - "$1"; }
   [[ $(listed '{"type":"step","index":6,"utterance":null,"error":"noSpeech","nameNotHeard":true}') == "6. (name not heard: walk again)" &&
     $(listed '{"type":"step","index":6,"utterance":null,"error":"noSpeech","nameNotHeard":false}') == "6. (no speech)" ]]
   check "a name that was not heard is told apart from no speech"
+  fresh
+  walk --text && [[ $(tail -1 "$here/out") == "The walk is done: TalkBack is at the last element (stayed)." ]] &&
+    walk --text --max-steps 1 && [[ $(tail -1 "$here/out") == "The walk ended: it made all the moves it was allowed (limit). The screen may go on." ]]
+  check "--text: the end of a walk that missed nothing, and of one at its limit"
+  some='[{"label":"A"},{"label":"B"}]'
+  [[ $(listed "{\"type\":\"end\",\"reason\":\"limit\",\"notReached\":{\"before\":$some,\"after\":$some}}") == *'(limit). The screen may go on.
+The app shows elements that TalkBack was not on: 2 above the first stop, 2 below the last stop ("A", "B", "A", and more).' ]]
+  check "the list names three of the elements that were missed, and no place without any"
+  page=$(< ../docs/src/content/docs/transcripts.md)
+  list=$(while IFS= read -r one; do listed "$one"; done < ../examples/react-native-problems-android/lines.jsonl)
+  [[ ${#list} -gt 200 && $page == *$'```text\n'"$list"$'\n```'* ]]
+  check "the page with transcripts has the list of examples/react-native-problems-android as it is now"
+}
+
+the_way() { # to the first element
+  not_yet="The walk is still busy: TalkBack has not come to the first element yet."
+  fresh
+  FAKE_MODE=slow walk && ! said "$not_yet"
+  check "a slow device, but the first element within 20 seconds: no word"
+  cp -R "$work/repo" "$here/" && sed -i '' -E 's/^way_limit=20/way_limit=0.5/; s/^helper_limit=60/helper_limit=5/; s/^talkback_limit=90/talkback_limit=2/' "$here/repo/android/run.sh"
+  walk_of_copy() { "$here/repo/bin/talkover" walk --udid $D "$@" > "$here/out" 2> "$here/err"; }
+  fresh
+  FAKE_MODE=slow walk_of_copy && [[ $(grep -c "^$not_yet" "$here/err") == 1 ]] &&
+    [[ $(lines -r '.index // .type' | tr '\n' ' ') == "start 1 2 3 stay end " ]]
+  check "longer than the limit: one message on stderr, and the lines as always"
+  fresh
+  FAKE_MODE=helper-never walk_of_copy
+  [[ $? == 1 && ! -s $here/out && $(grep -c "^$not_yet" "$here/err") == 1 ]] && said "The helper did not come on within 5 seconds."
+  check "the same while the helper is slow to come on"
+  fresh
+  FAKE_MODE=never-on walk_of_copy
+  [[ $? == 1 && ! -s $here/out && $(grep -c "^$not_yet" "$here/err") == 1 ]] && said "TalkBack did not come on within 2 seconds."
+  check "the same while TalkBack is slow to come on, before the first line"
+  far() { fresh; for top in {4..10}; do echo "${top}60|Row $top" >> "$FAKE/app"; done; }
+  sed -i '' -E 's/^way_limit=0.5/way_limit=3/; s/^talkback_limit=2/talkback_limit=90/' "$here/repo/android/run.sh"
+  far
+  for top in {11..16}; do echo "${top}60|Row $top" >> "$FAKE/app"; done
+  FAKE_MODE=slow-far "$here/repo/bin/talkover" walk --udid $D --text --max-steps 1 > "$here/out" 2>&1
+  [[ $(grep -n "^$not_yet" "$here/out" | cut -d : -f 1) == $(($(grep -n '^1\. Basket' "$here/out" | cut -d : -f 1) - 1)) ]]
+  check "a long way back after the start line: one message, and the first stop after it"
+  sed -i '' 's/^way_limit=3/way_limit=8/' "$here/repo/android/run.sh"
+  far
+  FAKE_MODE=slow-far-late walk_of_copy --max-steps 1 && ! said "$not_yet"
+  check "a wait for TalkBack and a way back that are each shorter than the limit: no word"
+  sed -i '' 's/^way_limit=8/way_limit=5/' "$here/repo/android/run.sh"
+  fresh
+  SECONDS=0
+  walk_of_copy --pause 2 && ((SECONDS > 6)) && ! said "$not_yet"
+  check "a first element before the limit, in a walk that goes on long after it: no word"
 }
 
 a_link() {
@@ -1029,10 +1192,10 @@ help_after_a_command() {
   for me in "$work/repo/android/run.sh" "$talkover"; do
     of_android=() name=$me
     [[ $me != "$talkover" ]] || of_android=(--android) name=talkover
-    "$me" help ${of_android[@]+"${of_android[@]}"} > "$here/help" 2> "$here/err" && [[ $(grep -c "^  $name [dw]" "$here/help") == 2 ]] &&
+    "$me" help ${of_android[@]+"${of_android[@]}"} > "$here/help" 2> "$here/err" && [[ $(grep -c "^  $name [dw]" "$here/help") == 3 ]] &&
       grep -q "^Usage: $name walk" "$here/help" && [[ $name != talkover || $(grep -c -E 'run\.sh|bin/' "$here/help") == 0 ]]
     check "${me##*/} help: the usage and the examples say $name"
-    for asked in "walk --help" "walk --silent -h" "walk --udid $D --text --help" "doctor -h"; do
+    for asked in "walk --help" "walk --silent -h" "walk --captions --help" "walk --udid $D --text --help" "doctor -h"; do
       "$me" $asked ${of_android[@]+"${of_android[@]}"} > "$here/out" 2> "$here/err" && [[ ! -s $here/err && ! -e $FAKE/asked && ! -e $FAKE/simctl ]] &&
         cmp -s "$here/out" "$here/help"
       check "${me##*/} $asked: the same help, exit 0, and neither adb nor simctl is asked"
@@ -1060,8 +1223,10 @@ refusals() {
   refused 1 "Unknown option on Android: --max-repeats" walk --udid $D --max-repeats 2
   refused 1 "Unknown option on Android: --max-silent" walk --udid $D --max-silent 2
   refused 1 "Unknown option on Android: --text" doctor --udid $D --text
+  refused 1 "Unknown option on Android: --captions" doctor --udid $D --captions
   refused 1 "The file for the lines cannot be made: /nonexistent/x" walk --udid $D --text --out /nonexistent/x
   refused 1 "--max-steps has to be a whole number from 1, not 0." walk --udid $D --max-steps 0
+  refused 1 "--max-steps has to be a whole number from 1, not example.com." walk --udid $D --max-steps me:secret@example.com
   refused 2 "adb cannot use the device emulator-5000" walk --udid emulator-5000
   refused 2 "com.example.other is not in front on $D. com.example.app is." walk --udid $D --bundle-id com.example.other
   FAKE_MODE=no-talkback refused 2 "Google's TalkBack (com.google.android.marvin.talkback) is not on $D." walk --udid $D
@@ -1125,6 +1290,7 @@ public class JSONObject {
   public JSONObject put(String key, Object value) { map.put(key, value); return this; }
   public String getString(String key) { return (String) map.get(key); }
   public long getLong(String key) { return (Long) map.get(key); }
+  public String optString(String key) { return map.get(key) == null ? "" : getString(key); }
   public long optLong(String key) { return map.get(key) == null ? 0 : getLong(key); }
   public boolean has(String key) { return map.containsKey(key); }
   public boolean optBoolean(String key) { return map.get(key) == Boolean.TRUE; }
@@ -1170,6 +1336,28 @@ class Wait {
   }
 }
 END
+  cat > "$here/Said.java" << 'END'
+package dev.talkover.helper;
+import org.json.JSONObject;
+class Said { // each note as type, speech:text, focus, or focus:what: "element" for the one of before, drawn again, "view" for its
+  // view with other words, "gone" for one that cannot be told any more, and "early" for one whose note comes after its first words
+  public static void main(String[] args) throws Exception {
+    long before = 0; // just before the last note
+    for (String arg : args) {
+      String[] note = arg.split(":", 2);
+      String what = note.length > 1 ? note[1] : "";
+      JSONObject json = new JSONObject();
+      if (!what.equals("gone")) json.put("same", false);
+      long now = android.os.SystemClock.uptimeMillis();
+      Notes.add(note[0], json.put("text", what).put("made", what.equals("early") ? before : now)
+          .put("view", what.equals("element") || what.equals("view")).put("element", what.equals("element")));
+      before = now;
+      Thread.sleep(2);
+    }
+    System.out.println(Notes.said());
+  }
+}
+END
   "$jdk/bin/javac" -d "$here/classes" "$here"/*.java helper/src/dev/talkover/helper/Notes.java 2> "$here/err"
   check "the helper's waiting is built without Android"
   waits() { "$jdk/bin/java" -cp "$here/classes" dev.talkover.helper.Wait "${@:2}" > "$here/$1" 2>&1 & }
@@ -1188,9 +1376,33 @@ END
   waits other 9000 0 Pay down:0 up:50 focus:100:view
   waits early 9000 0 Pay down:0 up:50 speech:200:Pay focus:300:early
   waits row 9000 0 Pay down:0 up:50 focus:100 speech:200:Pay focus:300:view
+  waits live 9000 0 Pay down:0 up:50 focus:100 speech:200:Pay live:1000
   waits lost 9000 0 Pay down:0 up:50 focus:100:none
   waits before 9000 0 Pay focus:0 speech:10:Milk speech:20:Button down:100 up:150
   wait
+  shows() { # what the bar of --captions shows, after these notes
+    [[ $("$jdk/bin/java" -cp "$here/classes" dev.talkover.helper.Said "${@:3}" 2> "$here/err") == "$2" ]]
+    check "the bar: $1"
+  }
+  shows "all texts of a stop, on one line" "Pay. Button. Double-tap to activate" down focus $'speech:Pay.\n Button' up speech: 'speech:Double-tap to activate'
+  shows "empty on the way to the next one, and there as long as nothing is said" "" down focus speech:Pay up down focus up
+  shows "not the late hint of the one before" "Milk" down focus speech:Pay up down 'speech:Double-tap to activate' focus speech:Milk up
+  shows "nor when the note of the next one comes after its words" "Milk" down focus speech:Pay up down 'speech:Double-tap to activate' speech:Milk focus:early up
+  shows "the words of the element that it is on, after swipes that did nothing" "Pay" down focus speech:Milk up down focus speech:Pay up down up down focus:element up
+  shows "the same with what the app says by itself after them" "Pay. Your order is here" down focus speech:Pay up down 'speech:Your order is here' up
+  shows "once and in its place what is said again after a swipe that did nothing" "Pay. Button. Double-tap" down focus speech:Pay speech:Button speech:Double-tap up down focus:element speech:Pay speech:Button up
+  shows "the words of a row that is drawn again with other ones, or is gone at once" "Pay" down focus speech:Pay focus:view focus:gone up
+  shows "the words of one that is gone at once, and not of the one before" "Milk" down focus speech:Pay up down focus:gone speech:Milk up
+  shows "after such a one the words of the one before it, when TalkBack goes back" "Pay" down focus speech:Pay up down focus:gone speech:Milk up down focus:element speech:Pay up
+  shows "the next row, in the same view" "Milk" down focus speech:Pay up down focus:view speech:Milk up
+  shows "twice what TalkBack says twice at one stop" "Pay. Pay" down focus speech:Pay speech:Pay up
+  shows "nothing before the first word" ""
+  printf 'class AtTop {\n%s\npublic static void main(String[] a) { int[] n = java.util.Arrays.stream(a).mapToInt(Integer::parseInt).toArray(); System.out.print(atTop(n[0], n[1], 20, 10, 90)); }\n}\n' \
+    "$(sed -n '/static boolean atTop/,/^  }/p' helper/src/dev/talkover/helper/Bar.java)" > "$here/AtTop.java"
+  "$jdk/bin/javac" -d "$here/classes" "$here/AtTop.java" 2> "$here/err"
+  lies() { [[ $("$jdk/bin/java" -cp "$here/classes" AtTop "$1" "$2" 2> "$here/err") == "$3" ]]; }
+  lies 30 50 false && lies 50 70 false && lies 60 71 true && lies 80 99 true && lies 20 95 true && lies 0 99 false
+  check "the bar lies at the bottom, and at the top when the element is under it there; an element under both has it where it covers less"
   # On a busy Mac each can take a second longer. So "less than" is just below what the mistake would take, or 6000 where
   # the mistake shows in another way.
   waited() { # which one, what it says, the milliseconds it takes at least and less than, and those TalkBack still gets
@@ -1212,6 +1424,7 @@ END
   waited other true 2600 6000 15000 "a view that a list uses again for another row does"
   waited early true 1300 2700 0 "words that come before the note of their element, but after it was made, are its own"
   waited row true 1300 2700 0 "also when only its view is known to be the same"
+  waited live true 1200 1950 0 "a page that changes does not make the wait longer"
   waited lost true 2600 6000 0 "an element that cannot be told gets no more time"
   waited before true 2650 6000 0 "words from before the finger do not count"
   [[ $(for one in least empty word state none same; do cut -d ' ' -f 5 "$here/$one"; done | tr '\n' ' ') == "true,true true,true false,false false,false false,false false,false " ]]
@@ -1276,8 +1489,497 @@ which_run() {
   check "audit stays on iOS"
 }
 
+paged() { # a page of four elements in Chrome, after two controls of Chrome and before one more
+  fresh
+  printf '%s\n' '20|Home. Button||com.android.chrome' '40|Menu. Button||com.android.chrome' '100|Shop. Web view||page' '200|Opening hours. Heading 1||page' \
+    '300|Order. Link|Double-tap to activate|page' '400|Call us||page' '30|Review your tabs||com.android.chrome' > "$FAKE/app"
+  echo com.android.chrome > "$FAKE/front" && echo com.android.chrome > "$FAKE/top"
+  echo '{"page":true,"elements":9}' > "$FAKE/page"
+}
+order() { lines -r '.index // .reason // .type' | tr '\n' ' '; }
+
+a_page() {
+  paged
+  walk https://example.com && as_before && cat > "$here/expected" << 'END' && diff "$here/out" "$here/expected"
+{"type":"start","schemaVersion":1,"runner":"9.9.9","platform":"android","android":"17","talkback":"17.0","bundleId":"com.android.chrome","browser":"Chrome","browserVersion":"149.0.1"}
+{"type":"step","schemaVersion":1,"index":1,"utterance":"Shop. Web view","possiblyTruncated":false,"moved":false,"ring":{"x":10.5,"y":50,"width":105,"height":50},"seconds":1.5}
+{"type":"step","schemaVersion":1,"index":2,"utterance":"Opening hours. Heading 1","possiblyTruncated":false,"moved":true,"ring":{"x":10.5,"y":100,"width":105,"height":50},"seconds":1.5}
+{"type":"step","schemaVersion":1,"index":3,"utterance":"Order. Link. Double-tap to activate","possiblyTruncated":false,"texts":["Order. Link","Double-tap to activate"],"moved":true,"ring":{"x":10.5,"y":150,"width":105,"height":50},"seconds":1.5}
+{"type":"step","schemaVersion":1,"index":4,"utterance":"Call us","possiblyTruncated":false,"moved":true,"ring":{"x":10.5,"y":200,"width":105,"height":50},"seconds":1.5}
+{"type":"end","schemaVersion":1,"reason":"page-end","steps":4}
+END
+  check "an address: the page from its first to its last element, and nothing of Chrome"
+  [[ $(tail -5 "$FAKE/am") == "$(printf '%s\n' https://example.com --es com.android.browser.application_id dev.talkover com.android.chrome)" ]] && ! said "No --bundle-id"
+  check "it goes to Chrome, in one tab of TalkOver's own"
+  [[ $(cat "$FAKE/trees") == $'com.android.chrome page\ncom.android.chrome page' ]]
+  check "what was missed is looked up in the page only"
+  paged
+  walk && [[ $(order) == "start 1 2 3 4 page-end " ]] && ! [[ -e $FAKE/am ]] && [[ $(lines -r 'select(.type == "start") | .browser') == Chrome ]]
+  check "a plain walk with Chrome in front: the same"
+  paged
+  FAKE_MODE=chrome walk --open https://example.com && [[ $(order) == "start 1 2 3 4 page-end " ]]
+  check "--open with an address that Chrome opens: the same"
+  paged
+  sed -i '' '7d' "$FAKE/app" # the page is the last thing on the screen
+  walk && [[ $(order) == "start 1 2 3 4 stay page-end " ]]
+  check "a page with nothing of Chrome after it ends when TalkBack goes round to Chrome's first control"
+  paged
+  sed -i '' '/chrome/d' "$FAKE/app"
+  walk && [[ $(order) == "start 1 2 3 4 stay page-end " ]]
+  check "a page with nothing of Chrome around it, as in a dialog, ends where it goes round"
+  paged
+  printf '500|Back||com.android.systemui\n' > "$FAKE/bar" && sed -i '' "7r $FAKE/bar" "$FAKE/app" && sed -i '' 7d "$FAKE/app"
+  walk && [[ $(order) == "start 1 2 3 4 page-end " ]]
+  check "a button of the system after the page ends it too"
+  paged
+  sed -i '' '3,6d' "$FAKE/app"
+  walk
+  [[ $? == 1 ]] && said "TalkBack came to no element of the page." && as_before
+  check "a page that TalkBack finds nothing in: an error"
+  paged
+  FAKE_MODE=late-move walk && [[ $(lines -r '.utterance // .type' | tr '\n' ' ') == "start Shop. Web view Opening hours. Heading 1 Order. Link. Double-tap to activate Call us end " ]]
+  check "the first element of a page is not left out when TalkBack comes to it late"
+  for gone in 3 4 1; do # the first element of the page, the second, and the one TalkBack starts at
+    paged
+    sed -i '' "${gone}s/page\$/lost/; ${gone}s/com.android.chrome\$/lost/" "$FAKE/app"
+    FAKE_START=$((gone == 1 ? 1 : 4)) walk && [[ $(order) == "start 1 2 3 4 page-end " ]]
+    check "nor when an element was gone before the helper could look: $gone"
+  done
+  paged
+  FAKE_GONE=5 walk && [[ $(order) == "start 1 2 3 4 page-end " && $(lines -r 'select(.index == 1) | .utterance') == "Shop. Web view" ]]
+  check "nor is a control of Chrome the first one, when it was gone before the helper could look"
+  for mode in in-page in-page-skips-first skips-first; do
+    paged
+    FAKE_MODE=$mode walk && [[ $(order) == "start 1 2 3 4 page-end " ]]
+    check "nor when TalkBack goes past it on its way into the page: $mode"
+  done
+  paged
+  FAKE_MODE=stuck walk --text
+  [[ $? == 1 ]] && as_before && said "The page was not walked to its end: TalkBack did not go on. Walk again." && [[ $(tail -3 "$here/out") == "The walk ended, and TalkBack did not get to the end of the page (stayed).
+Walk again. What can be the cause:
+https"* ]]
+  check "a page that was not walked to its end: exit 1, and the list and stderr say so"
+  walk && walk --max-steps 1 && ! said "not walked to its end" && fresh && FAKE_MODE=stuck-app walk && [[ $(order) == "start 1 2 stay stay stayed " ]]
+  check "not at the end of a page or at its limit, and not in an app"
+  paged
+  walk --max-steps 1 --text && [[ $(tail -1 "$here/out") == "The walk ended: it made all the moves it was allowed (limit). The page may go on: --max-steps 2 goes further." ]]
+  check "the list at the limit names the option that goes further"
+  walk --text && [[ $(tail -1 "$here/out") == "The walk is done: TalkBack is at the last element of the page (page-end)." ]]
+  check "and says that the page was walked to its end"
+}
+
+first_of() { # what the check says; after `paged` and its change, and with the walk's words in the output
+  [[ $? == 0 && $(order | sed 's/stay //g') == "start 1 2 3 4 page-end " && $(lines -r 'select(.index == 1) | .utterance') == "Shop. Web view" ]]
+  check "the first element, when $1"
+}
+
+its_first() { # the first element of a page
+  paged && FAKE_SKIP=5 FAKE_MODE=in-page-skips-always walk
+  first_of "TalkBack goes past two each time"
+  paged && FAKE_START=3 FAKE_LATE=2 FAKE_MODE=late-move FAKE_STILL=4 walk
+  first_of "it comes late, and the move back to it does nothing"
+  paged && sed -i '' '/chrome$/d' "$FAKE/app" && FAKE_START=2 FAKE_STILL=1:3 walk
+  first_of "nothing of Chrome is before it, and two moves come to nothing"
+  paged && FAKE_SKIP=5 FAKE_MODE=in-page-skips-first walk
+  first_of "TalkBack goes past two"
+  paged && sed -i '' 's/^100.*/100|Shop. Web view||page|none/; s/^200.*/200|Opening hours. Heading 1||page|none/' "$FAKE/app" && FAKE_MODE=in-page-skips-first walk
+  first_of "it is passed, and has no place"
+  paged && FAKE_MODE=in-page-skips-always walk
+  first_of "TalkBack goes past it each time"
+  for gone in 1 2 3 4 5; do
+    paged && FAKE_START=4 FAKE_GONE=$gone FAKE_MODE=in-page-skips-first walk
+    first_of "it is passed, and what move $gone comes to is gone"
+  done
+  paged && sed -i '' '/chrome$/d; s/^100.*/100|Shop. Web view||lost/' "$FAKE/app" && walk
+  first_of "nothing of Chrome is before it, and the helper never knows where it is"
+  paged && sed -i '' 's/^100.*/100|Shop. Web view||page|260/' "$FAKE/app" && FAKE_MODE=late-move walk
+  first_of "it comes late, and the page moves it"
+  paged && { sed -n 3,6p "$FAKE/app"; sed -n 1,2p "$FAKE/app"; } > "$FAKE/below" && mv "$FAKE/below" "$FAKE/app" && FAKE_START=6 walk
+  first_of "the controls of Chrome come after the page"
+}
+
+its_first_alone() { # the real functions, with a model of TalkBack in place of the swipes: two moves that go wrong in one walk
+  sed -n '/^first_of_page() {/,/^}/p; /^turn() {/,/^}/p; /^same_place() {/,/^}/p' run.sh > "$here/model"
+  cat >> "$here/model" << 'END'
+# The controls of Chrome before the page, its elements, the controls after it, where TalkBack is, what goes wrong.
+before=$1 page=$2 after=$3 at=$4 wrong=" $5 " moves=0 edge= pending= late=()
+element() { # its fields; `moving`: another place after each move, `bare`: none
+  local place="{\"y\":$(($1 * 50 + (${#${(M)wrong:#* moving *}} ? moves : 0)))}"
+  [[ $wrong != *' bare '* ]] || place=null
+  print -r -- "{\"utterance\":\"Element $(($1 - before))\",\"ring\":$place,\"page\":$((($1 > before && $1 <= before + page)))}" | sed 's/:1}$/:true}/; s/:0}$/:false}/'
+}
+swipe() {
+  local to
+  ((++moves)) && moved=false late=()
+  [[ -z $pending ]] || { at=$pending pending= edge=; late=("$(element $at)"); }
+  [[ $1 == forward ]] && to=$((at + 1)) || to=$((at - 1))
+  [[ $wrong != *" lost$moves "* ]] || return 0
+  if ((to < 1 || to > before + page + after)); then # once nothing, then round to the other end
+    [[ $edge == $1 ]] || { edge=$1; return 0; }
+    ((to < 1)) && to=$((before + page + after)) || to=1
+  elif [[ $wrong == *' skips '* && $1 == forward ]] && ((at == before)); then
+    ((++to))
+  fi
+  [[ $wrong != *" late$moves "* ]] || { pending=$to; return 0; }
+  at=$to edge= moved=true fields=$(element $at)
+}
+first_of_page "$(element $at)" && print -r -- "$(jq -r .utterance <<< "$first"), TalkBack at $((at - before)), $((moves < 40)) $broken"
+END
+  for case in "2 3 1 3" "2 3 1 1" "2 3 1 6" "0 3 2 5" "0 2 0 1|lost3 lost5" "0 3 0 3|lost1 lost4 lost7" "2 2 1 4|late1 lost3" "2 3 1 4|skips bare" "2 3 1 1|late2 lost4"; do
+    [[ $case == *\|* ]] && wrong=${case#*|} || wrong=
+    [[ $(zsh -f "$here/model" ${case%%|*} "$wrong" 2> "$here/err") == "Element 1, TalkBack at 1, 1 " ]]
+    check "the first element in a model: controls before, elements, controls after, where TalkBack is: $case"
+  done
+  [[ $(zsh -f "$here/model" 2 3 1 1 "skips moving" 2> "$here/err") == "Element "*", 1 " ]]
+  check "one that is nowhere the same does not keep it going back for ever"
+}
+
+its_first_still() {
+  for still in 1 2 3 4 5 6; do
+    paged && FAKE_STILL=$still FAKE_MODE=in-page-skips-first walk
+    first_of "it is passed, and move $still comes to nothing"
+    paged && { sed -n 3,6p "$FAKE/app"; sed -n 1,2p "$FAKE/app"; } > "$FAKE/below" && mv "$FAKE/below" "$FAKE/app" && FAKE_START=6 FAKE_STILL=$still walk
+    first_of "the controls of Chrome come after the page, and move $still comes to nothing"
+  done
+}
+
+how_far() {
+  cp -R "$work/repo" "$here/" && sed -i '' 's/--max-moves 200/--max-moves 2/; s/--max-moves\]=500/--max-moves]=6/' "$here/repo/android/run.sh"
+  limited() { "$here/repo/bin/talkover" walk --udid $D "$@" > "$here/out" 2> "$here/err"; lines -r 'select(.type == "end") | .reason'; }
+  paged
+  [[ $(limited) == page-end && $(limited --max-steps 2) == limit && $(limited --max-moves 2) == limit ]]
+  check "a page has a limit of its own, unless one is given"
+  fresh
+  [[ $(limited) == limit ]]
+  check "and an app keeps its own"
+  sed -i '' 's/back < 200/back < 2/' "$here/repo/android/run.sh" && grep -q 'back < 2)' "$here/repo/android/run.sh"
+  found=$?
+  paged
+  sed -i '' 7d "$FAKE/app"
+  [[ $found == 0 && $(FAKE_MODE=slow-far limited) == page-end ]]
+  check "also on the way back to the first element"
+}
+
+places() {
+  paged
+  sed -i '' 's/^300.*/300|Order. Link||page|260/; s/^400.*/400|Call us||page|0/; s/^200.*/200|Opening hours||page|none/' "$FAKE/app"
+  walk && [[ $(lines 'select(.index) | .ring.y') == $'50\nnull\n130\nnull' ]]
+  check "ring is where the element is after the page scrolled, and null when it is gone or has no height"
+  fresh
+  sed -i '' 's/^340.*/340|Pay. Button|||200/' "$FAKE/app"
+  walk && [[ $(lines 'select(.index) | .ring.y') == $'50\n110\n170' ]]
+  check "an app keeps the place of the note"
+  paged
+  FAKE_LATE=4 FAKE_MODE=late-move walk && [[ $(lines 'select(.index) | .ring.y') == $'50\n100\nnull\n200' ]]
+  check "nor is there a ring at an element that TalkBack came to late"
+  paged
+  sed -i '' 's/^300.*/300|Order. Link||lost/' "$FAKE/app"
+  walk && [[ $(order) == "start 1 2 3 4 page-end " ]]
+  check "an element that is gone before Chrome could say whether it is in the page does not end the walk"
+}
+
+its_words() {
+  live() { echo "{\"at\":${at-700},\"type\":\"live\",\"words\":\"$1\",\"here\":${2:-false}}"; }
+  speech() { echo "{\"at\":${at-700},\"type\":\"speech\",\"text\":\"$1\"}"; }
+  spoken() { lines -r 'if .type == "heard" then "(\(.utterance))" else .utterance // .type end' | tr '\n' '|'; }
+  hours="Opening hours. Heading 1" order="Order. Link. Double-tap to activate"
+}
+
+by_itself() {
+  its_words
+  paged
+  { live "In 26 minutes"; speech "In 26 minutes"; } > "$FAKE/says-4"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|(In 26 minutes)|$order|Call us|end|" ]] &&
+    [[ $(lines 'select(.type == "heard")') == '{"type":"heard","schemaVersion":1,"utterance":"In 26 minutes"}' && $(lines 'select(.index == 2) | has("texts")') == false ]]
+  check "what the page says by itself is a line of its own, after the stop"
+  walk --text && [[ $(sed -n 3p "$here/out") == "   Said by itself: In 26 minutes" ]]
+  check "and one in the list"
+  paged
+  at=590
+  { live "In 26 minutes"; speech "In 26 minutes"; } > "$FAKE/says-first-4"
+  unset at
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|(In 26 minutes)|$order|Call us|end|" ]]
+  check "also when it comes before the words of the element"
+  paged
+  { live "In 26 minutes"; speech "In 26 minutes"; } > "$FAKE/says-later-4"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|(In 26 minutes)|$order|Call us|end|" ]] && ! said "TalkBack also said"
+  check "also when it comes after the line of the stop"
+  paged
+  { at=510 live "In 26 minutes"; at=511 speech "In 26 minutes"; } > "$FAKE/says-early-5"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|(In 26 minutes)|$order|Call us|end|" ]]
+  check "also when it comes after the finger, before TalkBack goes on"
+  paged
+  live "In 26 minutes" > "$FAKE/says-4" && speech "In 26 minutes" > "$FAKE/says-later-4"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|(In 26 minutes)|$order|Call us|end|" ]]
+  check "also when the page changed just before the answer, and TalkBack said it after"
+  paged
+  live "In 26 minutes" > "$FAKE/says-4" && speech "In 26 minutes" > "$FAKE/says-later-4"
+  FAKE_MODE=cut-page walk && [[ -e $FAKE/slow && $(spoken) == "start|Shop. Web view|$hours|(In 26 minutes)|$order|Call us|end|" ]] && ! said "TalkBack also said"
+  check "also when that answer was cut off, and asked for again"
+  paged
+  { live "In 26 minutes"; speech "In 26 minutes"; } > "$FAKE/says-5"
+  FAKE_LATE=4 FAKE_MODE=late-move walk && [[ $(spoken) == "start|Shop. Web view|$hours|stay|$order|(In 26 minutes)|Call us|end|" ]]
+  check "after the line of its stop, also when TalkBack came to that one late"
+  paged
+  { at=590 live "In 26 minutes"; at=591 speech "In 26 minutes"; } > "$FAKE/says-before-5"
+  FAKE_LATE=4 FAKE_MODE=late-move walk && [[ $(spoken) == "start|Shop. Web view|$hours|stay|(In 26 minutes)|Double-tap to activate|Call us|end|" ]]
+  check "and before it when it came during the stop before"
+  paged
+  { live "Done"; speech "Done"; } > "$FAKE/says-7"
+  FAKE_LATE=6 FAKE_MODE=late-move walk && [[ $(spoken) == "start|Shop. Web view|$hours|$order|Call us|stay|(Done)|end|" ]]
+  check "also when TalkBack left the page late"
+}
+
+by_the_element() {
+  its_words
+  paged
+  speech "In 26 minutes" > "$FAKE/says-4"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours. In 26 minutes|$order|Call us|end|" ]]
+  check "not words that no live region has"
+  paged
+  live "Order received" > "$FAKE/says-first-5" && speech "Order received" > "$FAKE/says-5"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|$order|(Order received)|Call us|end|" ]]
+  check "an element whose name is the first word of it keeps its own"
+  paged
+  sed -i '' 's/^300.*/300|Saved||page/' "$FAKE/app" && live Saved > "$FAKE/says-first-5"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|Saved|Call us|end|" ]]
+  check "an element with the same words as the live region keeps them"
+  paged
+  sed -i '' 's/^300.*/300|Saved||page/' "$FAKE/app" && live Saved > "$FAKE/says-4" && at=580 && speech Saved > "$FAKE/says-before-5" && unset at
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|Saved|Call us|end|" ]]
+  check "also when they come before the note of the element"
+  paged
+  sed -i '' 's/^300.*/300|Group||page/' "$FAKE/app" && printf '\\n\\n\\nOrder\\nIn 26 minutes' > "$FAKE/words-5" && { live "In 26 minutes"; speech "In 26 minutes"; } > "$FAKE/says-5"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|Group|(In 26 minutes)|Call us|end|" ]]
+  check "a live region inside the element is not the element"
+  paged
+  sed -i '' 's/^300.*/300|Saved||page/' "$FAKE/app" && live Saved > "$FAKE/says-4"
+  { at=620 speech "In list. 3 items"; at=630 speech Saved; } > "$FAKE/says-before-5"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|In list. 3 items. Saved|Call us|end|" ]]
+  check "nor does it take the name of an element that TalkBack says after something else"
+  paged
+  sed -i '' 's/^300.*/300|In 27 minutes. Status||page/' "$FAKE/app" && { live "In 26 minutes" true; speech "In 26 minutes"; } > "$FAKE/says-5"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|In 27 minutes. Status|(In 26 minutes)|Call us|end|" ]]
+  check "a live region that changes while TalkBack is on it: its words of then, and a line for the new ones"
+  paged
+  sed -i '' 7d "$FAKE/app" && { live "Done"; speech "Done"; } > "$FAKE/says-later-6"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|$order|Call us|(Done)|stay|end|" ]]
+  check "also at the last element"
+  paged
+  { live "Hello"; speech "Hello"; } > "$FAKE/says-3"
+  walk && [[ $(spoken) == "start|Shop. Web view|(Hello)|$hours|$order|Call us|end|" ]]
+  check "and at the first"
+  paged
+  sed -i '' 's/^300.*/300|In list. Milk||page/' "$FAKE/app" && echo Milk > "$FAKE/words-5" && { live Milk; speech Milk; } > "$FAKE/says-5"
+  walk && [[ $(spoken) == "start|Shop. Web view|$hours|In list. Milk|(Milk)|Call us|end|" ]]
+  check "also when its words are the name that TalkBack has just said, after other words"
+  fresh
+  { live "In 26 minutes"; speech "In 26 minutes"; } > "$FAKE/says-2"
+  walk && [[ $(lines -r 'select(.index == 2) | .utterance') == *"In 26 minutes" ]] && ! lines .type | grep -q heard
+  check "an app keeps them in the line of the stop, as before"
+}
+
+short_waits() {
+  quick="$here/repo/bin/talkover"
+  cp -R "$work/repo" "$here/" && sed -i '' 's/^link_limit=10/link_limit=2/; s/^page_limit=30/page_limit=3/' "$here/repo/android/run.sh"
+  not_there() { # the words to expect, then what the walk gets; after `paged` and its change
+    "$quick" walk --udid $D "${@:2}" > "$here/out" 2> "$here/err"
+    [[ $? == 2 && ! -s $here/out && ! -e $FAKE/swipes ]] && said "$1" && as_before
+    check "exit 2, no lines: ${FAKE_MODE:+$FAKE_MODE, }$1"
+  }
+  page_says() { printf '%s\n' "$@" > "$FAKE/page"; }
+}
+
+no_page() {
+  short_waits
+  paged && page_says '{"page":false,"toolbar":true,"elements":0}'
+  not_there "The walk did not start: The page did not load within 3 seconds: https://example.com" https://example.com
+  paged && page_says '{"page":false,"toolbar":true,"elements":0}'
+  not_there "Chrome shows no web page on $D"
+  paged && page_says '{"page":true,"elements":0}'
+  not_there "The walk did not start: The page did not load within 3 seconds: https://example.com/a" "https://me:secret@example.com/a?token=secret#x"
+  ! said secret
+  check "nothing secret of an address is in a message"
+  for address in $'https://me:secret@example.com/\xff' "https:///me:secret@example.com/" "https://me:secret?x@example.com/"; do
+    LC_ALL=en_US.UTF-8 "$quick" walk --udid $D "$address" > "$here/out" 2> "$here/err"
+    [[ $? != 0 && ! -s $here/out ]] && ! said secret && ! said "regex"
+    check "nor of one that is not written well: $(printf %s "$address" | LC_ALL=C tr '\377' '?')"
+  done
+  paged && page_says '{"page":true,"elements":0}' '{"page":true,"elements":7,"error":"\nThis site can’t be reached\nlocalhost refused to connect.\nERR_CONNECTION_REFUSED\nReload"}'
+  not_there "Chrome could not get the page, so no walk was made: https://example.com (This site can’t be reached, ERR_CONNECTION_REFUSED)" https://example.com
+  paged && page_says '{"page":false,"elements":0}'
+  not_there "Chrome shows no web page on $D, so no walk was made. Open a page in Chrome, or give its address." https://example.com
+  paged && page_says '{"page":true,"elements":7,"error":"This page isn’t working\nHTTP ERROR 500"}'
+  not_there "(This page isn’t working, HTTP ERROR 500)" https://example.com
+  for plain in "" "--bundle-id com.android.chrome"; do
+    paged && page_says '{"page":false,"elements":0}'
+    not_there "Chrome shows no web page on $D" $plain
+  done
+}
+
+first_screen() {
+  short_waits
+  first="Chrome shows its first screen on $D, and its buttons accept Chrome's terms"
+  paged && FAKE_MODE=chrome-first-run not_there "$first" https://example.com
+  [[ ! -e $FAKE/installed.apk ]]
+  check "and nothing was installed or turned on for that"
+  paged && FAKE_MODE=chrome-first-run not_there "$first" --open https://example.com
+  paged && echo com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity > "$FAKE/top" && not_there "$first"
+  for top in com.android.chrome/x.FirstRunActivity com.android.chrome; do
+    fresh && echo $top > "$FAKE/top"
+    "$quick" walk --udid $D --open app://x > "$here/out" 2> "$here/err" && lines .type | grep -q step
+    check "a link of an app, with Chrome in front before it: $top"
+  done
+}
+
+a_slow_page() {
+  short_waits
+  paged && page_says '{"page":false,"elements":0}' '{"page":true,"elements":0}' '{"page":true,"elements":3}' '{"page":true,"elements":40}'
+  walk https://example.com && [[ $(order) == "start 1 2 3 4 page-end " && $(grep -c . "$FAKE/pages") -ge 7 ]]
+  check "a page that comes later is waited for, until no more elements come"
+  paged && for count in {1..900}; do echo "{\"page\":true,\"elements\":$count}"; done > "$FAKE/page"
+  SECONDS=0
+  "$quick" walk --udid $D https://example.com > "$here/out" 2> "$here/err" && [[ $(order) == "start 1 2 3 4 page-end " ]] && ((SECONDS < 60))
+  check "but a page that never stands still is walked, after $SECONDS seconds"
+  paged && page_says '{"page":true,"elements":0}'
+  /usr/bin/perl -e 'setpgrp; exec @ARGV' "$talkover" walk --udid $D https://example.com > "$here/out" 2> "$here/err" &
+  pid=$!
+  wait_for test -s "$FAKE/pages" && kill -INT -$pid
+  wait $pid
+  [[ $? == 1 && ! -s $here/out ]] && said "The walk was stopped." && as_before
+  check "a Ctrl-C while the page loads ends it at once"
+}
+
+an_address() {
+  reached() { [[ $(sed -n 6p "$FAKE/am") == "$1" ]]; }
+  for address in https://example.com "https://example.com/?q='\"\$(touch $here/ran)\`touch $here/ran\`;touch $here/ran&b=1 2"; do
+    paged
+    walk "$address" && [[ ! -e $here/ran ]] && reached "$address"
+    check "an address goes to Chrome as it is, never as code: $address"
+  done
+  paged
+  walk HTTPS://Example.com/A && reached https://Example.com/A
+  check "only the scheme in small letters: Android knows no other"
+  paged
+  "$talkover" walk https://example.com --silent --udid $D > "$here/out" 2> "$here/err" && reached https://example.com && [[ ! -e $FAKE/voice ]]
+  check "it can stand before the options"
+  refuse() { # the words, then the arguments
+    "$talkover" walk --udid $D "${@:2}" > "$here/out" 2> "$here/err"
+    [[ $? == 1 && ! -s $here/out && ! -e $FAKE/am ]] && said "$1"
+    check "exit 1: $1"
+  }
+  paged
+  refuse "Write https://example.com for a web page." example.com
+  refuse "Write https://com.example.basket for a web page." com.example.basket
+  refuse "Write https://localhost.example for a web page." localhost.example
+  for nearby in 192.168.1.4 192.168.1.4:3000 0.0.0.0:3000/a my-mac.local:3000 my-mac:3000; do
+    refuse "Write http://$nearby for a web page." $nearby
+  done
+  refuse "Write https://1.example.com/a:3000 for a web page." 1.example.com/a:3000
+  refuse "Give a link of an app to --open: --open basket://orders" basket://orders
+  refuse "Give a link of an app to --open: --open basket://orders" localhost:abc
+  refuse "Write the whole address, such as https://example.com." "https://?a=1"
+  for address in "mymac:3000/?token=secret" "mymac/?token=secret" "me:secret@example.com" "example.com/?token=secret" "shop://me:secret@x?token=secret" \
+    $'me:secret\xff@example.com' "me:secret#x@example.com" "me:secret/x@example.com" "shop:/me:secret@x" "/me:secret@example.com" "--url=https://me:secret@example.com"; do
+    LC_ALL=en_US.UTF-8 "$talkover" walk --udid $D "$address" > "$here/out" 2> "$here/err"
+    [[ $? == 1 ]] && ! said secret
+    check "nothing secret is in a refusal: $(printf %s "$address" | LC_ALL=C tr '\377' '?')"
+  done
+  refuse "Unknown option on Android: shop" shop
+  refuse "Write the whole address, such as https://example.com." https://
+  refuse "Give one address, not two." https://example.com localhost
+  refuse "Give an address or --open, not both." https://example.com --open app://x
+  refuse "Give an address or --open, not both." --open app://x https://example.com
+  "$talkover" doctor --udid $D https://example.com > "$here/out" 2> "$here/err"
+  [[ $? == 1 ]] && said "Unknown option on Android: https://example.com"
+  check "doctor takes no address"
+}
+
+on_this_mac() {
+  # A server that only takes connections; its port is free, so no other check has it.
+  /usr/bin/perl -MIO::Socket::INET -e '$| = 1; $s = IO::Socket::INET->new(Listen => 9, LocalAddr => "127.0.0.1") or die; print $s->sockport, "\n"; while ($c = $s->accept) { close $c }' > "$here/port" &
+  server=$!
+  wait_for test -s "$here/port" && port=$(< "$here/port")
+  paged
+  walk $'localhost:'$port$'/\xff' && grep -q "no-rebind tcp:$port" "$FAKE/reverses" && ! said regex
+  check "also with a byte in it that is no UTF-8"
+  for address in localhost:$port "127.0.0.1:$port/a?b=1" "http://localhost:$port/#x" "http://me@LOCALHOST:$port"; do
+    paged
+    walk "$address" && [[ $(order) == "start 1 2 3 4 page-end " && $(cat "$FAKE/reverses") == "$(printf '%s\n' --list "--no-rebind tcp:$port tcp:$port" "--remove tcp:$port")" ]] &&
+      [[ $(sed -n 6p "$FAKE/am") == "http://${address#http://}" ]]
+    check "$address, as it was typed: the port comes through adb, and goes away at the end"
+  done
+  paged
+  echo "host-7 tcp:$port tcp:$port" > "$FAKE/reverse"
+  walk localhost:$port && [[ $(cat "$FAKE/reverses") == --list ]]
+  check "a port that somebody else has brought there is used, and stays"
+  paged
+  echo "host-7 tcp:$port tcp:9" > "$FAKE/reverse"
+  walk localhost:$port
+  [[ $? == 2 && $(cat "$FAKE/reverses") == --list && ! -e $FAKE/am ]] && said "port $port goes to tcp:9 on this Mac"
+  check "exit 2: it goes to another port, and that is left as it is"
+  paged
+  echo "host-7 tcp:1$port tcp:9" > "$FAKE/reverse"
+  walk localhost:$port && [[ $(cat "$FAKE/reverse") == "host-7 tcp:1$port tcp:9" ]]
+  check "one of another port does not matter"
+  paged
+  FAKE_MODE=no-reverse walk localhost:$port
+  [[ $? == 2 && ! -e $FAKE/am ]] && said "adb cannot bring $D to http://localhost:$port on this Mac: adb: error: cannot bind listener: Permission denied" && ! grep -q remove "$FAKE/reverses"
+  check "exit 2: adb cannot do it, in its own words"
+  paged
+  FAKE_MODE=chrome-first-run walk localhost:$port
+  [[ $? == 2 && $(tail -1 "$FAKE/reverses") == "--remove tcp:$port" ]]
+  check "it goes away too when no walk was made"
+  paged
+  FAKE_MODE=slow /usr/bin/perl -e 'setpgrp; exec @ARGV' "$talkover" walk --udid $D localhost:$port > "$here/out" 2> "$here/err" &
+  pid=$!
+  wait_for started && kill -INT -$pid
+  wait $pid
+  [[ $? == 1 && $(tail -1 "$FAKE/reverses") == "--remove tcp:$port" ]] && as_before
+  check "and after a Ctrl-C in the middle"
+  for signal in INT:130 TERM:143 HUP:129; do
+    paged
+    FAKE_MODE=chrome-slow-am /usr/bin/perl -e 'setpgrp; exec @ARGV' "$talkover" walk --udid $D localhost:$port > "$here/out" 2> "$here/err" &
+    pid=$!
+    wait_for test -e "$FAKE/am" && kill -${signal%:*} -$pid
+    wait $pid
+    [[ $? == "${signal#*:}" && $(tail -1 "$FAKE/reverses") == "--remove tcp:$port" ]]
+    check "and before the walk has started: exit ${signal#*:}"
+  done
+  paged
+  FAKE_MODE=taken-between walk localhost:$port
+  [[ $? == 2 ]] && ! grep -q remove "$FAKE/reverses"
+  check "a port that somebody made just before us is not taken away"
+  for signal in INT TERM HUP; do
+    paged
+    FAKE_MODE="chrome-first-run slow-remove" /usr/bin/perl -e 'setpgrp; exec @ARGV' "$talkover" walk --udid $D localhost:$port > "$here/out" 2> "$here/err" &
+    pid=$!
+    wait_for test -e "$FAKE/removing" && kill -$signal -$pid
+    wait $pid
+    [[ ! -s $FAKE/reverse ]]
+    check "a $signal while it is taken away does not keep it there"
+  done
+  for signal in INT TERM HUP; do
+    paged
+    FAKE_MODE=slow-reverse /usr/bin/perl -e 'setpgrp; exec @ARGV' "$talkover" walk --udid $D localhost:$port > "$here/out" 2> "$here/err" &
+    pid=$!
+    wait_for test -s "$FAKE/reverse" && kill -$signal -$pid
+    wait $pid
+    [[ -e $FAKE/reverses && ! -s $FAKE/reverse ]]
+    check "nor does a $signal before adb has answered"
+  done
+  paged
+  walk "https://example.com/localhost:$port" && walk "https://localhost.example.com" && walk "https://example.com?@localhost:$port" && [[ ! -e $FAKE/reverses ]]
+  check "no other address needs it"
+  kill $server && wait $server 2> /dev/null
+  paged
+  walk localhost:$port
+  [[ $? == 2 && ! -s $here/out && ! -e $FAKE/am && ! -e $FAKE/reverses ]] && said "Nothing answers at http://localhost:$port on this Mac."
+  check "exit 2: nobody listens there"
+}
+
 # The groups side by side, each with its own folder, and what they print one after the other.
-groups=(goes_back broken_off old_values by_hand the_lines the_first late_ones the_screen more_lines a_link from_the_environment help_after_a_command refusals the_build the_wait which_run)
+groups=(goes_back broken_off old_values by_hand the_lines the_first late_ones the_way the_screen more_lines a_link from_the_environment help_after_a_command refusals the_build the_wait which_run a_page its_first its_first_still its_first_alone how_far places by_itself by_the_element no_page first_screen a_slow_page an_address on_this_mac)
 for group in "${groups[@]}"; do
   mkdir "$work/$group"
   (trap - EXIT; here=$work/$group; : > "$here/err"; $group; exit $failed) > "$work/$group.log" 2>&1 &
