@@ -52,7 +52,7 @@ This part is about iOS.
 For Chrome, see [what TalkBack can get wrong](#what-talkback-can-get-wrong). For both, a walk goes from one element to the next, and not by headings or links, as [many people do](/talkover/web-pages/#what-a-walk-does-not-tell).
 
 - **Only Safari is known.** Another browser is walked as any app, with its own buttons. So is a web page inside an app.
-- **Safari is stopped before an address is opened.** Its tabs stay, but what someone typed into a page on that simulator can be gone.
+- **Safari is stopped before a web page is opened in it.** Its tabs stay, but what someone typed into a page on that simulator can be gone.
 - **`talkover tree` and `talkover audit` spoil the words of a page that is open in Safari.** VoiceOver then says its texts twice and leaves the levels of the headings out, until the page is opened anew. So run them after a walk, or walk with the address. A tool that reads the screen, such as Xcode's Accessibility Inspector, probably does the same; that was not tried.
 - **Whether a page is there is read in WebKit's log**, which Apple does not document either. When the log says nothing that TalkOver knows, the walk starts all the same, and stderr says so.
 - **A walk that ends with `stayed` did not get to the end of the page.** VoiceOver got stuck, and the list says so. Walk again. `page-end` is the only whole one. The exit code is 1, and stderr says so too.

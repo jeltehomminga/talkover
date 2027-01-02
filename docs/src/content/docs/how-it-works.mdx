@@ -85,7 +85,7 @@ On a new simulator, VoiceOver can take minutes to load, and until then every mov
 
 On iOS, a walk of a web page is a walk in Safari. What is special about it counts for every walk with Safari in front, also without an address. On Android it is Chrome, with [ways of its own](/talkover/android/).
 
-**Before the walk**, when you gave an address or `--open` with a web address:
+**Before the walk**, when you gave an address, or `--open` with a web address and no `--bundle-id` of another app:
 
 1. At an address of this Mac, such as `localhost:3000`, `nc` tries whether anybody listens there. It only connects.
 2. `run.sh` stops Safari. The same address would go back to a tab that is open, and every open tab can talk along. The tabs are still there afterwards, but what someone typed into a page can be gone.
@@ -218,7 +218,7 @@ On a web page the second sentence says that the page may go on, and which `--max
 | The list says | When |
 |---|---|
 | `The walk ended, and VoiceOver did not get to the end of the page (stayed).` | On a web page, always, with TalkBack on Android: a whole walk of a page ends with `page-end`, so the screen reader [got stuck](/talkover/limits/#what-voiceover-can-get-wrong) before it. Walk again |
-| `The walk is done: VoiceOver is at the last element (stayed).` | No element is known to be missed, no line has `"moved":null`, and the first stop and the last line before `end` have a `ring`. On Android: no element is known to be missed |
+| `The walk is done: VoiceOver is at the last element (stayed).` | No element is known to be missed, no line has `"moved":null`, no stop is higher on the screen than the one before or in its place, and the first stop and the last line before `end` have a `ring`. On Android: no element is known to be missed |
 | `The walk is done: VoiceOver went no further (stayed).` | Only on iOS. No element is known to be missed, but the screen can have scrolled, or a `ring` is missing at one of the two ends, so the runner could not look there. A second sentence asks you to compare the screen with the list |
 | `The walk ended, and VoiceOver did not get everywhere (stayed).` | The `end` line has `notReached`, on iOS or on Android |
 
@@ -273,4 +273,4 @@ Their lines are on the [JSON output](/talkover/json-output/) page.
 
 ## Checks without a simulator
 
-`android/test-run.sh` checks a walk on Android with a fake `adb`, in about two minutes. `ios/test-run.sh` checks the runner in under a minute, without a simulator: how the ring and the end of a walk are found, on drawn pictures; which elements a walk missed; the form of the lines; and `run.sh`, with fakes of Xcode's commands.
+`android/test-run.sh` checks a walk on Android with a fake `adb`, in about a minute. `ios/test-run.sh` checks the runner in under a minute, without a simulator: how the ring and the end of a walk are found, on drawn pictures; which elements a walk missed; the form of the lines; and `run.sh`, with fakes of Xcode's commands.

@@ -9,6 +9,11 @@
 set -u
 cd "$(dirname "$0")" || exit 1
 repo=$(cd .. && pwd)
+# A $(…) in the name of a check sets $? before `check` can look at it: then it always says ok.
+if grep -n -E '(check) "(.*[^\\])?(\$\([^(]|`)' test-run.sh; then
+  echo "FAIL  a check has a command in its name"
+  exit 1
+fi
 
 all=$(mktemp -d) # with a folder for each group, which is its $work
 export FAKE="" FAKE_MODE="" FAKE_STEPS=3 # FAKE: where the fakes of a group keep their state
@@ -34,6 +39,7 @@ cleanup() {
   rm -rf "${all:?}"
 }
 trap cleanup EXIT
+trap '(($? != 127)) || failed=1' ERR # a command that does not exist, out here; the last loop finds those in the groups
 trap 'exit 1' INT TERM HUP
 
 cat > "$all/bin/getconf" << 'END'
@@ -95,9 +101,10 @@ case "$2 $3${4:+ $4}" in
       slow-boot*) [[ $* != *"--last boot"* ]] || sleep 3.1 ;; # as after days without a restart
       slow-log) [[ ! -e $FAKE/opened ]] || sleep 3.1 ;;
     esac
+    [[ $* != *"--last boot"* ]] || cat "$FAKE/links-before" 2> /dev/null # --start leaves older lines out
     cat "$FAKE/links" 2> /dev/null ;;
   "openurl "*) # SpringBoard's log, with the process number of the simulator's start that is up now
-    [[ $FAKE_MODE != no-app ]] || { echo "Simulator device failed to open $4." >&2; exit 115; }
+    [[ $FAKE_MODE != no-app ]] || { printf '%s\n' "Simulator device failed to open $4." "Invalid URL: ${4//#/%23}" >&2; exit 115; }
     printf '%s\n' "$#" "$4" > "$FAKE/opened"
     now=$(date) question='[com.apple.SpringBoard:AlertItems] Received request to activate alertItem: <SBUserNotificationAlert: 0x1b; title: Openen met App?; source: lsd; pid: 9>'
     case $FAKE_MODE in
@@ -628,13 +635,14 @@ Compare your screen with the list. After a scroll, a walk can end too early.
 $link"
 scrolls="On a screen that scrolls, a walk can end before the last element. That is a known limit: $link"
 missed="The tree of the app has elements that VoiceOver was not on: 1 below the last stop (\"Help\")."
-first=$(stop step Basket false "$ring") pay=$(stop step Pay true "$ring") stay=$(stop stay Pay false "$ring")
+lower='{"x":1,"y":20,"width":3,"height":4}' # than the other rings, as without a scroll
+first=$(stop step Basket false "$ring") pay=$(stop step Pay true "$lower") stay=$(stop stay Pay false "$lower")
 
 how_a_walk_ended() {
   built
   ended "$sure" '"reason":"stayed"' "$first" "$pay" "$stay" "$stay"
   check "stayed, and nothing that says it can be too early: one line"
-  ended "$sure" '"reason":"stayed"' "$first" "$(stop step '\"moved\":null' true "$ring")" "$pay" "$stay" "$stay"
+  ended "$sure" '"reason":"stayed"' "$first" "$(stop step '\"moved\":null' true '{"x":1,"y":10,"width":3,"height":4}')" "$pay" "$stay" "$stay"
   check "the same when only the words of a stop say \"moved\":null"
   ended "$sure" '"reason":"stayed"' "$first" "$(stop step Milk true null)" "$pay" "$stay" "$stay"
   check "the same when a stop between the first and the last one has no ring"
@@ -642,6 +650,24 @@ how_a_walk_ended() {
   check "a stop where the screen can have scrolled: it may be too early, with the link"
   ended "$open" '"reason":"stayed"' "$(stop step Basket null "$ring")" "$pay" "$stay" "$stay"
   check "the same when that is the first stop, which did not scroll: the list does not say that it did"
+  at() { echo "{\"x\":$1,\"y\":$2,\"width\":$3,\"height\":$4}"; }
+  while IFS='|' read -r words how before after; do
+    ended "${!how}" '"reason":"stayed"' "$first" "$(stop step Milk true "$(at $before)")" "$(stop step Pay true "$(at $after)")" \
+      "$(stop stay Pay false "$(at $after)")" "$(stop stay Pay false "$(at $after)")"
+    check "every moved is true, $words: $how"
+  done << 'END'
+higher up in the list, so it scrolled|open|16 709.33 370 52|16 400 370 52
+a little higher, over the place of the one before|open|16 678 370 52|16 629 370 52
+in the same place|open|16 354 370 400|16 354 370 400
+in the same place, rounded differently|open|16 354 370 400|16 354.67 370 400
+a lower one in the same place|open|16 300 370 100|16 330 370 50
+at the left, a little higher than the one at the right|open|200 700 100 100|16 650 100 100
+at the right, wholly above|open|16 700 100 50|200 400 100 50
+below|sure|16 345.33 370 52|16 397.33 370 52
+at the left in the same row, after a tall button|sure|300.67 121.67 85.33 48|16 135.33 31 20.33
+at the right in the same row, and taller|sure|16 317.33 69.67 20.33|323 313.67 63 28
+the next tab, whose edge is rounded differently|sure|160.67 792 80.67 48|241.33 792 80.33 48
+END
   ended "$open" '"reason":"stayed"' "$first" "$(stop step Pay true null)" "$(stop stay Pay false null)" "$(stop stay Pay false null)"
   check "the same when the last stop has no ring, so that nobody could look below it"
   ended "$open" '"reason":"stayed"' "$first" "$pay" "$stay" "$(stop stay Pay false null)"
@@ -762,6 +788,20 @@ a_link() {
   not_opened 'iOS asks "Open in …?" on the simulator' "$question" app://x
   [[ ! -e $FAKE/opened ]]
   check "a question that is up already: the link is not sent, which would only add one more"
+  web_link=https://shop.example.com/orders
+  echo "$question" > "$FAKE/links-before"
+  for given in "$web_link --bundle-id com.example.app" "$web_link" app://x; do
+    not_opened 'iOS asks "Open in …?" on the simulator' "" $given
+    [[ ! -s $FAKE/methods && ( ! -e $FAKE/opened || $given == "$web_link" ) ]]
+    check "  the question is from before this run: $given"
+  done
+  echo "$answer" >> "$FAKE/links-before"
+  for given in "$web_link --bundle-id com.example.app" "$web_link"; do
+    open_link "" $given && printed && parameters | grep -qx TALKOVER_BUNDLE_ID=com.example.app && [[ $(grep -c -e "--last boot" "$FAKE/log-reads") == 1 ]]
+    check "--open: an app takes a web address, and the question of before was answered: a walk, after one look back: $given"
+  done
+  rm "$FAKE/links-before"
+  : > "$FAKE/methods"
   FAKE_MODE=asks-later not_opened 'A question "Open in …?" came up over the app' "" app://x
   FAKE_MODE=no-app not_opened "simctl says: Simulator device failed to open x://y." "" x://y
   FAKE_MODE=forgets open_link "" app://x && printed && parameters | grep -qx TALKOVER_BUNDLE_ID=com.example.app
@@ -855,6 +895,8 @@ a_web_page() {
   check "an address between the options, and --max-steps counts"
   web "$good" --open https://example.com && printed && parameters | grep -qx TALKOVER_MAX_MOVES=500 && parameters | grep -qx TALKOVER_BROWSER_VERSION=27.9 && [[ -s $FAKE/terminated ]]
   check "--open with a web address that Safari takes: the same"
+  ! grep -q -e "--last boot" "$FAKE/log-reads"
+  check "a page does not look back to the boot, which can take long"
   unsaid="iOS's log did not say that the page was opened"
   for given in https://example.com "--open https://example.com"; do
     FAKE_MODE=quiet-page web "$good" $given && printed && [[ $(grep -v '^No --bundle-id: using com.apple.mobilesafari\|^Output of xcodebuild' "$work/err") == "$unsaid, as can happen right after a start or on an iOS later than 27.3. The walk starts all the same." ]] &&
@@ -909,6 +951,74 @@ a_web_address() {
   whole
 }
 
+# tests/addresses.txt has made-up names and passwords, also in addresses that are not right.
+nothing_secret() { # of address $2, in what the command $1 wrote, and in the logs that stay; not ok when the line before it was not
+  local before=$? name
+  name=$(printf %s "$2" | LC_ALL=C tr '\377' '?') # not in the words for check: it would see the status of tr
+  ((before == 0)) && ! LC_ALL=C grep -r -q 'myname\|secret\|4711' "$work/out" "$work/err" $(ls -d "$FAKE"/run.*) < /dev/null && ! said "regex"
+  check "nothing secret is said, $1: $name"
+}
+an_address_with_a_password() {
+  web_limits
+  built
+  failed_page="$asked
+$starts
+$refused
+$own_error"
+  local count=0
+  while IFS= read -r given; do
+    ((count += 1))
+    web "$failed_page" "$given"
+    [[ $? != 0 && ! -s $work/out && -s $work/err ]]
+    nothing_secret "no page" "$given"
+    [[ $given != --* ]] || continue # no option takes it as a value
+    FAKE_MODE=no-app web "$good" --open "$given"
+    [[ $? == 2 ]] && said "The link was not opened."
+    nothing_secret "--open" "$given"
+    FAKE_MODE=app web "$good" https://example.com --udid "$given"
+    [[ $? == 1 ]] && said "is not the UDID of a simulator"
+    nothing_secret "--udid" "$given"
+  done < <(cat "$repo/tests/addresses.txt"; printf 'https://myname:secret/secret@example.com/\377\n')
+  ((count == $(wc -l < "$repo/tests/addresses.txt") + 1 && count > 20))
+  check "every address of the list"
+  for given in "https://myname:secret@example.com/a?token=secret" "https://myname:secret/secret@example.com/a" "https://secret,secret==@example.com"; do
+    web "$good" "$given" && printed
+    nothing_secret "a walk" "$given"
+    for option in --bundle-id --max-steps --pause; do
+      FAKE_MODE=app web "$good" https://example.com $option "$given"
+      [[ $? != 0 && -s $work/err ]]
+      nothing_secret "$option" "$given"
+    done
+    TALKOVER_UDID=$given "$runner/run.sh" tree > "$work/out" 2> "$work/err"
+    [[ $? == 1 ]] && said "from TALKOVER_UDID"
+    nothing_secret "TALKOVER_UDID" "$given"
+    for asked_for in "audit --udid $A --kinds" "turn --udid $A --orientation" "doctor"; do
+      "$runner/run.sh" $asked_for "$given" > "$work/out" 2> "$work/err"
+      [[ $? == 1 && -s $work/err ]]
+      nothing_secret "$asked_for" "$given"
+    done
+  done
+  refused 'Unknown kind: "contrast"' audit --udid $A --kinds "contrast?token=secret"
+  refused "--bundle-id has to be the ID of an app" audit --udid $A --bundle-id "https://myname:secret@example.com"
+  refused "A link has no line breaks." walk --udid $A --open $'shop://myname:secret#\nsecret\nx@orders'
+  refused "Give one address, not two." walk --udid $A "https://myname:secret" "secret.x/@example.com"
+  for given in "myname:secret#x@example.com" "myname:4711/4711@example.com"; do
+    "$runner/run.sh" walk --udid $A "$given" > "$work/out" 2> "$work/err"
+    [[ $? == 1 ]] && said "Write the whole address, such as https://example.com. In a name and a password, write / as %2F, ? as %3F and # as %23."
+    check "and it says what to write: $given"
+  done
+  for given in "https://mastodon.social/@name https://mastodon.social/@name" "https://example.com/?mail=me@example.com https://example.com/" \
+    "localhost:3000/a http://localhost:3000/a" "https://example.com:8080/a https://example.com:8080/a"; do
+    web "$failed_page" "${given% *}"
+    [[ $? == 2 ]] && said "Safari could not get the page, so no walk was made: ${given#* } (NSURLErrorDomain -1004)"
+    check "an address of every day is shown: ${given% *}"
+  done
+  for file in ios android; do sed -n '/^public() {/,/^}/p' "$repo/$file/run.sh" > "$work/$file"; done
+  [[ -s $work/ios ]] && cmp -s "$work/ios" "$work/android"
+  check "iOS and Android have the same rule"
+  whole
+}
+
 a_page_that_does_not_come() {
   web_limits
   built
@@ -917,6 +1027,10 @@ a_page_that_does_not_come() {
   done
   FAKE_MODE=no-answer not_there "iOS did not open the link within 3 seconds, or its log did not say so" "$good" --open https://example.com --bundle-id com.example.app
   check "  an address that an app has to take: as for a link of an app"
+  [[ ! -e $FAKE/terminated ]]
+  check "  and Safari, with what somebody typed in it, was left alone"
+  FAKE_MODE=app web "" --open https://example.com --bundle-id com.example.app && printed && parameters | grep -qx TALKOVER_BUNDLE_ID=com.example.app && [[ ! -e $FAKE/terminated ]]
+  check "a walk of an app that takes an address: Safari is not stopped for it"
   FAKE_MODE=app not_there "The link opened com.example.app, and not com.apple.mobilesafari. To walk the app, use --open." "$good" https://example.com
   not_there "Safari could not get the page, so no walk was made: http://localhost:3000/a (NSURLErrorDomain -1004)" "$asked
 $starts
@@ -1491,7 +1605,7 @@ a_diff() {
 # The groups side by side, each in a process group of its own, and what they print one after the other.
 most=12 # at a time
 groups=(the_swift_parts refusals a_walk the_caption_panel elements_not_reached how_a_walk_ended the_way_to_the_first_element
-  voiceovers_own_log a_link a_link_that_takes_long a_web_page a_web_address a_page_that_does_not_come
+  voiceovers_own_log a_link a_link_that_takes_long a_web_page a_web_address an_address_with_a_password a_page_that_does_not_come
   a_page_that_comes what_safaris_log_does_not_say an_old_page_in_safaris_log a_page_after_another
   a_page_that_takes_long the_list_of_a_page the_device_in_the_environment every_way_out more_than_one_run
   a_runner_that_fails an_audit a_tree_dump a_turn doctor an_install a_diff)
@@ -1511,5 +1625,6 @@ for i in "${!groups[@]}"; do
   echo "# ${groups[i]//_/ }"
   cat "$all/${groups[i]}.log"
   [[ -e $all/${groups[i]}/whole ]] || { echo "FAIL  the group ended before its last check"; failed=1; }
+  ! grep -q ': command not found$' "$all/${groups[i]}.log" || { echo "FAIL  a command does not exist"; failed=1; }
 done
 exit $failed

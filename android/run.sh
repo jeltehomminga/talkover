@@ -130,6 +130,12 @@ reversed=
 # A second Ctrl-C would end the adb that takes it away.
 trap 'trap "" INT TERM HUP; [[ -z $reversed ]] || on_device reverse --remove tcp:$reversed > /dev/null 2>&1' EXIT
 
+# Takes what is not shown of the link out of the words of Android, which can have a spelling of its own for it.
+no_secrets() {
+  setopt local_options extended_glob
+  [[ $shown == $option[--open] ]] || found=${${found//"$option[--open]"/$shown}//dat=[^$'\n']#/dat=$shown}
+}
+
 # Opens the link of --open, and waits until its app is in front and the screen stands still, at most $link_limit seconds.
 open_link() {
   local last= now= still opener code tab=
@@ -140,10 +146,12 @@ open_link() {
   code=$?
   if [[ $found != *'Status: ok'* ]]; then
     ((code != 124)) || found="nothing, within 20 seconds. $found"
+    no_secrets
     not_ready "The link was not opened. Android says: $found"
   fi
   not_first_screen "${found##*Activity: }"
   [[ $found =~ $'(^|\n)Activity: ([A-Za-z0-9_.]+)/' ]] && opener=$match[2]
+  [[ -n $opener ]] || no_secrets
   [[ -n $opener ]] || not_ready "Android did not say which app opened the link, so no walk was made. It says: $found"
   [[ $opener != (android|*intentresolver) ]] || not_ready "Several apps can open the link, and Android asks which one, so no walk was made. Give --bundle-id with the package of yours."
   # Such an app gets no link that has opened it before, whatever Android says here. One with singleTask, as React
@@ -309,19 +317,34 @@ shift
 typeset -A option=(--max-moves 200 --pause 0)
 given=() address=
 
-# An address for a message, without a name and a password, and without what comes after ? or #: that is nobody's business.
-# The second word in its place when it does not look like an address.
+# An address for a message, as stderr is kept in CI: without a name and a password, and without what comes after ? or #.
+# $2 in its place when it can have one of them anywhere else, as in https://me:pass/word@example.com. ios/run.sh and
+# android/run.sh have the same lines.
 public() {
-  local LC_ALL=C
-  [[ $1 =~ '^([A-Za-z][A-Za-z0-9+.-]*://)?([^/?#@]*@)?([^/?#@:]+(:[0-9]+)?(/[^?#]*)?)([?#]|$)' ]] &&
-    print -r -- "$match[1]$match[3]" || print -r -- "$2"
+  setopt local_options extended_glob
+  local LC_ALL=C # so that bytes that are no UTF-8 do not stop the match
+  local scheme=${(M)1#[A-Za-z][A-Za-z0-9+.-]#://}
+  local rest=${1#"$scheme"}
+  local host=${rest%%[/?\#]*}
+  local after=${${rest#"$host"}%%[?\#]*}
+  host=${host##*@}
+  local shown=$scheme$host$after
+  # A late @ is fine in https://example.com/@name and https://example.com/?mail=me@example.com.
+  if [[ -z $shown || $host == *:*[^0-9]* || $host == (|*:) && $after == *:* || $shown == *%3[Aa]*%40* ||
+    $rest == *[/?\#]*@* && ( $rest == *:*@* || $after == *[^/]@* || $host != (*.*|localhost) ) ]]; then
+    shown=$2
+  fi
+  print -r -- "$shown"
 }
+whole="Write the whole address, such as https://example.com. In a name and a password, write / as %2F, ? as %3F and # as %23."
+hidden="an address that is not shown, because it can hold a password (write / in one as %2F, ? as %3F and # as %23)"
 
 read_address() {
   setopt local_options extended_glob
   case ${(L)1} in
     http(|s)://[^/?\#[:space:]]*) address=${(L)1%%:*}:${1#*:} ;; # Android knows the scheme in small letters only
     (localhost|127.0.0.1)(|:[0-9]#)(|[/?\#]*)) address=http://$1 ;;
+    *@*) [[ -n $(public "$1") ]] || fail "$whole" ;| # and on with the next ones
     http(|s):*) fail "Write the whole address, such as https://example.com." ;;
     [a-z][a-z0-9+.-]#:[^0-9]*) fail "Give a link of an app to --open: --open $(public "$1" basket://orders)" ;;
     # A number, or a port: a server nearby, which mostly has no https.
@@ -344,7 +367,7 @@ while (($#)); do
     shift
     continue
   fi
-  (($allowed[(Ie)$1])) || fail "Unknown option on Android: $(public "${1%%=*}" "a word that is not shown here")"$'\n'"$usage"
+  (($allowed[(Ie)$1])) || { [[ $1 != --* ]] || set -- "${1%%=*}"; fail "Unknown option on Android: $(public "$1" "a word that is not shown here")"$'\n'"$usage"; }
   [[ -n $2 && $2 != --* ]] || fail "$1 needs a value."
   option[$1]=$2 given+=($1)
   shift 2
@@ -353,7 +376,8 @@ if [[ -n $address ]]; then
   ((! $given[(Ie)--open])) || fail "Give an address or --open, not both."
   option[--open]=$address option[--bundle-id]=${option[--bundle-id]:-$chrome}
 fi
-shown=$(public "$option[--open]")
+[[ $option[--open] != *$'\n'* ]] || fail "A link has no line breaks."
+shown=$(public "$option[--open]" "${option[--open]:+$hidden}")
 (($given[(Ie)--max-steps] && $given[(Ie)--max-moves])) && fail "Give --max-steps or --max-moves, not both: they are the same."
 for name in --max-moves ${given[(r)--max-steps]}; do
   [[ $option[$name] =~ '^[1-9][0-9]{0,8}$' ]] || fail "$name has to be a whole number from 1, not $(public "$option[$name]" this)."
@@ -362,6 +386,7 @@ option[--max-moves]=${option[--max-steps]:-$option[--max-moves]}
 [[ $option[--pause] =~ '^([0-9](\.[0-9]+)?|10(\.0+)?)$' ]] || fail "--pause has to be a number of seconds from 0 to 10, not $(public "$option[--pause]" this)."
 [[ -n $adb ]] || not_ready "adb is not on PATH and not in $sdk/platform-tools. Install the Android SDK Platform-Tools."
 "$adb" start-server 2> /dev/null # before the lock: the server lives on, and would hold it
+[[ ${option[--udid]:-$TALKOVER_UDID} != *[@/]* ]] || fail "--udid and TALKOVER_UDID take a serial, as adb devices shows them, and no address."
 udid=$option[--udid]
 if [[ -z $udid && $TALKOVER_UDID =~ '^(booted|[0-9A-Fa-f-]{36})$' ]]; then
   say "TALKOVER_UDID has a simulator, $TALKOVER_UDID, which --android leaves out."

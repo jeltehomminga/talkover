@@ -577,6 +577,13 @@ check(
   "what was not reached on a page: also in parts with a name, but not in an app",
   NotReached.elements(.after, ring(at(60).frame!), in: titled, statusBar: 0, rings: [], heard: []).map(\.label) == ["Save"]
     && notReached(titled.children, .after, from: ring(at(60).frame!)) == [])
+let low = element("webView", "", CGRect(x: 0, y: 62, width: 200, height: 138), [at(62)])
+check(
+  "the status bar is at the top of the screen, also when the page begins below it or behind it",
+  [(62.0, ["Save"]), (63, []), (20, ["Save"])].allSatisfy { bar, expected in
+    NotReached.elements(.before, ring(CGRect(x: 0, y: 110, width: 200, height: 40)), in: low, statusBar: bar, rings: [], heard: [])
+      .map(\.label) == expected
+  })
 
 print("# VoiceOver's log")
 let noon = ISO8601DateFormatter().date(from: "2027-01-01T12:00:00+01:00")!

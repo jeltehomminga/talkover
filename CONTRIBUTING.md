@@ -31,7 +31,7 @@ tests/action-test.sh
 
 While you work on one part of iOS, `ios/test-run.sh a_web_page` runs only that group of checks; a name that does not exist gives the list.
 
-`android/test-run.sh` takes about two minutes. It checks a walk on Android with a fake `adb`. Without the Android SDK and a JDK it leaves out the check of the build, and says so. Run it when you change `android/` or `bin/talkover`.
+`android/test-run.sh` takes about a minute. It checks a walk on Android with a fake `adb`, and runs one group of checks in the same way: `android/test-run.sh a_page`. Without the Android SDK and a JDK it leaves out the check of the build, and says so. Run it when you change `android/` or `bin/talkover`.
 
 The npm package, in `src/`, needs the Node version of `.node-version` (24.24.0). Its tests start a fake `run.sh`, and need no simulator either:
 

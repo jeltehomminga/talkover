@@ -48,12 +48,12 @@ struct NotReached: JSONObject {
   }
 
   /// `ring` is that of the first stop for `.before` and of the last one for `.after`; `rings` and `heard` are of all.
-  /// `statusBar` is its height: a list can scroll its rows behind it.
+  /// `statusBar` is its height: a list can scroll its rows behind it. A web view can begin below it.
   static func elements(
     _ end: End, _ ring: Ring?, in root: TreeElement, statusBar: Double, rings: [Ring], heard: [String]
   ) -> [TreeElement] {
     guard let ring, let screen = root.frame else { return [] }
-    let visible = screen.divided(atDistance: statusBar, from: .minYEdge).remainder
+    let visible = screen.divided(atDistance: statusBar - screen.minY, from: .minYEdge).remainder
     return candidates(in: root, visible: visible, onPage: root.type == "webView").filter { element in
       guard let frame = element.frame else { return false }
       // Frames and rings are rounded differently.

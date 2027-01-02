@@ -78,7 +78,8 @@ not_ready() { # this Mac or the simulator is not ready for a run
 
 # The checks that a run and doctor share. Each one leaves what is wrong in $problem.
 check_udid() {
-  problem="$option[--udid]${from:+, $from,} is not the UDID of a simulator. xcrun simctl list devices shows them."
+  local LC_ALL=C # so that bytes that are no UTF-8 do not stop the match
+  problem="$(public "$option[--udid]" "What you gave")${from:+, $from,} is not the UDID of a simulator. xcrun simctl list devices shows them."
   [[ $udid =~ '^[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}$' ]]
 }
 
@@ -243,26 +244,35 @@ wait_for_page() { # since when to read the log, and the second in which the link
   [[ $page != failed ]] || not_ready "Safari could not get the page, so no walk was made: $shown_link ($page_error)"
 }
 
+# Reads since the boot, for a question that is up already. After 14 days that took 20 seconds, so it is done once.
+look_back() {
+  (zselect -t 200; kill -0 $$ 2> /dev/null && say "Reading the simulator's log for a question \"Open in …?\" that is up already. When it has not been restarted for days, that can take half a minute.") > /dev/null 9>&- &
+  find_links --last boot
+  kill $! 2> /dev/null
+}
+
 # Opens the link of --open or the address, and waits until its app is in front and the screen stands still, at most
 # $link_limit seconds. In Safari it waits for the page first.
 open_link() {
   local before last= now= still shot name began=$EPOCHSECONDS started opened_at= old_safari= first_page= told= on_web= app
   local question="iOS asks \"Open in …?\" on the simulator, so no walk was made. Tap Open there, which is needed once for each app, and walk again."
-  if [[ ${(L)option[--open]} == (http|https)://* ]]; then
-    check_server
-    [[ ${option[--bundle-id]:-$safari} != $safari ]] || on_web=1 # not when an app has to take it
+  check_server
+  if [[ ${(L)option[--open]} == (http|https)://* && ${option[--bundle-id]:-$safari} == $safari ]]; then # not when an app has to take it
+    on_web=1
     # The same address goes back to the tab that has it, where the words can be spoiled, see Walk.swift; and every open
     # tab can talk along. After a stop the tabs are still there, and quiet.
     old_safari=$(xcrun simctl spawn "$udid" launchctl list 2> /dev/null | sed -n "s/^\([0-9]*\)	.*UIKitApplication:$safari\[.*/\1/p")
     xcrun simctl terminate "$udid" $safari &> /dev/null
-  else # since the boot, for a question that is up already. After 14 days that took 20 seconds, so later ones begin here
-    (zselect -t 200; kill -0 $$ 2> /dev/null && say "Reading the simulator's log for a question \"Open in …?\" that is up already. When it has not been restarted for days, that can take half a minute.") > /dev/null 9>&- &
-    find_links --last boot
-    kill $! 2> /dev/null
+  else
+    look_back
     [[ -z $asks ]] || not_ready "$question" # another link would only add a question
     before=$opened
   fi
-  found=$(xcrun simctl openurl "$udid" "$option[--open]" 2>&1) || not_ready "The link was not opened. simctl says: $found"
+  found=$(xcrun simctl openurl "$udid" "$option[--open]" 2>&1) || {
+    # simctl names the link, in a spelling of its own.
+    [[ $shown_link == $option[--open] ]] || found=${(F)${(f)${found//"$option[--open]"/$shown_link}}:#*[/@]*}
+    not_ready "The link was not opened. simctl says: ${found:-nothing that can be shown here}"
+  }
   SECONDS=0
   while started=$SECONDS; find_links --start @$began; [[ -z $asks && ( -z $opened || $opened == $before ) ]]; do
     if ((started >= link_limit)); then
@@ -277,6 +287,12 @@ open_link() {
   done
   [[ -z $asks ]] || not_ready "$question"
   [[ $opener == ${option[--bundle-id]:-$opener} ]] || not_ready "The link opened $opener, and not $option[--bundle-id].${address:+ To walk the app, use --open.}"
+  if [[ -n $on_web && $opener != $safari ]]; then # an app took it, so a question can have been over that app all along
+    app=$opener
+    look_back
+    opener=$app
+    [[ -z $asks ]] || not_ready "$question"
+  fi
   opened_at=$EPOCHREALTIME
   SECONDS=0 # the app and the screen get all of their time, however long the log took
   while find_front; [[ $front != $opener ]]; do
@@ -312,32 +328,48 @@ open_link() {
   option[--bundle-id]=$opener
 }
 
-# A link for a message. It can hold a password or a token, and stderr is kept in CI.
-without_secrets() {
-  local link=${1%%[?#]*}
-  local -a match mbegin mend
-  [[ ! $link =~ '^([^/]*//)?[^/]*@(.*)$' ]] || link=$match[1]$match[2]
-  print -r -- "$link"
+# An address for a message, as stderr is kept in CI: without a name and a password, and without what comes after ? or #.
+# $2 in its place when it can have one of them anywhere else, as in https://me:pass/word@example.com. ios/run.sh and
+# android/run.sh have the same lines.
+public() {
+  setopt local_options extended_glob
+  local LC_ALL=C # so that bytes that are no UTF-8 do not stop the match
+  local scheme=${(M)1#[A-Za-z][A-Za-z0-9+.-]#://}
+  local rest=${1#"$scheme"}
+  local host=${rest%%[/?\#]*}
+  local after=${${rest#"$host"}%%[?\#]*}
+  host=${host##*@}
+  local shown=$scheme$host$after
+  # A late @ is fine in https://example.com/@name and https://example.com/?mail=me@example.com.
+  if [[ -z $shown || $host == *:*[^0-9]* || $host == (|*:) && $after == *:* || $shown == *%3[Aa]*%40* ||
+    $rest == *[/?\#]*@* && ( $rest == *:*@* || $after == *[^/]@* || $host != (*.*|localhost) ) ]]; then
+    shown=$2
+  fi
+  print -r -- "$shown"
 }
+whole="Write the whole address, such as https://example.com. In a name and a password, write / as %2F, ? as %3F and # as %23."
+hidden="an address that is not shown, because it can hold a password (write / in one as %2F, ? as %3F and # as %23)"
 
 # Takes an address as the link to open, in Safari. Fails when $1 is none.
 take_address() {
-  local word=$1 small=${(L)1} shown=$(without_secrets "$1") scheme=https
+  [[ -z $address ]] || fail "Give one address, not two." # first: the second can be the rest of a password with a space
+  local LC_ALL=C word=$1 small=${(L)1} shown=$(public "$1") scheme=https # LC_ALL as in public
   if [[ $small =~ '^(localhost|127\.0\.0\.1)(:[0-9]+)?([/?#].*)?$' ]]; then
     word=http://$1
   elif [[ $small != (http|https)://?* ]]; then
-    [[ $small != [a-z]*://?* ]] || fail "Give a link of an app to --open: --open $shown"
+    [[ $small != [a-z]*://?* ]] || fail "Give a link of an app to --open: --open ${shown:-basket://orders}"
+    [[ $1 != *@* || -n $shown ]] || fail "$whole"
     # A server at home mostly has a port or a number, and no certificate.
     [[ ! ${(L)shown} =~ '^([a-z0-9.-]+:[0-9]+|([0-9]+\.){3}[0-9]+)([/?#].*)?$' ]] || scheme=http
-    [[ $scheme == https && $small != [^-/.]*.[a-z0-9]* ]] || fail "Write $scheme://$shown for a web page."
+    [[ $scheme == https && $small != [^-/.]*.[a-z0-9]* ]] || fail "Write $scheme://${shown:-example.com} for a web page."
     return 1
   fi
-  [[ -z $address ]] || fail "Give one address, not two."
   address=$word
 }
 
 # Nobody listens at an address of this Mac: say so, in place of Safari's error page. nc only connects, and asks for nothing.
 check_server() {
+  local LC_ALL=C # as in public
   local -a match mbegin mend
   [[ ${(L)option[--open]} =~ '^(http(s?)://(localhost|127\.0\.0\.1)(:([0-9]+))?)([/?#].*)?$' ]] || return 0
   /usr/bin/nc -z -G 5 $match[3] ${match[5]:-${${match[2]:+443}:-80}} &> /dev/null || not_ready "Nothing answers at $match[1] on this Mac."
@@ -502,7 +534,7 @@ given=()
 while (($#)); do
   [[ $1 != (--help|-h) ]] || { print -r -- "$help"; exit 0; }
   [[ $command != walk || $1 == -* ]] || ! take_address "$1" || { shift; continue; }
-  (($allowed[(Ie)$1])) || fail "Unknown option: $1"$'\n'"$usage"
+  (($allowed[(Ie)$1])) || { [[ $1 != --* ]] || set -- "${1%%=*}"; fail "Unknown option: $(public "$1" "a word that is not shown here")"$'\n'"$usage"; }
   [[ $1 != --(text|captions) ]] || { given+=($1); shift; continue; }
   [[ -n $2 && $2 != --* ]] || fail "$1 needs a value."
   option[$1]=$2 given+=($1)
@@ -513,27 +545,30 @@ if [[ -n $address ]]; then
   option[--open]=$address
   : ${option[--bundle-id]:=$safari}
 fi
-shown_link=$(without_secrets "$option[--open]")
+[[ $option[--open] != *$'\n'* ]] || fail "A link has no line breaks."
+# The runner and its log would have it as it is.
+[[ $option[--bundle-id] != *[^A-Za-z0-9._-]* ]] || fail "--bundle-id has to be the ID of an app, such as com.example.app."
+shown_link=$(public "$option[--open]" "$hidden")
 for name in $required; do
   [[ -n $option[$name] ]] || fail "$usage"
 done
 [[ -z $option[--orientation] || $option[--orientation] == (portrait|landscape) ]] ||
-  fail "--orientation has to be portrait or landscape, not $option[--orientation]."
+  fail "--orientation has to be portrait or landscape, not $(public "$option[--orientation]" this)."
 (($given[(Ie)--max-steps] && $given[(Ie)--max-moves])) && fail "Give --max-steps or --max-moves, not both: they are the same."
 for name in --max-repeats --max-silent --max-moves ${given[(r)--max-steps]}; do
-  [[ $option[$name] =~ '^[1-9][0-9]{0,8}$' ]] || fail "$name has to be a whole number from 1, not $option[$name]."
+  [[ $option[$name] =~ '^[1-9][0-9]{0,8}$' ]] || fail "$name has to be a whole number from 1, not $(public "$option[$name]" this)."
 done
 option[--max-moves]=${option[--max-steps]:-$option[--max-moves]}
 [[ $option[--pause] =~ '^([0-9](\.[0-9]+)?|10(\.0+)?)$' ]] ||
-  fail "--pause has to be a number of seconds from 0 to 10, not $option[--pause]."$'\n'"$usage"
+  fail "--pause has to be a number of seconds from 0 to 10, not $(public "$option[--pause]" this)."$'\n'"$usage"
 typeset -U asked=("${(@s:,:)option[--kinds]}") # quotes and @ keep an empty name, so that it is refused
 for name in "$asked[@]"; do
-  (($kinds[(Ie)$name])) || fail "Unknown kind: \"$name\""$'\n'"$usage"
+  (($kinds[(Ie)$name])) || { [[ $option[--kinds] != *@* ]] || name=; fail "Unknown kind: \"$(public "$name")\""$'\n'"$usage"; }
 done
 from= # where the device came from, when not from --udid
 [[ -n $option[--udid] || -z $TALKOVER_UDID ]] || option[--udid]=$TALKOVER_UDID from="from TALKOVER_UDID"
 udid=${(U)option[--udid]}
-[[ -z $from ]] || say "No --udid: using $option[--udid], $from."
+[[ -z $from ]] || say "No --udid: using $(public "$option[--udid]" "what it has"), $from."
 [[ $command == doctor ]] && doctor
 if [[ -z $udid ]]; then
   find_booted
@@ -680,6 +715,11 @@ copy() {
       def hex: [recurse(if . > 15 then . / 16 | floor else empty end) % 16 | "0123456789ABCDEF"[.:. + 1]] | reverse | add;
       # A character of an icon font shows as nothing or as an empty box.
       def clean: gsub("(?<icon>\\p{Co})"; "(icon U+\(.icon | explode[0] | hex))") | gsub("[[:cntrl:]\u2028\u2029]"; " ");
+      # Whether an element is higher up than the one before, or in its place: then the screen scrolled, whatever "moved" says.
+      # Not when it is beside it: a tall button at the right of a row is read before the words at the left.
+      def scrolled: [.[] | select(.type == "step") | .ring // empty] as $rings | any(range(1; $rings | length); $rings[. - 1] as $a | $rings[.] as $b
+        | $b.y + $b.height <= $a.y + $a.height + 1 and ($b.y <= $a.y and $b.x <= $a.x or $b.y + $b.height <= $a.y
+          or $b.x < $a.x + $a.width - 1 and $a.x < $b.x + $b.width - 1)); # 1: rings are rounded
       . as $all | range($from; length) as $i | $all[$i]
       | ((.utterance // "(no speech)" | clean) + if .possiblyTruncated then " (may be cut off)" else "" end
         + if .repeat then " (the same again: maybe the same element)" else "" end) as $said
@@ -710,7 +750,7 @@ copy() {
             elif $missed != "" then "The walk ended, and VoiceOver did not get everywhere (stayed)." + $missed
               + "\nWalk again, unless your app hides them on purpose. What can be the cause:\n\($limits)"
             # After a scroll, or without a ring at either end, the runner cannot see everything that was missed.
-            elif any($stops[]; .moved == null) or $stops[0].ring == null or $stops[-1].ring == null then
+            elif any($stops[]; .moved == null) or ($stops | scrolled) or $stops[0].ring == null or $stops[-1].ring == null then
               "The walk is done: VoiceOver went no further (stayed).\nCompare your screen with the list. After a scroll, a walk can end too early.\n\($limits)"
             else "The walk is done: VoiceOver is at the last element (stayed)." end
         else empty end') || stop

@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: 2026 The TalkOver contributors
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
+import { ChildProcess } from 'node:child_process';
+import { copyFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, beforeEach, test } from 'node:test';
+import { inspect } from 'node:util';
 import type { End, Heard } from '../src/index.ts';
-import { cleanup, env, kept, pkg, reset } from './fakes.ts';
+import { cleanup, env, kept, pkg, repo, reset } from './fakes.ts';
 
 after(cleanup);
 beforeEach(() => {
@@ -79,6 +82,38 @@ test('url: the address as the first argument, never an option, and not together 
     await assert.rejects(walkAll(options), { name: 'TalkOverError', exitCode: 1, message: /^(Give url or open, not both\.|url has to be a web page, such as https:\/\/example\.com\.$)/ });
     assert.equal(kept('args'), undefined);
   }
+});
+
+const withoutAddress = (message: RegExp) => (error: InstanceType<typeof TalkOverError>) => {
+  assert.ok(error instanceof TalkOverError);
+  assert.equal(error.exitCode, 1);
+  assert.match(error.message, message);
+  assert.doesNotMatch(inspect(error), /secret/);
+  return true;
+};
+
+test('no address in the error when bin/talkover fails', async () => {
+  const command = join(pkg, 'bin', 'talkover');
+  writeFileSync(command, 'print -r -u 2 -- "$@"; exit 3');
+  try {
+    for (const options of [{ url: 'https://me:secret@example.com' }, { open: 'shop://me:secret@basket' }]) {
+      await assert.rejects(walkAll(options), withoutAddress(/^TalkOver could not find out .* failed \(3\)\.$/));
+    }
+  } finally {
+    copyFileSync(join(repo, 'bin', 'talkover'), command);
+  }
+});
+
+test('no address in the error for a null byte', async () => {
+  await assert.rejects(walkAll({ open: 'shop://me:secret@basket/\0' }), withoutAddress(/^No option can have a null byte\.$/));
+});
+
+test('no address in the error when the walk cannot start', async (t) => {
+  const { spawn } = ChildProcess.prototype as unknown as { spawn(options: object): number };
+  t.mock.method(ChildProcess.prototype as unknown as { spawn: typeof spawn }, 'spawn', function (this: ChildProcess, options: object) {
+    return spawn.call(this, { ...options, file: '/none' });
+  });
+  await assert.rejects(walkAll({ url: 'https://me:secret@example.com' }), withoutAddress(/^TalkOver did not start: spawn \/none ENOENT\.$/));
 });
 
 test('onHeard: what was said by itself, with the stop it came at; the stops are as they were', async () => {

@@ -62,7 +62,14 @@ export function goesTo(args: string[]): string {
   if (process.platform !== 'darwin') {
     throw new TalkOverError('TalkOver runs only on macOS, also for Android: Xcode and the iOS Simulator need a Mac.', 2);
   }
-  return run('/bin/zsh', ['-f', join(root, 'bin', 'talkover'), ...args], { TALKOVER_GOES: 'ask' }).trimEnd();
+  if (args.join().includes('\0')) throw new TalkOverError('No option can have a null byte.', 1);
+  try {
+    return run('/bin/zsh', ['-f', join(root, 'bin', 'talkover'), ...args], { TALKOVER_GOES: 'ask' }).trimEnd();
+  } catch (error) {
+    // Node's own error has the arguments, and an address among them can hold a password.
+    const { code, signal, status } = error as { code?: string; signal?: string; status?: number };
+    throw new TalkOverError(`TalkOver could not find out whether to use iOS or Android: bin/talkover failed (${code ?? signal ?? status}).`, 1);
+  }
 }
 
 export const isAndroid = (goes: string) => goes.startsWith('android');

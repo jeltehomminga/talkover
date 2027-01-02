@@ -5,7 +5,7 @@ TalkOver drives real VoiceOver in the iOS Simulator and real TalkBack on an Andr
 ## Commands
 
 - `ios/test-run.sh`: the checks, without a simulator, in under a minute. Run it before every commit. It exits 0 when every check says `ok`; a `FAIL` line shows the stderr of what failed. The checks are in groups that run side by side: `ios/test-run.sh a_web_page` runs one of them, and a name that does not exist gives the list. A new group goes into `groups`, and ends with `whole`.
-- `android/test-run.sh`: the checks of Android, without a device, in about two minutes. Run it before every commit that changes `android/` or `bin/talkover`.
+- `android/test-run.sh`: the checks of Android, without a device, in about a minute. Run it before every commit that changes `android/` or `bin/talkover`. It has groups too, as `ios/test-run.sh`: `android/test-run.sh a_page` runs one of them. There `run.sh` reads a clock that only the fakes move, so that a slow Mac gives the same answers; the groups `the_clock_of_the_mac` and `links_by_that_clock` have it as it is.
 - `tests/action-test.sh`: the checks of the GitHub Action's script, with a fake talkover, in a second. Run it next to `ios/test-run.sh` before every commit.
 - `npm ci`, `npm run build` and `npm test`, with the Node version of `.node-version`: the npm package and its tests, with a fake `run.sh`, in a few seconds. Run them when `src/`, `test/`, `bin/talkover` or the options of `run.sh` change.
 - `bin/talkover doctor`: whether this Mac can run a real walk. It changes nothing, except that on Android it puts back what a broken-off run left.
