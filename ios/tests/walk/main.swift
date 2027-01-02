@@ -17,8 +17,6 @@ func check(_ name: String, _ passed: Bool, _ lines: [String]) {
 
 let folder = FileManager.default.temporaryDirectory.appending(path: "walk-\(getpid())").path
 try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-// Without a source the run loop does not wait.
-RunLoop.current.add(Port(), forMode: .default)
 
 /// The lines of a walk, as "step Row 1 Button", with "no ring" after the steps without one, and "end page-end".
 @MainActor
@@ -91,7 +89,7 @@ case "first_tree":
   let never = try walk(four) { $0.unreadableAtFirst = 9 }
   check("and for longer: an error, and no walk of Safari's buttons", never == ["end error The page could not be read. Walk again."], never)
 case "huge":
-  let lines = try walk(four) { $0.hugeTree = 5.1 }
+  let lines = try walk(four) { $0.isHuge = true }
   check("a page too large for its tree: its end is its end", lines == steps(four) + ["end page-end"], lines)
 case "never":
   let lines = try walk(rows) { $0.late = [7: .max] }

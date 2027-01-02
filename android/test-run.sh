@@ -2350,6 +2350,14 @@ over_the_page() {
     breaks_off "1 2 " "The page is not in front any more: something is over it, or Chrome left it. Look at $D, and walk again."
     check "a page that is not there any more at the end: $gone"
   done
+  covered 'java.io.IOException: Timeout'; walk https://example.com
+  breaks_off "1 2 " "The helper on the device gave no answer in time."
+  check "no answer about the page at its end: an error that says so"
+  paged && echo "$asks" > "$FAKE/page-later"; walk https://example.com --max-steps 1
+  breaks_off "1 2 " "$message"
+  check "a dialog that comes at the last move of --max-steps: an error, and not the limit"
+  paged && walk https://example.com --max-steps 1 && [[ $(order) == "start 1 2 limit " ]]
+  check "without one it is the limit"
   paged && printf '%s\n' '{"page":true,"elements":9}' '{"page":true,"elements":0}' '{"page":true,"elements":9}' > "$FAKE/page-later"
   walk https://example.com && [[ $(order) == "start 1 2 3 4 page-end " ]]
   check "a page without elements for a moment is still there"

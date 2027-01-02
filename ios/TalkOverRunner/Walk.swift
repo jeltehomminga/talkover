@@ -47,6 +47,8 @@ struct Walk {
   private let isBrowser: Bool
   /// The web page, when Safari shows one.
   private var page: Page?
+  /// Whether the first tree had the page without its elements, as Apple gives one of about 50,000 elements.
+  private var isTooLarge = false
 
   init(_ parameters: Parameters) throws {
     run = try Run("walk", parameters)
@@ -185,6 +187,7 @@ struct Walk {
         try checkQuestion(in: app)
         page = Page(in: app)
         guard let page else { throw Failure(noPage) }
+        isTooLarge = !page.hasElements
         trail.before = page.root
       }
       move.ring = sureRing(move, on: screen)
@@ -297,12 +300,9 @@ struct Walk {
     for look in 1...4 { // a page that changes right now can be without elements for a moment
       if look > 1 { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.5)) }
       try run.check()
-      let start = ContinuousClock.now
       guard let app = tree() else { continue }
       try checkQuestion(in: app)
-      // Of a page with about 50,000 elements Apple gives the tree without them, after more than 10 seconds. A page that is
-      // gone is read in less than one.
-      if Page(in: app)?.hasElements == true || ContinuousClock.now - start > .seconds(5) { return }
+      if isTooLarge || Page(in: app)?.hasElements == true { return }
     }
     throw Failure(
       "The page is not in front any more: something is over it, or Safari left it. Look at the simulator, and walk again.")

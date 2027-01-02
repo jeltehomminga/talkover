@@ -28,8 +28,8 @@ final class World {
   /// How many of the next trees after the walk went through the page cannot be read, and how many have an empty page.
   var (unreadable, empty) = (0, 0)
   var unreadableAtFirst = 0
-  /// Each tree takes so many seconds, and has the page without its elements, as Apple gives a very large one.
-  var hugeTree = 0.0
+  /// Each tree has the page without its elements, as Apple gives a very large one.
+  var isHuge = false
   var hasLog = true
   /// Each move takes so many seconds.
   var slow = 0.0
@@ -61,7 +61,6 @@ final class World {
   }
 
   func tree() throws -> Snapshot {
-    Thread.sleep(forTimeInterval: hugeTree)
     if focus < rows, unreadableAtFirst > 0 {
       unreadableAtFirst -= 1
       throw XCTSkip("no tree")
@@ -76,7 +75,7 @@ final class World {
     let screen = CGRect(origin: .zero, size: size)
     var content = Array(all[..<rows])
     if isPage {
-      if isCovered || isEmpty || hugeTree > 0 { content = [Snapshot(elementType: nil, frame: .zero)] }
+      if isCovered || isEmpty || isHuge { content = [Snapshot(elementType: nil, frame: .zero)] }
       for _ in 1...3 { content = [Snapshot(elementType: "webView", frame: screen, children: content)] }
     }
     if let alert, isCovered, !alertHasNoWords {

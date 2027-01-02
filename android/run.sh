@@ -833,15 +833,17 @@ question() {
 # Whether the page is still the one in front, with its elements, before the walk says that it is at its end. Without them
 # TalkBack left the page because something came over it.
 page_in_front() {
-  local asked try
+  local asked try answered=
   for try in {1..4}; do # a page that changes right now can be without elements for a moment
     ((try == 1)) || sleep 0.25
     ask "page $chrome - -" || { broken="The connection with the device broke off."; return 1; }
+    [[ $answer != *'"page":'* ]] || answered=1
     asked=$(question)
     [[ -z $asked ]] || break
     print -rl -- $answer | jq -Re 'fromjson? | select(.page and .elements > 0 and (.error | not))' > /dev/null && return
   done
   broken="The page is not in front any more: something is over it, or Chrome left it. Look at $udid, and walk again."
+  [[ -n $answered ]] || broken="The helper on the device gave no answer in time." # Android breaks it off after 5 seconds
   [[ -z $asked ]] || broken="Something of Chrome is over the page: \"$asked\". Answer it on $udid, and walk again."
   return 1
 }
@@ -981,6 +983,7 @@ walk() {
     said_after
   done
   sleep $option[--pause]
+  [[ -z $web ]] || page_in_front || return 1
   reason=limit
 }
 

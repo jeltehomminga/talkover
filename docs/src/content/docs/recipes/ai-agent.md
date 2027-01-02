@@ -110,7 +110,7 @@ No `end` line with exit 1 means that the walk did not start, or that the runner 
 - `"possiblyTruncated": true` marks a text of exactly 64 UTF-16 units, where Apple's call cuts a text off. It is rare: only when [VoiceOver's own log](/talkover/how-it-works/#voiceovers-own-log) had no answer. Do not trust the end of such a text.
 - `moved` is `true` when the ring is in another place, and `false` when the ring and the screen are the same. It is `null` when the screen does not show it, for instance after a scroll. A step with `"moved": null` and the same text as the line before has a `repeat` field.
 - A `heard` line is what the app or the page said by itself, such as a live region. In the list: `Said by itself: …`. On Android only on a web page.
-- A `stay` line has no `index`: after a move forward, VoiceOver was still in the same place. Two in a row with the same words end the walk. A `stay` line with other words is a second element with the same frame, or the same element read again, for instance with the hint about its custom actions. On Android, a second element with the same frame is a `step` of its own, and one `stay` line before the end is normal.
+- A `stay` line has no `index`: after a move forward, VoiceOver was still in the same place. Two in a row with the same words end the walk. A `stay` line with other words is, in an app, a second element with the same frame, or the same element read again, for instance with the hint about its custom actions. On a web page, and on Android, a second element with the same frame is a `step` of its own, and one `stay` line before the end is normal.
 
 On Android, `utterance` has all texts of a stop with `. ` between them, such as `Remove milk. Button. Double-tap to activate`, `possiblyTruncated` is always `false`, and `moved` is never `null`: [what is different from iOS](/talkover/android/#what-is-different-from-ios).
 
@@ -143,7 +143,7 @@ Paste this into your agent's instructions file. With npm, write `npx talkover` i
 - `(the same again: maybe the same element)`, on iOS: do not count it as one more element before a picture shows that. Walk again with `--max-repeats 10` when the walk ended with `repeat`.
 - `(may be cut off)`: the text may be cut off at 64 characters. Do not judge its end.
 - `Said by itself:` is what was said without a move, such as a live region.
-- `In the same place:` is, on iOS, another element with the same frame, or the same element read again with the hint about its custom actions. On Android, it is words that TalkBack said without going on.
+- `In the same place:` is, on iOS, another element with the same frame (in an app; on a web page that is a step), or the same element read again with the hint about its custom actions. On Android, it is words that TalkBack said without going on.
 - After a repair, build, open the same screen, walk again into another file, and run `talkover diff before.jsonl after.jsonl`. Tell me the words of before and after.
 - Report what the screen reader said, as evidence. Never say that the app or the page "is accessible" or "conforms". A person decides that.
 ```

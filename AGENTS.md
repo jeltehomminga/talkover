@@ -23,6 +23,7 @@ lib/action.sh              the steps of the action: doctor, the walk, talkover d
 ios/run.sh                 walk, audit, tree, turn, doctor, --help and --version (zsh)
 ios/test-run.sh            the checks, with fakes of xcodebuild, xcrun and the others (bash)
 ios/tests/main.swift       the checks of the ring, the end of a walk, the lines, the web page (Page.swift) and VoiceOver's log (VoiceLog.swift)
+ios/tests/Clock.swift      the time of these checks, which only the waits of the sources move
 ios/tests/walk/            the checks of a whole walk: the real Walk.swift, with a stand-in for XCTest
 tests/diff/                the lines test-run.sh expects of diff, also checked by check:schema
 tests/action-test.sh       the checks of lib/action.sh, with a fake talkover

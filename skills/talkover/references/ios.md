@@ -36,7 +36,7 @@ Runs on two simulators at once work.
 - `"possiblyTruncated": true`: VoiceOver's own log had no answer, and the text is exactly 64 UTF-16 units long, where Apple cuts a text off. stderr says it when the whole log could not be read.
 - `ring` is `null` after a scroll of a web page.
 - `moved` is `null` when neither the screen nor VoiceOver's own log can tell. A `step` with `moved: null` and the same text as the line before has a `repeat` count.
-- `stay` with other words than the line before: a second element with the same frame, or the same element read again with the hint about its actions.
+- `stay` with other words than the line before: in an app a second element with the same frame (on a web page that is a `step`), or the same element read again with the hint about its actions.
 - For a character of an icon font, VoiceOver says other words than the line has, such as "Unspeakable English text, Button".
 
 ## Other commands, only for iOS

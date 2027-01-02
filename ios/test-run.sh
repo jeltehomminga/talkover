@@ -363,18 +363,18 @@ parameters() { sed -E -e 's/(PID=)[0-9]+$/\1n/' -e 's|=/.*/run\.[^/]*|=run|' "$F
 the_swift_parts() {
   cd "$repo/ios" || exit 1
   mkdir "$work/tmp" && export TMPDIR=$work/tmp # so that what the compiler leaves and starts is found at the end
-  /usr/bin/xcrun --sdk macosx swiftc -O -swift-version 6 TalkOverRunner/{JSONLines,NotReached,Page,Ring,Standstill,VoiceLog}.swift tests/main.swift \
+  /usr/bin/xcrun --sdk macosx swiftc -O -swift-version 6 TalkOverRunner/{JSONLines,NotReached,Page,Ring,Standstill,VoiceLog}.swift tests/{Clock,main}.swift \
     -o "$work/checks" && "$work/checks" || failed=1
   whole
 }
 
-over_the_page() { # whole walks of the real Walk.swift, with a stand-in for XCTest; each scene waits, so side by side
+over_the_page() { # whole walks of the real Walk.swift, with a stand-in for XCTest; the scenes side by side
   local file scene started=()
   mkdir "$work/tmp" "$work/walk" && export TMPDIR=$work/tmp
   for file in JSONLines NotReached Page Ring Run Screen Standstill Tree VoiceLog Walk; do
     sed 's/^import XCTest$/import Foundation/' "$repo/ios/TalkOverRunner/$file.swift" > "$work/walk/$file.swift"
   done
-  cp "$repo/ios/tests/walk/"*.swift "$work/walk/"
+  cp "$repo/ios/tests/Clock.swift" "$repo/ios/tests/walk/"*.swift "$work/walk/"
   if /usr/bin/xcrun --sdk macosx swiftc -swift-version 6 "$work/walk/"*.swift -o "$work/scene"; then
     for scene in alert limit late_tree first_tree huge anew late never in_an_app one_place same first back fits old slow; do
       "$work/scene" $scene > "$work/$scene.log" 2>&1 &

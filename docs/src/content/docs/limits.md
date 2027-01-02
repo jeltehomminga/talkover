@@ -74,7 +74,7 @@ This part is about Android. [What can go wrong](/talkover/android/#what-can-go-w
 - **A picture without `alt` on a web page** is no stop for TalkBack in Chrome, so the list does not show that something is missing there.
 - **A walk can end too early** in a list whose rows come round again, or on a screen that TalkBack reads in another order than the app built it.
 - **On a very slow device**, a hint can be missing, and now and then the name of an element, or they come in the next line, or the walk ends with an error. A message on stderr names most words that came too late for their line. Walk again before you call a missing name or hint a mistake.
-- **Something that comes over your app or your page**, such as a question for a permission or an alert, ends the walk with an error.
+- **Something that comes over your app or your page**, such as a question for a permission, ends the walk with an error. On a web page an alert does so too. An alert of your app itself is walked as a part of it.
 
 ## What the lines cannot tell
 

@@ -112,7 +112,7 @@ A `Button` or `Image` alone is an element without a name. And a picture without 
 | The screen reader got stuck before the end of the page (`stayed`, on iOS also `repeat` or `silent`). Walk again | 1 | 1 |
 | Something came over the page: an alert, or a question of the browser or of iOS (`error`). The message says what to do | 1, or 2 when an alert keeps the page from loading: then the message says that it did not load | 1, or 2 when it was there before the walk began |
 | Something else broke the walk off (`error`), or you stopped it. Ctrl+C before the walk began gives 130 | 1 | 1 |
-| Nothing answers at that port of your Mac, the browser cannot get the page or warns about its certificate, or it did not load within 30 seconds. No walk is made | 2 | 2 |
+| Nothing answers at that port of your Mac, the browser cannot get the page or does not trust the certificate of its address, or it did not load within 30 seconds. No walk is made | 2 | 2 |
 | The page is empty. No step is written | 1 | 2, after 30 seconds: TalkOver cannot tell it from a page that does not load |
 | The browser is open and shows no web page | 1, because VoiceOver has to be on before TalkOver can know it | 2 |
 

@@ -706,7 +706,7 @@ _ = missedFirst.answer(to: "Milk", since: lateStart)
 check("the text of a miss is taken out once, also before the next move", missedFirst.answer(to: "Pay", since: gone)?.before == ["Milk"])
 /// Writes these lines after so many seconds, as the log does.
 func add(_ data: Data, after seconds: Double) {
-  DispatchQueue.global().asyncAfter(deadline: .now() + seconds) {
+  wait(seconds) {
     let file = FileHandle(forWritingAtPath: voicePath)!
     file.seekToEndOfFile()
     file.write(data)
@@ -745,7 +745,7 @@ let begun = Date()
 let lost = VoiceLog(path: voicePath)
 let missed = (0..<4).map { _ in lost.answer(to: "Pay", since: noon) == nil }
 let took = Date().timeIntervalSince(begun)
-check("lines that do not come: a second for each of three moves, then it is not asked any more", missed == [true, true, true, true] && took > 2.9 && took < 3.6)
+check("lines that do not come: a second for each of three moves, then it is not asked any more", missed == [true, true, true, true] && took > 2.9 && took < 3.1)
 check("and nothing counts as said by itself then", lost.takeRest() == [])
 check("and run.sh can see that", FileManager.default.fileExists(atPath: voicePath + ".lost"))
 try FileManager.default.removeItem(atPath: voicePath + ".lost")

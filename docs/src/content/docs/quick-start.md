@@ -107,7 +107,7 @@ TalkBack on Android:
 - After it, the screen reader is off again. If TalkBack was on before, it stays on.
 - The first time, npx fetches TalkOver, and TalkOver builds a small helper: the runner for iOS in 5 to 10 seconds, or the helper app for Android in a few.
 - When the first stop takes longer than 20 seconds, a message says that the walk is still busy.
-- A line that starts with `In the same place:` is something that was said without moving on, such as a hint, or on iOS a second element that fills the same rectangle.
+- A line that starts with `In the same place:` is something that was said without moving on, such as a hint, or in an app on iOS a second element that fills the same rectangle. On a web page, that one is a step.
 - One that starts with `Said by itself:` is something that the app or the page said without a move, such as a message that came up.
 
 Four marks can come up in the list. `(icon U+F5F2)` is [a character of an icon font](/talkover/limits/#what-the-lines-cannot-tell), written out because most terminals show nothing there: mostly a button without a name. `(may be cut off)`, only on iOS, is a text of exactly 64 characters, where Apple's call cuts: you see it only when [VoiceOver's own log](/talkover/how-it-works/#voiceovers-own-log) had no answer. `(the same again: maybe the same element)`, only on iOS, has the words of the stop before, and the screen did not show whether VoiceOver moved. `(name not heard: walk again)`, only on Android, is an element whose name TalkBack did not say in time.

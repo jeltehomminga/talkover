@@ -22,6 +22,7 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -58,7 +59,7 @@ public final class Reader extends AccessibilityService {
   private volatile AccessibilityNodeInfo start;
   private volatile String startWords;
   private volatile String browser; // in a walk of a web page
-  private volatile String over; // the question of the browser that TalkBack was in
+  private final AtomicReference<String> over = new AtomicReference<>(); // the question of the browser that TalkBack was in
   private volatile Bar bar; // in a walk with captions
 
   @Override
@@ -121,7 +122,7 @@ public final class Reader extends AccessibilityService {
       if (Boolean.FALSE.equals(inPage)) {
         AccessibilityWindowInfo window = node.getWindow();
         String question = question(window == null ? null : window.getRoot());
-        if (question != null) over = question;
+        if (question != null) over.set(question);
       }
     }
     if (!same) before = here; // Android can name an element twice in one move
@@ -274,8 +275,7 @@ public final class Reader extends AccessibilityService {
   private JSONObject page() throws JSONException {
     AccessibilityNodeInfo page = null;
     boolean toolbar = false;
-    String question = over;
-    over = null;
+    String question = over.getAndSet(null);
     for (AccessibilityWindowInfo window : getWindows()) {
       AccessibilityNodeInfo root = window.isActive() ? window.getRoot() : null;
       if (root == null || !browser.equals(String.valueOf(root.getPackageName()))) continue;
